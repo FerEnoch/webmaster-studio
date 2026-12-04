@@ -107,6 +107,25 @@ para alcance, dependencias de Linux y reportes/trazas fuera del checkout.
 La [guía del catálogo](docs/catalogue.md) explica agrupación y deep links;
 [builds](docs/builds.md) detalla el alta, invalidación y eliminación de apps.
 
+### Volver a grabar el recorrido de Concesionario
+
+Con el [preview integrado](#compilar-y-recorrer-todo-el-sitio) activo, Chromium
+instalado para Playwright y `ffmpeg` (con `libx264` y `libwebp`) y `ffprobe` en
+el `PATH`, corré:
+
+```sh
+npm exec --yes --package=hyperframes@0.9.98 -- node scripts/demo-videos/concesionario.mjs
+```
+
+Playwright graba la demo real: filtra el stock, abre una ficha y cambia el plazo
+en el simulador. HyperFrames monta el recorrido y anima los rótulos desde
+[`scripts/demo-videos/hyperframes/concesionario.html`](scripts/demo-videos/hyperframes/concesionario.html).
+El script valida el render y guarda un MP4 sin audio y su portada WebP en
+`apps/wm-portfolio/public/media/`. Volvé a correr `pnpm build` para actualizar
+el preview. Si ya tenés el CLI instalado, podés indicar su ruta con
+`HYPERFRAMES`. Consultá `node scripts/demo-videos/concesionario.mjs --help`
+para usar otra URL local.
+
 ## Publicar con GitHub Actions y Cloudflare Pages
 
 **Actions compila y prueba; Wrangler sube exactamente ese `dist/`.** Desactivá

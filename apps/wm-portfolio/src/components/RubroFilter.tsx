@@ -63,6 +63,17 @@ export default function RubroFilter({ rubros, total }: RubroFilterProps) {
             ? `Mostrando las ${visible} soluciones por industria.`
             : `Mostrando ${visible} ${visible === 1 ? "solución" : "soluciones"}: ${nombre ?? id}.`;
       }
+
+      // Oculta las secciones de familia sin cards visibles para no dejar
+      // títulos huérfanos al filtrar.
+      document
+        .querySelectorAll<HTMLElement>("[data-wm-rubro-grupo-section]")
+        .forEach((section) => {
+          const hasVisible = Array.from(
+            section.querySelectorAll<HTMLElement>("[data-wm-rubro-card]"),
+          ).some((card) => !card.classList.contains("is-out"));
+          section.classList.toggle("is-out", !hasVisible);
+        });
     },
     [rubros],
   );
@@ -100,7 +111,7 @@ export default function RubroFilter({ rubros, total }: RubroFilterProps) {
       <div
         role="group"
         aria-label="Filtrar soluciones por industria"
-        className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+        className="flex flex-wrap gap-2 pb-0"
       >
         <button
           type="button"
