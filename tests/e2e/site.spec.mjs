@@ -273,7 +273,7 @@ test('studio contact reuses the home inquiry form and keeps the contact details'
   const name = main.getByRole('textbox', { name: 'Tu nombre u organización', exact: true });
   await hydrate(name);
   await expect(main.getByRole('combobox', { name: 'Industria (opcional)', exact: true })).toBeVisible();
-  const submit = main.getByRole('button', { name: 'Simular consulta de cotización', exact: true });
+  const submit = main.getByRole('button', { name: 'Revisar y enviar por WhatsApp', exact: true });
   await name.fill('Organización de ejemplo');
   await submit.click();
   await expect(main.getByRole('alert')).toHaveText('Ingresá un teléfono o un email de contacto.');
@@ -281,8 +281,9 @@ test('studio contact reuses the home inquiry form and keeps the contact details'
   await expect(main.getByRole('status')).toHaveCount(0);
   await main.getByRole('textbox', { name: 'Email', exact: true }).fill('demo@example.com');
   await submit.click();
-  await expect(main.getByRole('status')).toContainText('No se envió la consulta ni se generó una cotización.');
-  await expect(main.getByText('Consulta simulada, no enviada', { exact: true })).toBeVisible();
+  await expect(main.getByRole('status')).toContainText('Tu consulta está lista');
+  await expect(main.getByText('Lista para enviar por WhatsApp', { exact: true })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Enviar por WhatsApp', exact: true })).toHaveAttribute('href', /wa\.me\/5493425177396/);
   await main.getByRole('button', { name: 'Revisar datos', exact: true }).click();
   await expect(name).toHaveValue('Organización de ejemplo');
 });
