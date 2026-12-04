@@ -20,6 +20,24 @@ minimumReleaseAge: 4320
 # cuarentena (bypass, no fallback).
 minimumReleaseAgeStrict: true
 
+# Exclusiones documentadas (quién/cuándo/por qué + fecha en que caduca =
+# publicación + ventana de 3 días). No fosilizar: al caducar, quitar.
+minimumReleaseAgeExclude:
+  # ferenoch 2026-12-04: tren wrangler 4.171.0 (publicado 2026-12-03) trae el
+  # fix de GHSA-37g9 (ws 8.21.0 -> 8.23.1) que bloquea el gate de audit de CI.
+  # Sin este bump ningún merge a main pasa CI. pnpm chequea cada versión del
+  # subárbol, por eso se excluye el tren completo del mismo publisher oficial
+  # (Cloudflare). Caduca: 2026-12-07 (quitar el bloque entero).
+  - wrangler@4.171.0
+  - workerd@1.20261201.1
+  - '@cloudflare/workerd-darwin-64@1.20261201.1'
+  - '@cloudflare/workerd-darwin-arm64@1.20261201.1'
+  - '@cloudflare/workerd-linux-64@1.20261201.1'
+  - '@cloudflare/workerd-linux-arm64@1.20261201.1'
+  - '@cloudflare/workerd-windows-64@1.20261201.1'
+  - '@cloudflare/workers-utils@0.61.0'
+  - miniflare@5.20261201.0-beta
+
 # Falla si un paquete BAJA su nivel de confianza respecto a versiones
 # anteriores (paquete secuestrado que perdió sus credenciales).
 trustPolicy: no-downgrade
@@ -39,9 +57,10 @@ allowBuilds:
   sharp: true                   # servicio de imágenes de Astro
   '@parcel/watcher': true       # file watching en dev
   unrs-resolver: true           # resolver de eslint-config-next
-  # Wrangler 4.161.0: reviewed official platform-binary selector/version check.
-  # Approved 2026-11-16; matching optional binary must be installed (no npm fallback).
-  'workerd@1.20261110.1': true
+  # Wrangler 4.171.0: reviewed official platform-binary selector/version check.
+  # Approved 2026-12-04 (bump por GHSA-37g9); matching optional binary must be
+  # installed (no npm fallback).
+  'workerd@1.20261201.1': true
 
 # Scripts de build no aprobados = ERROR de instalación (no warning).
 strictDepBuilds: true
