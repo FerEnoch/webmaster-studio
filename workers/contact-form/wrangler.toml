@@ -1,0 +1,13 @@
+name = "webmaster-contact"
+main = "src/index.ts"
+compatibility_date = "2026-10-27"
+
+# Worker aparte del sitio estático: el deploy de Pages (`wrangler pages deploy
+# dist`) no lo toca. Se publica con:
+#   pnpm exec wrangler deploy --config workers/contact-form/wrangler.toml
+#
+# Secrets y vars (dashboard de Cloudflare → Workers → webmaster-contact):
+#   wrangler secret put RESEND_API_KEY --config workers/contact-form/wrangler.toml
+#   CONTACT_FROM  (var): remitente verificado en Resend
+#   CONTACT_TO    (var): casilla donde recibir las consultas
+#   ALLOWED_ORIGINS (var, opcional): orígenes separados por coma
