@@ -1,0 +1,277 @@
+<!doctype html>
+<!--
+  walkthrough-host: composición compartida del linaje Lavadero (adaptación del
+  host del piloto Concesionario, scripts/demo-videos/hyperframes/concesionario-clicks.html).
+
+  Un browser stage (browser-device-stage del piloto) reproduce la captura real
+  del desktop 1152x720; los rótulos de beat y los rips (adaptación inline de
+  press-ripple: cursor + doble anillo) son fragmentos STEPS/RIPS que inyecta
+  el recorder desde la config de cada demo: los rótulos alternan el anclaje
+  (anti-pisado S7) y el beat marcado {wow} entra con realce de acento. Las
+  demos con acentos de motion-graphics (S10) inyectan además fragmentos
+  MOTION (vector: anillo + check + pulso + línea) en la posición estática de
+  su config; sin fragmentos .mg este host no renderiza ni anima nada extra.
+  El cierre es el lockup de marca: la línea "webmaster studio." con el punto en
+  el acento del header del portfolio y el subtítulo "Pide tu demo ahora",
+  sin cápsula ni botón.
+
+  El recorder (scripts/demo-videos/walkthrough.mjs) reemplaza todos los
+  placeholders de cues; los colores vienen de la paleta de cada demo.
+-->
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <title>@@FILM_TITLE@@</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+  <style>
+    html, body { margin: 0; background: @@GROUND@@; }
+    #root { position: relative; width: 1152px; height: 720px; overflow: hidden; }
+    #camera { position: absolute; inset: 0; }
+    #stage { position: absolute; inset: 0; display: grid; place-items: center; }
+    .bds-device {
+      display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden;
+      width: 1088px; aspect-ratio: 16 / 10; border-radius: 18px;
+      border: 1px solid color-mix(in oklab, @@FG@@ 14%, transparent); background: @@PANEL@@;
+      box-shadow: 0 42px 90px rgba(0, 0, 0, 0.55);
+      will-change: transform, opacity;
+    }
+    .bds-bar {
+      display: flex; align-items: center; gap: 16px; padding: 12px 18px;
+      border-bottom: 1px solid color-mix(in oklab, @@FG@@ 10%, transparent); background: @@BAR@@;
+    }
+    .bds-bar::after { content: ""; display: flex; flex: 0 0 40px; }
+    .bds-dots { display: flex; flex: 0 0 40px; gap: 7px; }
+    .bds-dots i { width: 8px; height: 8px; border-radius: 50%; background: color-mix(in oklab, @@FG@@ 28%, transparent); }
+    .bds-pill {
+      display: block; min-width: 320px; max-width: 560px; margin: 0 auto;
+      padding: 7px 22px; overflow: hidden; border-radius: 999px;
+      border: 1px solid color-mix(in oklab, @@FG@@ 10%, transparent); background: @@SCREEN@@;
+      color: @@DIM@@; font: 500 21px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      white-space: nowrap; text-align: center; text-overflow: ellipsis;
+    }
+    .bds-screen { position: relative; overflow: hidden; background: @@SCREEN@@; }
+    #product { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+    .feature { position: absolute; inset: 0; z-index: 2; }
+    .feature-label {
+      position: absolute; left: 10%; bottom: 10%; display: flex; align-items: center; gap: 18px;
+      padding: 12px 20px 12px 14px; border-radius: 12px;
+      border: 1px solid @@ACCENT@@; background: @@GROUND@@; color: @@FG@@;
+      font: 700 36px/1.15 Inter, sans-serif;
+    }
+    .step {
+      min-width: 2ch; padding: 6px 9px; border-radius: 6px;
+      background: @@ACCENT@@; color: @@ACCENT_INK@@; text-align: center; font-size: 23px;
+    }
+    /* S7 anti-pisado: los cues consecutivos alternan el anclaje (pares abajo
+       a la izquierda, impares abajo a la derecha), así ningún rótulo ocupa el
+       lugar del anterior aunque las ventanas se tocaran. */
+    .feature--right .feature-label { left: auto; right: 10%; }
+    /* S7 realce premium: el beat marcado {wow} entra invertido (fondo de
+       acento, chip a tinta) con halo suave y pop; es el momento que el film
+       realza. */
+    .feature-label--wow {
+      border-color: @@ACCENT@@;
+      background: @@ACCENT@@; color: @@ACCENT_INK@@; font-size: 40px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5),
+        0 0 0 6px color-mix(in oklab, @@ACCENT@@ 32%, transparent);
+    }
+    .feature-label--wow .step { background: @@ACCENT_INK@@; color: @@ACCENT@@; }
+
+    /* Rips inline adaptados de press-ripple: cursor + doble anillo. */
+    .rip { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    .rip-cursor {
+      position: absolute; width: 26px; height: 26px; margin: -4px 0 0 -4px;
+      border-radius: 50% 50% 50% 4px; background: @@FG@@;
+      border: 2px solid @@ACCENT_INK@@; transform: rotate(-8deg);
+    }
+    .rip-ring {
+      position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px;
+      border-radius: 50%; border: 3px solid @@ACCENT@@; opacity: 0;
+    }
+
+    /* S10 motion-graphics: acento vectorial de confirmación (fragmentos .mg
+       que inyecta el recorder cuando la demo declara motion en su config).
+       Layout estático y pasivo en zona muerta del frame: nunca tapa el
+       contenido filmado ni convive con los rótulos (su cue les corta la
+       ventana antes de entrar). Sin fragmentos .mg nada de esto existe. */
+    .mg { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    .mg-badge { position: absolute; overflow: visible; }
+    .mg-ring { fill: none; stroke: @@ACCENT@@; stroke-width: 4; }
+    .mg-check {
+      fill: none; stroke: @@ACCENT@@; stroke-width: 7;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+    .mg-pulse {
+      fill: none; stroke: @@ACCENT@@; stroke-width: 2.5; opacity: 0;
+      transform-box: fill-box; transform-origin: 50% 50%;
+    }
+    .mg-line {
+      position: absolute; height: 4px; border-radius: 999px; background: @@ACCENT@@;
+      transform-origin: left center; will-change: transform, opacity;
+    }
+
+    #cta {
+      position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+      overflow: hidden; background: @@GROUND@@; container-type: size;
+    }
+    .cc-lockup {
+      display: flex; flex-direction: column; align-items: center; gap: 4cqh;
+      max-width: 96cqw; text-align: center;
+    }
+    .cc-action {
+      margin: 0; color: @@FG@@; font-family: Inter, system-ui, sans-serif;
+      font-size: var(--cc-action-size, min(10.4cqw, 30cqh)); font-weight: 700;
+      line-height: 1.02; letter-spacing: -0.035em; white-space: nowrap;
+    }
+    .cc-w { display: inline-block; will-change: transform, opacity; }
+    /* Punto final en el acento del header del portfolio (tokens.css:
+       --wm-accent #ff6b4a, el <span class="text-accent">.</span> del nav). */
+    .cc-dot { color: #ff6b4a; }
+    .cc-sub {
+      margin: 0; color: @@DIM@@; font-family: Inter, system-ui, sans-serif;
+      font-size: var(--cc-sub-size, min(2.7cqw, 5cqh)); font-weight: 600;
+      line-height: 1; letter-spacing: 0.01em; white-space: nowrap;
+      will-change: transform, opacity;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="@@COMPOSITION_ID@@" data-start="0" data-duration="@@LENGTH@@"
+    data-width="1152" data-height="720">
+    <div id="camera">
+      <div id="stage">
+        <div class="bds-device" role="img" aria-label="@@DEVICE_ARIA@@"
+          data-layout-allow-overflow>
+          <div class="bds-bar">
+            <span class="bds-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="bds-pill" data-layout-allow-occlusion>@@PILL@@</span>
+          </div>
+          <div class="bds-screen">
+            <video id="product" class="clip" data-start="0" data-duration="@@LENGTH@@" data-track-index="0"
+              src="assets/recorrido.mp4" muted playsinline></video>
+          </div>
+        </div>
+      </div>
+    </div>
+@@STEPS_HTML@@
+@@RIPS_HTML@@@@MOTION_HTML@@
+    <div id="cta" class="clip" data-track-kind="graphics" data-start="@@CTA_AT@@"
+      data-duration="@@CTA_LENGTH@@" data-track-index="3">
+      <div class="cc-lockup">
+        <h2 class="cc-action" aria-label="webmaster studio."></h2>
+        <p class="cc-sub">Pide tu demo ahora</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    const CTA_AT = @@CTA_AT@@;
+    const action = document.querySelector('#cta .cc-action');
+    // La línea de marca cierra con el punto en el acento del header del
+    // portfolio (apps/wm-portfolio/src/styles/tokens.css: --wm-accent
+    // #ff6b4a, el <span class="text-accent">.</span> del nav): aterriza
+    // palabra por palabra y el punto cierra la línea.
+    for (const [index, token] of ['webmaster', 'studio', '.'].entries()) {
+      if (index === 1) action.appendChild(document.createTextNode(' '));
+      const span = document.createElement('span');
+      span.className = token === '.' ? 'cc-w cc-dot' : 'cc-w';
+      span.setAttribute('aria-hidden', 'true');
+      span.textContent = token;
+      action.appendChild(span);
+    }
+    // Ajuste por texto corto: sin cápsula la línea sostiene más presencia
+    // (cap 8cqw ≈ 92px en 1152); "webmaster studio." a ese tamaño ocupa ~74%
+    // del ancho útil, lejos del límite nowrap. El subtítulo entra a ~31px.
+    const actionSize = Math.min(8, 96 / ('webmaster studio.'.length * 0.52));
+    const subSize = Math.min(2.7, 52 / ('Pide tu demo ahora'.length * 0.53));
+    document.getElementById('cta').style.setProperty('--cc-action-size', `min(${actionSize.toFixed(3)}cqw, 30cqh)`);
+    document.getElementById('cta').style.setProperty('--cc-sub-size', `min(${subSize.toFixed(3)}cqw, 5cqh)`);
+
+    gsap.set('#stage', { y: 32, scale: 0.965, transformOrigin: '50% 60%' });
+    gsap.set('#cta .cc-w', { opacity: 0, y: 58 });
+    gsap.set('#cta .cc-sub', { opacity: 0, y: 26 });
+    gsap.set('.rip-cursor', { opacity: 0, scale: 0.6 });
+    gsap.set('.rip-ring', { opacity: 0, scale: 0.4 });
+
+    const timeline = gsap.timeline({ paused: true });
+    for (const feature of document.querySelectorAll('.feature')) {
+      const label = feature.firstElementChild;
+      const start = Number(feature.dataset.start);
+      const end = start + Number(feature.dataset.duration);
+      const wow = label.classList.contains('feature-label--wow');
+      if (wow) {
+        // S7: el beat wow entra con pop de acento (el momento realzado).
+        timeline.fromTo(label,
+          { y: 20, opacity: 0, scale: 0.94 },
+          { y: 0, opacity: 1, scale: 1, duration: 0.34, ease: 'back.out(1.6)' },
+          start);
+      } else {
+        timeline.fromTo(label,
+          { y: 14, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.24, ease: 'power2.out' },
+          start);
+      }
+      // S7 anti-pisado: el rótulo sale antes de que su ventana corte (la
+      // ventana ya termina STEP_GAP antes del próximo cue), así nunca
+      // convive con el rótulo siguiente. En ventanas cortas el clip corta
+      // solo y el hueco de STEP_GAP hace la separación.
+      const entranceEnd = start + (wow ? 0.34 : 0.24);
+      if (end - 0.22 >= entranceEnd + 0.06) {
+        timeline.to(label, { y: -10, opacity: 0, duration: 0.22, ease: 'power2.in' }, end - 0.22);
+      }
+    }
+    timeline.to('#stage', { y: 0, duration: 0.9, ease: 'power3.out' }, 0);
+    timeline.to('#stage', { scale: 1, duration: 0.9, ease: 'power2.out' }, 0);
+    for (const rip of document.querySelectorAll('.rip')) {
+      const at = Number(rip.dataset.start);
+      const cursor = rip.querySelector('.rip-cursor');
+      const rings = rip.querySelectorAll('.rip-ring');
+      timeline.fromTo(cursor, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.18, ease: 'power2.out' }, at);
+      timeline.fromTo(rings[0], { opacity: 0.9, scale: 0.4 }, { opacity: 0, scale: 1.4, duration: 0.5, ease: 'power2.out' }, at + 0.12);
+      timeline.fromTo(rings[1], { opacity: 0.9, scale: 0.4 }, { opacity: 0, scale: 1.4, duration: 0.5, ease: 'power2.out' }, at + 0.24);
+      timeline.to(cursor, { opacity: 0, scale: 0.8, duration: 0.16, ease: 'power2.in' }, at + 0.7);
+    }
+    // S10: acento de motion-graphics (solo demos que inyectan fragmentos
+    // .mg): el anillo se dibuja, el check confirma, el doble pulso celebra
+    // y la línea clava el sello; luego el acento descansa y se retira con
+    // fade antes de que su ventana corte.
+    for (const mg of document.querySelectorAll('.mg')) {
+      const at = Number(mg.dataset.start);
+      const end = at + Number(mg.dataset.duration);
+      const ring = mg.querySelector('.mg-ring');
+      const check = mg.querySelector('.mg-check');
+      const pulses = mg.querySelectorAll('.mg-pulse');
+      const line = mg.querySelector('.mg-line');
+      gsap.set([ring, check], { strokeDasharray: 100, strokeDashoffset: 100 });
+      timeline.to(ring, { strokeDashoffset: 0, duration: 0.5, ease: 'power2.out' }, at + 0.05);
+      timeline.to(check, { strokeDashoffset: 0, duration: 0.38, ease: 'power3.out' }, at + 0.4);
+      timeline.fromTo(pulses[0], { opacity: 0.7, scale: 0.92 },
+        { opacity: 0, scale: 1.32, duration: 0.7, ease: 'power2.out' }, at + 0.6);
+      timeline.fromTo(pulses[1], { opacity: 0.7, scale: 0.92 },
+        { opacity: 0, scale: 1.32, duration: 0.7, ease: 'power2.out' }, at + 0.8);
+      const still = line ? [ring, check, line] : [ring, check];
+      if (line) {
+        gsap.set(line, { scaleX: 0 });
+        timeline.to(line, { scaleX: 1, duration: 0.45, ease: 'power2.inOut' }, at + 0.7);
+      }
+      if (end - 0.25 >= at + 1.2) {
+        timeline.to(still, { opacity: 0, duration: 0.25, ease: 'power2.in' }, end - 0.25);
+      }
+    }
+    // Entrada comprimida (convención del piloto): la línea aterriza por
+    // palabra y el punto la cierra, y el subtítulo — la última línea del
+    // film — entra a los 0,30 s para sostener el piso de lectura de 2 s
+    // del cierre (references/motion.md).
+    timeline.fromTo('#cta .cc-w',
+      { opacity: 0, y: 58 },
+      { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out', stagger: 0.05 },
+      CTA_AT + 0.02);
+    timeline.fromTo('#cta .cc-sub',
+      { opacity: 0, y: 26 },
+      { opacity: 1, y: 0, duration: 0.34, ease: 'power2.out' },
+      CTA_AT + 0.30);
+    window.__timelines ??= {};
+    window.__timelines['@@COMPOSITION_ID@@'] = timeline;
+  </script>
+</body>
+</html>
