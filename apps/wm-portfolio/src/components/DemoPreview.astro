@@ -8,23 +8,34 @@ interface Props {
 const { src, poster, title } = Astro.props;
 ---
 
-<figure class="mb-6 min-w-0 overflow-hidden rounded-wm border border-line sm:mb-0" data-demo-preview>
+<figure
+  class="mb-6 min-w-0 overflow-hidden rounded-wm border border-line lg:mb-0 lg:flex lg:flex-col lg:self-center"
+  data-demo-preview
+>
   <figcaption class="flex items-center gap-3 border-b border-line bg-soft px-3 py-2 text-xs text-muted">
     <span class="preview-dots" aria-hidden="true"></span>
     {title} · Recorrido en la web real
   </figcaption>
+  <!-- El box de media es 16/10 exacto en todo viewport (feedback: "no se ve
+       completo"): el alto ya no lo define la columna de texto, así
+       object-cover nunca recorta rótulos ni acentos del film. -->
   <div class="relative bg-soft">
     <video
-      class="block aspect-[16/10] w-full"
+      class="block aspect-[16/10] w-full object-cover"
       poster={poster}
       data-preview-src={src}
       aria-label={`Recorrido de ${title} sin sonido`}
       muted
       loop
       playsinline
-      autoplay
-      preload="metadata"
+      preload="none"
     ></video>
+    <div class="preview-veil" data-preview-veil>
+      <button type="button" class="preview-load" data-preview-load>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"></path></svg>
+        Ver recorrido
+      </button>
+    </div>
   </div>
 </figure>
 
@@ -37,6 +48,58 @@ const { src, poster, title } = Astro.props;
     background: currentColor;
     box-shadow: 0.44rem 0 currentColor, 0.88rem 0 currentColor;
   }
+
+  /* La portada manda hasta el click: el velo solo ofrece el arranque. */
+  .preview-veil {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: color-mix(in oklab, var(--wm-bg) 26%, transparent);
+  }
+
+  .preview-load {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.8rem 1.45rem;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--wm-accent);
+    color: var(--wm-bg);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    transition:
+      transform 220ms var(--wm-ease),
+      filter 220ms var(--wm-ease);
+  }
+
+  .preview-load:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+  }
+
+  .preview-load:focus-visible {
+    outline: 2px solid var(--wm-accent);
+    outline-offset: 3px;
+  }
+
+  .preview-load svg {
+    width: 1em;
+    height: 1em;
+    fill: currentColor;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .preview-load,
+    .preview-load:hover {
+      transition: none;
+      transform: none;
+    }
+  }
 </style>
 
 <script>
@@ -44,31 +107,40 @@ const { src, poster, title } = Astro.props;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     document.querySelectorAll<HTMLElement>('[data-demo-preview]:not([data-bound])').forEach((preview) => {
       const video = preview.querySelector('video');
+      const veil = preview.querySelector('[data-preview-veil]');
+      const load = veil?.querySelector('[data-preview-load]');
       const src = video?.dataset.previewSrc;
-      if (!video || !src) return;
+      if (!video || !veil || !load || !src) return;
       preview.dataset.bound = '';
-      if (!video.getAttribute('src')) video.setAttribute('src', src);
-      if (reduceMotion) {
-        video.removeAttribute('autoplay');
-        video.pause();
-        return;
-      }
 
-      const play = () => video.play().catch(() => {});
+      // Carga a demanda: el video y sus controles aparecen con el click,
+      // nunca antes. La portada cubre la card hasta ese momento.
+      load.addEventListener('click', () => {
+        if (!video.getAttribute('src')) {
+          video.setAttribute('src', src);
+          video.setAttribute('controls', '');
+        }
+        veil.remove();
+        if (!reduceMotion) video.play().catch(() => {});
+      });
+
+      // Con movimiento reducido el arranque es manual (controles nativos);
+      // fuera de viewport igual se pausa, pero nunca se reanuda solo.
       if ('IntersectionObserver' in window) {
         const observer = new IntersectionObserver(
           ([entry]) => {
-            if (entry.isIntersecting) play();
-            else video.pause();
+            if (!video.getAttribute('src')) return;
+            if (entry.isIntersecting) {
+              if (!reduceMotion) video.play().catch(() => {});
+            } else {
+              video.pause();
+            }
           },
           { threshold: 0.25 },
         );
         observer.observe(video);
         document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
-      } else {
-        play();
       }
-      document.addEventListener('astro:page-load', play, { once: true });
     });
   };
 

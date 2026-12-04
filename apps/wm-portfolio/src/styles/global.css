@@ -28,8 +28,18 @@
   display: none;
 }
 
+/* Banda sutil por familia: demos.astro inyecta el acento del grupo como
+   --wm-grupo-accent y aca se tiñe el fondo. La banda se desborda hasta el
+   borde del viewport sin romper .wm-container: el margen negativo la empuja
+   hacia afuera y el padding devuelve el contenido al resello del container
+   (.wm-demos-block ya tiene overflow-x:clip para la scrollbar). */
 [data-wm-rubro-grupo-section] {
   scroll-margin-top: 6rem;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+  padding-block: 1.5rem 2.5rem;
+  background-color: color-mix(in oklab, var(--wm-grupo-accent, var(--wm-fg)) 6%, var(--wm-bg));
+  border-top: 1px solid color-mix(in oklab, var(--wm-grupo-accent, var(--wm-fg)) 26%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -11,12 +11,31 @@ export interface Props {
   image: string;
 }
 
+// Demos con recorrido grabado y verificado (archivos ya renderizados en
+// public/media). El resto de las cards cae a la imagen de pool. Todas las
+// cards usan el mismo layout horizontal en desktop: video a la izquierda
+// (minmax(0,3fr)) y texto a la derecha; en mobile se apilan.
+const WALKTHROUGHS: Record<string, { file: string }> = {
+  concesionario: { file: "concesionario-recorrido-mix" },
+  lavadero: { file: "lavadero-recorrido" },
+  estetica: { file: "estetica-recorrido" },
+  universidad: { file: "universidad-recorrido" },
+  inmobiliaria: { file: "inmobiliaria-recorrido" },
+  arquitectura: { file: "arquitectura-recorrido" },
+  "locales-catalogo": { file: "locales-catalogo-recorrido" },
+  "lavadero-premium": { file: "lavadero-premium-recorrido" },
+  "inmobiliaria-premium": { file: "inmobiliaria-premium-recorrido" },
+  "arquitectura-premium": { file: "arquitectura-premium-recorrido" },
+  "tiendas-ecommerce": { file: "tiendas-ecommerce-recorrido" },
+};
+
 const { rubro, image } = Astro.props;
+const walkthrough = WALKTHROUGHS[rubro.id];
+const hasWalkthrough = Boolean(walkthrough);
 // Las demos de indumentaria usan portadas fotográficas locales (ver
 // public/media/ATTRIBUTION.txt); el resto mantiene su imagen de pool.
-const hasWalkthrough = rubro.id === "concesionario";
 const cover = apparelCovers[rubro.id as keyof typeof apparelCovers];
-const coverClass = "aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]";
+const coverClass = "aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.04] lg:absolute lg:inset-0 lg:aspect-auto";
 const coverSrc = (file: string, size: number) => appUrl(`/media/${file}-${size}.webp`);
 const coverMain = cover ? coverSrc(cover.file, Math.max(...cover.widths)) : "";
 const coverSrcset = cover
@@ -26,17 +45,17 @@ const coverSrcset = cover
 
 <article class:list={[
   "wm-card group relative flex h-full flex-col overflow-hidden",
-  hasWalkthrough && "sm:grid sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] sm:items-start sm:gap-6 lg:gap-10",
+  "lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8 xl:gap-10",
 ]}>
   {
     hasWalkthrough ? (
       <DemoPreview
         title={rubro.nombre}
-        src={appUrl("/media/concesionario-recorrido-mix.mp4")}
-        poster={appUrl("/media/concesionario-recorrido-mix.webp")}
+        src={appUrl(`/media/${walkthrough.file}.mp4`)}
+        poster={appUrl(`/media/${walkthrough.file}.webp`)}
       />
     ) : (
-      <div class="wm-grade wm-grain wm-vignette mb-6 overflow-hidden rounded-wm">
+      <div class="wm-grade wm-grain wm-vignette mb-6 overflow-hidden rounded-wm lg:mb-0 lg:min-h-[16rem]">
         {cover ? (
           <img
             src={coverMain}
