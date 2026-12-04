@@ -268,8 +268,8 @@ test('studio contact reuses the home inquiry form and keeps the contact details'
   expect((await page.goto('/contacto/')).status()).toBe(200);
   const main = page.getByRole('main');
   await expect(main.getByText('Evaluación inicial', { exact: true })).toHaveCount(0);
-  await expect(main.getByText('Datos de contacto ilustrativos', { exact: true })).toBeVisible();
-  await expect(main.getByRole('link', { name: 'hola@webmasterstudio.demo', exact: true })).toHaveAttribute('href', 'mailto:hola@webmasterstudio.demo');
+  await expect(main.getByText('Datos de contacto', { exact: true })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'ferenoch.dev@gmail.com', exact: true })).toHaveAttribute('href', 'mailto:ferenoch.dev@gmail.com');
   const name = main.getByRole('textbox', { name: 'Tu nombre u organización', exact: true });
   await hydrate(name);
   await expect(main.getByRole('combobox', { name: 'Industria (opcional)', exact: true })).toBeVisible();

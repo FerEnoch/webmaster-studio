@@ -1,4 +1,4 @@
-/** Contenido del sitio de Webmaster Studio. Los ejemplos y datos de contacto son ficticios. */
+/** Contenido del sitio de Webmaster Studio. Emprendimiento unipersonal: sin razón social, CUIT ni domicilio publicados. */
 
 import { apparelCovers, img, pex, poster, video } from "@lib/media";
 import type { ApparelCover } from "@lib/media";
@@ -271,7 +271,7 @@ const prueba: Section = {
   id: "prueba",
   kicker: "Criterios de trabajo",
   title: "Calidad y claridad en cada etapa",
-  body: "Las soluciones por industria permiten explorar nuestro enfoque de diseño y desarrollo. Son ejemplos con información ficticia, no casos de clientes ni resultados comerciales acreditados.",
+  body: "Las soluciones por industria permiten explorar el enfoque de diseño y desarrollo. Son ejemplos de demostración, no casos de clientes ni resultados comerciales acreditados.",
   layout: "grid",
   items: [
     {
@@ -310,17 +310,17 @@ const faq: Section = {
     {
       id: "f1",
       title: "¿Qué es Webmaster Studio?",
-      body: "Somos un estudio de desarrollo de software. Diseñamos sitios web, aplicaciones e integraciones para organizaciones de distintas industrias.",
+      body: "Webmaster Studio es un emprendimiento unipersonal de desarrollo de software. Diseño y desarrollo sitios web, aplicaciones e integraciones para distintas actividades.",
     },
     {
       id: "f2",
       title: "¿Qué representan las soluciones por industria?",
-      body: "Son ejemplos navegables con marcas, precios y datos ficticios. Sus formularios simulan interacciones y no envían información a un servidor. No son servicios operativos ni proyectos de clientes.",
+      body: "Son ejemplos navegables con marcas y datos de ejemplo. Muestran el enfoque de diseño y desarrollo; no son servicios operativos ni proyectos de clientes.",
     },
     {
       id: "f3",
       title: "¿Cómo se solicita una cotización?",
-      body: "La consulta inicial permite revisar objetivos, funcionalidades y necesidades de integración. Con esa información definimos una propuesta. El formulario de este sitio es una simulación: no envía solicitudes ni genera una cotización real.",
+      body: "La consulta inicial permite revisar objetivos, funcionalidades y necesidades de integración. Con esa información se prepara una propuesta. Te respondemos en 24-48 h hábiles.",
     },
     {
       id: "f4",
@@ -389,24 +389,22 @@ export const portfolio: RubroContent = {
     id: "demo",
     kicker: "Contacto y cotización",
     title: "Conversemos sobre tu proyecto",
-    body: "Contanos qué necesitás para definir el alcance y preparar una cotización. Podemos preparar una demo rápida para explorar la propuesta. Este formulario es una simulación y no envía solicitudes.",
+    body: "Contanos qué necesitás para definir el alcance y preparar una cotización. Podemos preparar una demo rápida para explorar la propuesta. Te respondemos en 24-48 h hábiles. Usamos tus datos solo para preparar la cotización.",
     steps: ["Tu proyecto", "Contacto", "Resumen"],
     options: rubroOptions,
     slots: [],
-    demoNotice: "Demo: no se envían datos ni se registra una solicitud. Los datos de contacto publicados son ficticios.",
+    demoNotice: "Te respondemos en 24-48 h hábiles. Usamos tus datos solo para preparar la cotización.",
   },
   legal: {
-    company: "Webmaster Studio (datos legales ficticios)",
-    cuit: "30-70987654-3",
-    address: "Av. Corrientes 1234, CABA · domicilio ficticio",
-    email: "hola@webmasterstudio.demo",
-    phone: "+54 11 0000-0000",
+    company: "Webmaster Studio",
+    email: "ferenoch.dev@gmail.com",
+    phone: "+54 342 517-7396",
     pricesIncludeTaxes: true,
     taxNote: "Los valores de referencia incluyen impuestos. El presupuesto y las condiciones de pago se definen en la cotización de cada proyecto.",
     withdrawal: {
-      enabled: true,
+      enabled: false,
       label: "Botón de baja · Cancelar un servicio online",
-      note: "Este formulario simula una solicitud de baja. No envía datos, no cancela servicios ni registra una solicitud real.",
+      note: "Por el momento no se ofrecen servicios con contratación online, por lo que no hay solicitudes de baja para tramitar por este medio.",
       resolution: "Resolución 316/2018 y 271/2020 — Botón de arrepentimiento para compras online.",
     },
     consumerDefense: {
@@ -419,25 +417,23 @@ export const portfolio: RubroContent = {
       { label: "Información sobre precios", href: "/legal#precios" },
     ],
     privacy: [
-      "Los formularios de este sitio son simulaciones: no envían información a un servidor ni guardan solicitudes.",
-      "Los datos ingresados se muestran únicamente en la interfaz durante la interacción. No ingreses información sensible.",
+      "Los datos del formulario de contacto se usan únicamente para preparar y responder tu cotización. Te respondemos en 24-48 h hábiles.",
+      "No compartimos tus datos con terceros ni los usamos con fines publicitarios.",
+      "Podés pedir en cualquier momento que corrijamos o eliminemos tus datos escribiendo al email de contacto.",
       "Los enlaces a WhatsApp abren un servicio externo con un mensaje preparado. El mensaje solo se envía si decidís hacerlo desde ese servicio.",
-      "Los datos de contacto publicados son ficticios y no constituyen un canal operativo de atención.",
     ],
     terms: [
-      "Este sitio presenta los servicios de Webmaster Studio y soluciones ilustrativas por industria. Las marcas y los datos de los ejemplos son ficticios.",
-      "La consulta y cotización se representan mediante una simulación local, sin backend ni envío de solicitudes.",
+      "Webmaster Studio es un emprendimiento unipersonal de desarrollo de software. Las soluciones por industria son ejemplos de demostración, no servicios operativos ni proyectos de clientes.",
+      "La consulta y la cotización se acuerdan de forma directa por los canales de contacto publicados.",
       "Se puede preparar una demo rápida para evaluar una propuesta; su alcance y disponibilidad se acuerdan durante la consulta, sin un plazo fijo de entrega.",
       "Los valores publicados son de referencia. El alcance, presupuesto, plazos e integraciones se acuerdan en una propuesta específica antes de iniciar un proyecto.",
     ],
   },
   contact: {
-    whatsapp: "5491100000000",
-    phone: "+54 11 0000-0000",
-    email: "hola@webmasterstudio.demo",
-    address: "Av. Corrientes 1234, CABA · domicilio ficticio",
-    hours: "Lunes a viernes de 9 a 19 h · horario ilustrativo",
-    mapsUrl: "https://maps.google.com/?q=Av+Corrientes+1234+CABA",
+    whatsapp: "5493425177396",
+    phone: "+54 342 517-7396",
+    email: "ferenoch.dev@gmail.com",
+    hours: "Lunes a viernes de 8 a 20 h",
   },
   jsonLd: {
     "@type": ["LocalBusiness", "ProfessionalService"],

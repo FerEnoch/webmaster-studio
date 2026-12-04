@@ -45,7 +45,7 @@ const grupos = getRubroGroups(solutions);
       <div class="wm-grade wm-grain wm-vignette overflow-hidden rounded-wm-lg">
         <img
           src={fotoEstudio}
-          alt="Equipo de desarrollo trabajando en un prototipo de software (imagen de demostración)."
+          alt="Equipo de desarrollo trabajando en un prototipo de software (imagen ilustrativa)."
           loading="lazy"
           decoding="async"
           class="aspect-[4/3] w-full object-cover"
@@ -60,7 +60,7 @@ const grupos = getRubroGroups(solutions);
       <LazyVideo
         src={video(13232)}
         poster={poster(13232)}
-        alt="Equipo de diseño revisando un prototipo web (imagen de demostración)."
+        alt="Equipo de diseño revisando un prototipo web (imagen ilustrativa)."
       />
     </div>
     <div
@@ -195,7 +195,7 @@ const grupos = getRubroGroups(solutions);
       <a href={appUrl("/demos")} class="wm-btn wm-btn--ghost w-full sm:w-auto">
         Ver todas las demos
       </a>
-      <p class="text-sm text-muted">Demos interactivas con datos ficticios.</p>
+      <p class="text-sm text-muted">Demos interactivas con datos de ejemplo.</p>
     </div>
   </section>
 
@@ -438,7 +438,7 @@ const grupos = getRubroGroups(solutions);
       </h2>
       <p class="mt-5 max-w-lg text-muted">
         Los ejemplos incluyen solicitudes de turnos, reservas y consultas de
-        presupuesto. Estas interacciones son simuladas: las integraciones
+        presupuesto. Son demostraciones interactivas: las integraciones
         operativas se definen y desarrollan según cada proyecto.
       </p>
       <a href={appUrl("/demos")} class="wm-btn mt-8">Explorar soluciones a medida</a>
@@ -522,7 +522,7 @@ const grupos = getRubroGroups(solutions);
     </div>
   </section>
 
-  <!-- 9) Contacto y cotización: simulación sin envío. -->
+  <!-- 9) Contacto y cotización. -->
   <section id="demo" class="wm-container relative py-20 sm:py-28">
     <div class="max-w-2xl">
       <p class="wm-kicker">{portfolio.conversion.kicker}</p>
@@ -542,8 +542,8 @@ const grupos = getRubroGroups(solutions);
             <p class="mt-2 font-semibold">{step}</p>
             <p class="mt-1 text-sm text-muted">
               {i === 0 && "Describí tu organización y lo que necesitás desarrollar."}
-              {i === 1 && "Indicá un teléfono o un email de ejemplo."}
-              {i === 2 && "Revisá la consulta simulada: no se envían datos."}
+              {i === 1 && "Indicá un teléfono o un email."}
+              {i === 2 && "Revisá tu consulta: te respondemos en 24-48 h hábiles."}
             </p>
           </li>
         ))
