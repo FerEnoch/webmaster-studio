@@ -1,164 +1,102 @@
-import { execFileSync } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { setTimeout as hold } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
-import { chromium, expect } from '@playwright/test';
+/**
+ * CONCESIONARIO — recorrido con el criterio del piloto aprobado (S8–S11).
+ *
+ * Config y escenas para el recorder compartido
+ * (`scripts/demo-videos/walkthrough.mjs`); el host de composición es
+ * `hyperframes/walkthrough-host.html`. Entra al registro compartido con el
+ * basename del slot del catálogo (`concesionario-recorrido-mix`): el sistema
+ * standalone anterior se retiró y eliminó en la limpieza del rollout.
+ *
+ * Tres beats sobre la web real, con cortes de ruta entre escenas (S11):
+ * 01 el filtro de stock por marca y modelo → 02 la ficha del Golf con precio
+ * y fotos → 03 la cuota recalculada en vivo en financiación, con el sello de
+ * confirmación como acento (S10). Nada de estados fabricados ni WhatsApp.
+ */
 
-const args = process.argv.slice(2);
-if (args.length === 1 && args[0] === '--help') {
-  console.log('Usage: node scripts/demo-videos/concesionario.mjs [local demo URL ending in /]\nRecords the real demo with Playwright and renders the walkthrough with HyperFrames 0.9.98.\nKeep ffmpeg and ffprobe on PATH. Set HYPERFRAMES to override the local CLI executable.');
-  process.exit(0);
-}
-const base = new URL(args[0] ?? 'http://127.0.0.1:4321/demos/concesionario/');
-if (args.length > 1 || !['http:', 'https:'].includes(base.protocol) ||
-    !['localhost', '127.0.0.1', '[::1]'].includes(base.hostname) || !base.pathname.endsWith('/')) {
-  throw new Error('Provide the local demo URL, ending in /. See --help.');
-}
+const STOCK_ISLAND = 'astro-island[component-url*="StockFilters"]:not([ssr])';
+const CALC_ISLAND = 'astro-island[component-url*="CuotaCalculator"]:not([ssr])';
 
-const viewport = { width: 1152, height: 720 };
-const output = fileURLToPath(new URL('../../apps/wm-portfolio/public/media/', import.meta.url));
-const work = await mkdtemp(join(tmpdir(), 'wm-dealership-tour-'));
-const basename = 'concesionario-recorrido';
-// The close card covers the last CLOSE_SECONDS of the film.
-const CLOSE_SECONDS = 2.7;
-const ffmpeg = (...flags) => execFileSync('ffmpeg', [
-  '-nostdin', '-hide_banner', '-loglevel', 'error', ...flags,
-], { stdio: 'inherit' });
-const hyperframes = (...flags) => execFileSync(process.env.HYPERFRAMES ?? 'hyperframes', flags, {
-  stdio: 'inherit',
-  env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: '1' },
-});
+export default {
+  id: 'concesionario',
+  basename: 'concesionario-recorrido-mix',
+  compositionId: 'concesionario-recorrido-mix',
+  filmTitle: 'Concesionario · Recorrido',
+  pill: 'concesionario.demo',
+  deviceAria: 'Demo de la concesionaria en un navegador',
+  closeSeconds: 2.5,
+  // S8: rango del piloto aprobado; el tiempo extra vive en el contenido.
+  filmRange: [18, 20],
+  // S10: sello abajo a la izquierda, en el hueco bajo el simulador; la
+  // columna de precios de la derecha queda intacta.
+  motion: {
+    confirm: { x: 150, y: 600, diameter: 100, hold: 2.6, line: { length: 170, gap: 16 } },
+  },
+  // Linaje del piloto (browser-device-stage) con la paleta de la composición
+  // aprobada: noche cálido y acento dorado.
+  palette: {
+    ground: '#17130e',
+    panel: '#241c12',
+    bar: '#1d1710',
+    screen: '#14100b',
+    fg: '#f1e9dc',
+    dim: '#9a9184',
+    accent: '#e3b23c',
+    accentInk: '#17130e',
+  },
 
-function inspectVideo(path) {
-  return JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', path], { encoding: 'utf8' }));
-}
+  async capture(ctx) {
+    const { page, expect, goto, hold, holdUntil, begin, mark, tap, poster, smoothScroll, scrollOffsetOf, motion } = ctx;
 
-async function goto(page, path) {
-  const response = await page.goto(new URL(path, base).href, { waitUntil: 'domcontentloaded' });
-  if (!response?.ok()) throw new Error(`Could not open the demo page: ${path}`);
-}
+    // ── Beat 01 · Filtrá el stock por marca y modelo ─────────────────
+    await goto('usados/');
+    const brand = page.getByRole('combobox', { name: 'Marca', exact: true });
+    const model = page.getByRole('combobox', { name: 'Modelo', exact: true });
+    const filtersAt = await scrollOffsetOf(brand, 150);
+    await smoothScroll(filtersAt);
+    await page.locator(STOCK_ISLAND).waitFor({ state: 'attached' });
+    await expect(brand).toBeEnabled();
+    begin();
+    mark('Filtrá el stock por marca y modelo');
+    await hold(0.8);
+    await brand.selectOption('Volkswagen');
+    await hold(0.5);
+    await model.selectOption('Golf');
+    await expect(page.getByText('1 unidad coincide')).toBeVisible();
+    await hold(1.6);
 
-async function showIsland(page, component, control) {
-  // Astro's display:contents wrapper has no box to scroll into view.
-  await control.evaluate((node) => {
-    const top = window.scrollY + node.getBoundingClientRect().top - 120;
-    window.scrollTo({ top, behavior: 'instant' });
-  });
-  await page.locator(`astro-island[component-url*="${component}"]:not([ssr])`).waitFor({ state: 'attached' });
-}
+    // ── Beat 02 · Mirá la ficha con precio y fotos ───────────────────
+    // Link de contenido hacia adelante (no chrome): la ficha es otra ruta.
+    await tap(page.getByRole('link', { name: 'Ver la ficha', exact: true }));
+    await expect(page.getByRole('heading', { level: 1, name: 'Golf 2021' })).toBeVisible();
+    mark('Mirá la ficha con precio y fotos');
+    await hold(0.4);
+    const photo = page.locator('.wm-ficha img').first();
+    const photoAt = await scrollOffsetOf(photo, 140);
+    await smoothScroll(photoAt);
+    await expect.poll(() => photo.evaluate((node) => node.naturalWidth)).toBeGreaterThan(0);
+    // Poster: la ficha con la foto real y el precio a la vista.
+    await poster();
+    await hold(2.0);
 
-async function record() {
-  const browser = await chromium.launch();
-  try {
-    const context = await browser.newContext({ viewport, reducedMotion: 'reduce', recordVideo: { dir: work, size: viewport } });
-    try {
-      const started = performance.now();
-      const elapsed = () => (performance.now() - started) / 1000;
-      const page = await context.newPage();
-      page.setDefaultTimeout(8_000);
-      page.setDefaultNavigationTimeout(12_000);
-      const video = page.video();
-      await goto(page, 'usados/');
-      const brand = page.getByRole('combobox', { name: 'Marca', exact: true });
-      const model = page.getByRole('combobox', { name: 'Modelo', exact: true });
-      await showIsland(page, 'StockFilters', brand);
-      await expect(brand).toBeEnabled();
-      const from = elapsed();
-      await hold(1300);
-      await brand.selectOption('Volkswagen');
-      await hold(600);
-      await model.selectOption('Golf');
-      await expect(page.getByText('1 unidad coincide')).toBeVisible();
-      const details = page.getByRole('link', { name: 'Ver la ficha', exact: true });
-      await hold(2300);
-
-      await details.click();
-      await expect(page.getByRole('heading', { level: 1, name: 'Golf 2021' })).toBeVisible();
-      const photo = page.locator('.wm-ficha img').first();
-      await expect.poll(() => photo.evaluate((node) => node.naturalWidth)).toBeGreaterThan(0);
-      const poster = join(work, 'poster.png');
-      const detailAt = elapsed() - from;
-      await page.screenshot({ path: poster });
-      await hold(3500);
-
-      await goto(page, 'financiacion/');
-      const term = page.getByRole('combobox', { name: 'Plazo', exact: true });
-      await showIsland(page, 'CuotaCalculator', term);
-      await expect(term).toHaveValue('36');
-      const financeAt = elapsed() - from;
-      await hold(1500);
-      await term.selectOption('12');
-      await expect(page.getByText(/30% de anticipo · 12 cuotas/)).toBeVisible();
-      await hold(3500);
-      return { footage: await video.path(), poster, from, duration: elapsed() - from, detailAt, financeAt };
-    } finally {
-      await context.close(); // Flush the WebM recording before encoding.
-    }
-  } finally {
-    await browser.close();
-  }
-}
-
-async function prepareComposition({ footage, from, duration, detailAt, financeAt }) {
-  const project = join(work, 'composition');
-  const media = join(project, 'assets');
-  await mkdir(media, { recursive: true });
-  const input = join(media, 'recorrido.mp4');
-  // The close card covers the final CLOSE_SECONDS, so trim a long capture to
-  // keep the finished film inside 13–16s with the financing beat readable.
-  const total = Math.min(duration, 16);
-  if (total < 13 || !(detailAt < financeAt && financeAt + 1.7 <= total - CLOSE_SECONDS)) {
-    throw new Error(`Expected a 13–16s capture with three ordered scenes and room for the close; got ${duration.toFixed(2)}s`);
-  }
-  ffmpeg('-ss', from.toFixed(3), '-i', footage, '-t', total.toFixed(3), '-an',
-    '-c:v', 'libx264', '-crf', '18', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', input);
-
-  const length = Number(inspectVideo(input).format.duration);
-  if (length < 10 || length > 20 || !(detailAt < financeAt && financeAt < length)) {
-    throw new Error(`Expected a 10–20s capture with three ordered scenes; got ${length}s`);
-  }
-  const t = (seconds) => Math.floor(seconds * 100) / 100;
-  const cues = {
-    LENGTH: t(length),
-    DETAIL_AT: t(detailAt),
-    DETAIL_LENGTH: t(financeAt) - t(detailAt),
-    FINANCE_AT: t(financeAt),
-    // The finance label cuts exactly when the close card lands on top.
-    FINANCE_LENGTH: t(length) - CLOSE_SECONDS - t(financeAt),
-    CTA_AT: t(length) - CLOSE_SECONDS,
-    CTA_LENGTH: CLOSE_SECONDS,
-  };
-  const template = await readFile(new URL('./hyperframes/concesionario.html', import.meta.url), 'utf8');
-  await writeFile(join(project, 'index.html'), template.replace(/@@([A-Z_]+)@@/g, (_, key) => cues[key].toFixed(2)));
-  return project;
-}
-
-let finished = false;
-try {
-  const capture = await record();
-  const project = await prepareComposition(capture);
-  const clip = join(work, `${basename}.mp4`);
-  const still = join(work, `${basename}.webp`);
-  hyperframes('check', project, '--json');
-  hyperframes('render', project, '--strict', '--no-best-effort', '--quality', 'standard', '--fps', '30', '-o', clip);
-  const { streams, format } = inspectVideo(clip);
-  const seconds = Number(format.duration);
-  const [video] = streams;
-  if (streams.length !== 1 || video.codec_name !== 'h264' || video.width !== viewport.width ||
-      video.height !== viewport.height || !(seconds >= 10 && seconds <= 20)) {
-    throw new Error('HyperFrames must produce a silent 1152×720 H.264 walkthrough of 10–20s');
-  }
-  ffmpeg('-i', capture.poster, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '83', still);
-  const [clipBytes, stillBytes] = (await Promise.all([stat(clip), stat(still)])).map(({ size }) => size);
-  if (clipBytes + stillBytes > 2_000_000) throw new Error(`Clip and poster exceed 2 MB (${clipBytes + stillBytes} B)`);
-  await mkdir(output, { recursive: true });
-  await copyFile(clip, join(output, `${basename}.mp4`));
-  await copyFile(still, join(output, `${basename}.webp`));
-  console.log(`HyperFrames dealership tour: ${seconds.toFixed(1)}s; MP4 ${clipBytes} B; poster ${stillBytes} B.`);
-  finished = true;
-} finally {
-  if (finished) await rm(work, { recursive: true, force: true });
-  else console.error(`Capture and render diagnostics: ${work}`);
-}
+    // ── Beat 03 · Calculá la cuota en vivo ───────────────────────────
+    // S11: corte de ruta a financiación desde el reposo de la ficha.
+    await goto('financiacion/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    mark('Calculá la cuota en vivo');
+    await hold(0.4);
+    const term = page.getByRole('combobox', { name: 'Plazo', exact: true });
+    const calcAt = await scrollOffsetOf(term, 150);
+    await smoothScroll(calcAt);
+    await page.locator(CALC_ISLAND).waitFor({ state: 'attached' });
+    await expect(term).toHaveValue('36');
+    await hold(0.6);
+    await term.selectOption('12');
+    await expect(page.getByText(/30% de anticipo · 12 cuotas/)).toBeVisible();
+    await hold(2.2);
+    await hold(1.0);
+    // S10: el sello entra con la cuota ya recalculada a la vista.
+    await motion('confirm');
+    // S8: film ~19,7 s; el colchón absorbe la carga real de la sesión.
+    await holdUntil(19.7);
+  },
+};
