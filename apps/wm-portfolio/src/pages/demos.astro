@@ -6,7 +6,8 @@ import RubroFilter from "../components/RubroFilter.tsx";
 import { portfolio, demoImages, solutions } from "../content/portfolio";
 import { getRubroGroups } from "@lib/rubros";
 
-const chips = getRubroGroups(solutions).map(({ id, nombre, accent }) => ({ id, nombre, accent }));
+const groups = getRubroGroups(solutions);
+const chips = groups.map(({ id, nombre, accent }) => ({ id, nombre, accent }));
 ---
 
 <Base content={portfolio} title={`Soluciones por industria · ${portfolio.brand}`}>
@@ -28,21 +29,46 @@ const chips = getRubroGroups(solutions).map(({ id, nombre, accent }) => ({ id, n
       </div>
     </div>
 
-    <section class="wm-container pb-20 sm:pb-28">
-      <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {
-          solutions.map((r, i) => (
-            <div
-              data-wm-rubro-card={r.id}
-              data-wm-rubro-grupo={r.rubroId}
-              class="wm-rubro-item"
-              style={`--wm-stagger:${i}; --wm-accent:${r.palette.accent}`}
-            >
-              <SolutionCard rubro={r} image={demoImages[r.id] ?? demoImages[r.rubroId]} />
+    <section class="wm-container pb-20 sm:pb-28" id="catalogue" aria-label="Galería de demos por familia">
+      {
+        groups.map((g) => (
+          <section
+            data-wm-rubro-grupo-section={g.id}
+            aria-labelledby={`grupo-${g.id}`}
+            class="mt-12 scroll-mt-24 first:mt-10"
+          >
+            <div class="flex items-baseline justify-between gap-4">
+              <h2 id={`grupo-${g.id}`} class="wm-display text-2xl leading-tight">
+                {g.nombre}
+                <span class="ml-2 align-middle text-sm font-normal tabular-nums text-muted">
+                  ({g.demos.length})
+                </span>
+              </h2>
+              <span aria-hidden="true" class="h-2.5 w-2.5 shrink-0 rounded-full" style={`background-color:${g.accent}`} />
             </div>
-          ))
-        }
-      </div>
+            <div class="mt-6 grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {
+                g.demos.map((r) => {
+                  const flat = solutions.indexOf(r);
+                  return (
+                    <div
+                      data-wm-rubro-card={r.id}
+                      data-wm-rubro-grupo={r.rubroId}
+                      class:list={[
+                        "wm-rubro-item h-full",
+                        r.id === "concesionario" && "sm:col-span-full",
+                      ]}
+                      style={`--wm-stagger:${Math.min(flat, 6)}; --wm-accent:${r.palette.accent}`}
+                    >
+                      <SolutionCard rubro={r} image={demoImages[r.id] ?? demoImages[r.rubroId]} />
+                    </div>
+                  );
+                })
+              }
+            </div>
+          </section>
+        ))
+      }
 
       <p class="mt-10 text-sm text-muted">
         Ejemplos ilustrativos: las marcas, los precios y los teléfonos son ficticios.
