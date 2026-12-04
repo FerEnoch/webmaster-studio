@@ -22,8 +22,8 @@ const step = (job, id) => {
 test('Wrangler is exact, workerd approval is version-bound, and security gates remain enabled', () => {
   const pkg = JSON.parse(read('package.json'));
   const policy = yaml('pnpm-workspace.yaml');
-  assert.equal(pkg.devDependencies.wrangler, '4.161.0');
-  assert.equal(policy.allowBuilds['workerd@1.20261110.1'], true);
+  assert.equal(pkg.devDependencies.wrangler, '4.171.0');
+  assert.equal(policy.allowBuilds['workerd@1.20261201.1'], true);
   assert.equal(policy.allowBuilds.workerd, undefined);
   assert.equal(policy.strictDepBuilds, true);
   assert.equal(policy.minimumReleaseAge, 4320);
