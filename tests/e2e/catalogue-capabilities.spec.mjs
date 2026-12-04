@@ -3,6 +3,34 @@ import { inventory } from './inventory.mjs';
 
 const scope = inventory();
 
+test('the dealership walkthrough autoplays in view and pauses outside the gallery viewport', async ({ page, request }) => {
+  test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
+  expect((await page.goto('/demos/')).status()).toBe(200);
+
+  const dealership = page.locator('[data-wm-rubro-card="concesionario"]');
+  const video = dealership.locator('video');
+  await expect(video).toBeVisible();
+  await expect(page.locator('article video')).toHaveCount(1);
+  const poster = await request.get(await video.getAttribute('poster'));
+  expect(poster.status()).toBe(200);
+  expect(poster.headers()['content-type']).toBe('image/webp');
+
+  await expect(video).toHaveAttribute('muted', '');
+  await expect(video).toHaveAttribute('playsinline', '');
+  await expect(video).toHaveJSProperty('loop', true);
+  await video.scrollIntoViewIfNeeded();
+  await expect.poll(() => video.evaluate((node) => node.currentTime)).toBeGreaterThan(0);
+  await expect(video).toHaveJSProperty('paused', false);
+
+  await page.getByRole('heading', { name: 'Una solución para tu organización' }).scrollIntoViewIfNeeded();
+  await expect(video).toHaveJSProperty('paused', true);
+
+  // Con movimiento reducido no hay autoplay: queda la portada.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.locator('[data-wm-rubro-card="concesionario"] video')).toHaveJSProperty('paused', true);
+});
+
 // Check recognizable capabilities, not a second copy of the catalogue's prose.
 const capabilities = [
   { id: 'concesionario', highlights: [/nuevos.*usados/i, /cuotas|financiación/i, /prueba de manejo/i] },

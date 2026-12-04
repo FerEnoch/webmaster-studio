@@ -18,12 +18,24 @@
    vuelve a empezar).                                              */
 
 .wm-rubro-item {
+  height: 100%;
   animation: wm-fade-up 520ms var(--wm-ease) both;
-  animation-delay: calc(var(--wm-stagger, 0) * 45ms);
+  animation-delay: calc(min(var(--wm-stagger, 0), 6) * 45ms);
 }
 
-.wm-rubro-item.is-out {
+.wm-rubro-item.is-out,
+[data-wm-rubro-grupo-section].is-out {
   display: none;
+}
+
+[data-wm-rubro-grupo-section] {
+  scroll-margin-top: 6rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wm-rubro-item {
+    animation: none;
+  }
 }
 
 @keyframes wm-fade-up {
@@ -37,15 +49,47 @@
   }
 }
 
-/* Barra de filtros: se pega debajo del header. */
+/* Barra de filtros: se pega arriba cuando el header se oculta al scrollear.
+   top:0 evita la franja de 60px que dejaba top:3.75rem. */
 .wm-filter-bar {
   position: sticky;
-  top: 3.75rem;
+  top: 0;
   z-index: 30;
   padding-block: 0.75rem;
-  background-color: color-mix(in oklab, var(--wm-bg) 88%, transparent);
+  background-color: color-mix(in oklab, var(--wm-bg) 95%, transparent);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid color-mix(in oklab, var(--wm-fg) 12%, transparent);
+}
+
+/* Chips sin scroll horizontal: envuelven en varias filas en mobile y desktop. */
+.wm-filter-inner [role="group"] {
+  max-width: 100%;
+  overflow: visible;
+}
+
+/* La galería nunca genera scroll horizontal. */
+.wm-demos-block {
+  overflow-x: clip;
+}
+
+/* Desktop: el scroll va pasando de familia en familia. */
+@media (min-width: 1024px) {
+  html:has(.wm-demos-block) {
+    scroll-snap-type: y proximity;
+  }
+
+  [data-wm-rubro-grupo-section] {
+    scroll-snap-align: start;
+    scroll-margin-top: 4rem;
+    min-height: 70svh;
+    align-content: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.wm-demos-block) {
+    scroll-snap-type: none;
+  }
 }
 
 .wm-demos-block {
