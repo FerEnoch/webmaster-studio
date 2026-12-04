@@ -193,8 +193,10 @@ test('studio shows washing and the bar in the standard car wash cover', async ({
   expect((await page.goto('/')).status()).toBe(200);
   await expect(page.locator('#demos [data-panel="lavadero"] img')).toHaveAttribute('src', cover);
   expect((await page.goto('/demos/?rubro=lavadero')).status()).toBe(200);
-  await expect(page.locator('[data-wm-rubro-card="lavadero"] img')).toHaveAttribute('src', cover);
-  await expect(page.locator('[data-wm-rubro-card="lavadero-premium"] img')).toHaveAttribute('src', /photo-1626668893632-6f3a4466d22f\?/);
+  // Las cards del catálogo muestran el recorrido en video: el póster
+  // distingue cada demo (la foto de pool vive solo en el panel del home).
+  await expect(page.locator('[data-wm-rubro-card="lavadero"] video')).toHaveAttribute('poster', '/media/lavadero-recorrido.webp');
+  await expect(page.locator('[data-wm-rubro-card="lavadero-premium"] video')).toHaveAttribute('poster', '/media/lavadero-premium-recorrido.webp');
   const image = await page.request.get(cover);
   expect(image.status()).toBe(200);
   expect(image.headers()['content-type']).toBe('image/webp');

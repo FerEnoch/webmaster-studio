@@ -3,32 +3,105 @@ import { inventory } from './inventory.mjs';
 
 const scope = inventory();
 
-test('the dealership walkthrough autoplays in view and pauses outside the gallery viewport', async ({ page, request }) => {
+// One walkthrough per recorded demo: the card keeps a poster cover until the
+// visitor asks for the tour, so no clip loads or plays on its own. The gallery
+// activates a demo only after its walkthrough outputs are deployed.
+const walkthroughs = [
+  { id: 'concesionario', file: 'concesionario-recorrido-mix' },
+  { id: 'lavadero', file: 'lavadero-recorrido' },
+  { id: 'estetica', file: 'estetica-recorrido' },
+  { id: 'universidad', file: 'universidad-recorrido' },
+  { id: 'inmobiliaria', file: 'inmobiliaria-recorrido' },
+  { id: 'arquitectura', file: 'arquitectura-recorrido' },
+  { id: 'locales-catalogo', file: 'locales-catalogo-recorrido' },
+  { id: 'lavadero-premium', file: 'lavadero-premium-recorrido' },
+  { id: 'inmobiliaria-premium', file: 'inmobiliaria-premium-recorrido' },
+  { id: 'arquitectura-premium', file: 'arquitectura-premium-recorrido' },
+  { id: 'tiendas-ecommerce', file: 'tiendas-ecommerce-recorrido' },
+];
+
+test('every recorded walkthrough loads on demand with controls and pauses offscreen', async ({ page, request }) => {
   test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
   expect((await page.goto('/demos/')).status()).toBe(200);
 
-  const dealership = page.locator('[data-wm-rubro-card="concesionario"]');
-  const video = dealership.locator('video');
-  await expect(video).toBeVisible();
-  await expect(page.locator('article video')).toHaveCount(1);
-  const poster = await request.get(await video.getAttribute('poster'));
-  expect(poster.status()).toBe(200);
-  expect(poster.headers()['content-type']).toBe('image/webp');
+  const active = await page.locator('[data-demo-preview]').evaluateAll(
+    (nodes) => nodes.map((node) => node.closest('[data-wm-rubro-card]')?.dataset.wmRubroCard),
+  );
+  expect(active.sort(), 'only demos with verified walkthrough outputs are active').toEqual(
+    walkthroughs.map(({ id }) => id).sort(),
+  );
+  await expect(page.locator('article video')).toHaveCount(walkthroughs.length);
 
-  await expect(video).toHaveAttribute('muted', '');
-  await expect(video).toHaveAttribute('playsinline', '');
-  await expect(video).toHaveJSProperty('loop', true);
-  await video.scrollIntoViewIfNeeded();
-  await expect.poll(() => video.evaluate((node) => node.currentTime)).toBeGreaterThan(0);
-  await expect(video).toHaveJSProperty('paused', false);
+  for (const [index, { id, file }] of walkthroughs.entries()) {
+    const card = page.locator(`[data-wm-rubro-card="${id}"]`);
+    const video = card.locator('video');
+    const load = card.getByRole('button', { name: 'Ver recorrido', exact: true });
+    await card.scrollIntoViewIfNeeded();
+    // Mobile: the sticky filter bar wraps to ~200px and the page scrolls
+    // smooth; center the player instantly so the cover-intercept check below
+    // measures the veil, not a scroll position under the bar. Desktop keeps
+    // the card-level scroll: centering there can clamp the page and leave the
+    // player onscreen for the offscreen-pause check at the end of the loop.
+    if (test.info().project.name === 'mobile') {
+      await video.evaluate((node) => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
+    }
+    await expect(video).toBeVisible();
 
-  await page.getByRole('heading', { name: 'Una solución para tu organización' }).scrollIntoViewIfNeeded();
-  await expect(video).toHaveJSProperty('paused', true);
+    // Poster cover first: the walkthrough never loads before the click.
+    const poster = await video.getAttribute('poster');
+    const posterResponse = await request.get(poster);
+    expect(posterResponse.status(), `${id}: deployed poster`).toBe(200);
+    expect(posterResponse.headers()['content-type']).toBe('image/webp');
+    expect(await video.getAttribute('src'), `${id}: no src before the click`).toBeNull();
+    await expect(video).toHaveJSProperty('paused', true);
+    await expect(load).toBeVisible();
 
-  // Con movimiento reducido no hay autoplay: queda la portada.
+    // One click loads and plays the muted inline tour with real controls.
+    await load.click();
+    await expect(video).toHaveAttribute('src', `/media/${file}.mp4`);
+    const source = await request.get(`/media/${file}.mp4`);
+    expect(source.status(), `${id}: deployed walkthrough`).toBe(200);
+    expect(source.headers()['content-type']).toBe('video/mp4');
+    await expect(video).toHaveAttribute('muted', '');
+    await expect(video).toHaveAttribute('playsinline', '');
+    await expect(video).toHaveAttribute('controls', '');
+    expect(await video.evaluate((node) => {
+      const { left, top, width, height } = node.getBoundingClientRect();
+      return document.elementFromPoint(left + width / 2, top + height / 2) === node;
+    }), `${id}: the cover overlay does not intercept the player`).toBe(true);
+    await expect.poll(() => video.evaluate((node) => node.currentTime), { timeout: 10_000 }).toBeGreaterThan(0);
+    await expect(video).toHaveJSProperty('paused', false);
+
+    // Outside the viewport the tour pauses instead of playing unseen.
+    // Con las cards 16/10 exactas la última queda pegada al encabezado final,
+    // así que cada card se manda al borde opuesto de la página: las primeras
+    // salen por arriba al ir al fondo, las últimas por abajo al ir al inicio.
+    await page.evaluate((topHalf) => window.scrollTo({
+      top: topHalf ? document.body.scrollHeight : 0,
+      behavior: 'instant',
+    }), index < walkthroughs.length / 2);
+    await expect(video).toHaveJSProperty('paused', true);
+  }
+});
+
+test('with reduced motion the walkthrough stays a manual start', async ({ page }) => {
+  test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.reload();
-  await expect(page.locator('[data-wm-rubro-card="concesionario"] video')).toHaveJSProperty('paused', true);
+  expect((await page.goto('/demos/')).status()).toBe(200);
+
+  for (const { id, file } of walkthroughs) {
+    const card = page.locator(`[data-wm-rubro-card="${id}"]`);
+    const video = card.locator('video');
+    await card.scrollIntoViewIfNeeded();
+    expect(await video.getAttribute('src'), `${id}: no src before the click`).toBeNull();
+    await expect(video).toHaveJSProperty('paused', true);
+
+    // The click loads the clip and its controls, but never autoplays.
+    await card.getByRole('button', { name: 'Ver recorrido', exact: true }).click();
+    await expect(video).toHaveAttribute('src', `/media/${file}.mp4`);
+    await expect(video).toHaveAttribute('controls', '');
+    await expect(video).toHaveJSProperty('paused', true);
+  }
 });
 
 // Check recognizable capabilities, not a second copy of the catalogue's prose.

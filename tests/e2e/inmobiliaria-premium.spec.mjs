@@ -20,8 +20,10 @@ for (const [id, name] of [
     const premium = page.locator('[data-wm-rubro-card="inmobiliaria-premium"]');
     await expect(standard.getByText('Inmobiliaria', { exact: true }).first()).toBeVisible();
     await expect(premium.getByText('Estudio Real State', { exact: true })).toBeVisible();
-    await expect(premium.getByRole('img')).toHaveAttribute('src', /30781823/);
-    await expect(standard.getByRole('img')).not.toHaveAttribute('src', /30781823/);
+    // Las cards del catálogo muestran el recorrido en video: los pósters
+    // distinguen la premium de la estándar (antes eran fotos de pool).
+    await expect(premium.locator('video')).toHaveAttribute('poster', /inmobiliaria-premium-recorrido\.webp/);
+    await expect(standard.locator('video')).toHaveAttribute('poster', /(?<!premium-)inmobiliaria-recorrido\.webp/);
 
     const card = id === 'inmobiliaria' ? standard : premium;
     const link = card.getByRole('link', { name: 'Explorar solución', exact: true });
