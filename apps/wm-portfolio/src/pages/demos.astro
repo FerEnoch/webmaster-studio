@@ -36,6 +36,7 @@ const chips = groups.map(({ id, nombre, accent }) => ({ id, nombre, accent }));
             data-wm-rubro-grupo-section={g.id}
             aria-labelledby={`grupo-${g.id}`}
             class="mt-12 scroll-mt-24 first:mt-10"
+            style={`--wm-grupo-accent:${g.accent}`}
           >
             <div class="flex items-baseline justify-between gap-4">
               <h2 id={`grupo-${g.id}`} class="wm-display text-2xl leading-tight">
@@ -46,7 +47,7 @@ const chips = groups.map(({ id, nombre, accent }) => ({ id, nombre, accent }));
               </h2>
               <span aria-hidden="true" class="h-2.5 w-2.5 shrink-0 rounded-full" style={`background-color:${g.accent}`} />
             </div>
-            <div class="mt-6 grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="mt-6 grid gap-6">
               {
                 g.demos.map((r) => {
                   const flat = solutions.indexOf(r);
@@ -54,10 +55,7 @@ const chips = groups.map(({ id, nombre, accent }) => ({ id, nombre, accent }));
                     <div
                       data-wm-rubro-card={r.id}
                       data-wm-rubro-grupo={r.rubroId}
-                      class:list={[
-                        "wm-rubro-item h-full",
-                        r.id === "concesionario" && "sm:col-span-full",
-                      ]}
+                      class="wm-rubro-item"
                       style={`--wm-stagger:${Math.min(flat, 6)}; --wm-accent:${r.palette.accent}`}
                     >
                       <SolutionCard rubro={r} image={demoImages[r.id] ?? demoImages[r.rubroId]} />
