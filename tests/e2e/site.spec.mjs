@@ -187,6 +187,46 @@ test('studio home shows rubro tabs and opens the filtered catalogue', async ({ p
   await results(page, group.demos, group.id, group.nombre);
 });
 
+test('studio home swaps the featured rubro card while scrolling', async ({ page }) => {
+  test.skip(!selected('portfolio'), 'Portfolio unchanged');
+  expect((await page.goto('/')).status()).toBe(200);
+  const section = page.locator('#demos');
+  const tabs = section.getByRole('tab');
+  const last = groups[groups.length - 1];
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+
+  // Scroll to the center of the band that activates the i-th rubro card.
+  // Works for both layouts: pinned (>=lg) and in-flow (mobile).
+  const scrollToBand = (i) => page.evaluate((i) => {
+    const section = document.getElementById('demos');
+    const track = section.querySelector('[data-wm-demos-track]') ?? section;
+    const sticky = track.querySelector('.demos-sticky');
+    const docTop = track.getBoundingClientRect().top + window.scrollY;
+    const height = track.offsetHeight;
+    const vh = window.innerHeight;
+    const n = section.querySelectorAll('[role="tab"]').length;
+    const p = (i + 0.5) / n;
+    const pinned = sticky && getComputedStyle(sticky).position === 'sticky';
+    const top = pinned ? p * (height - vh) : p * (height + vh) - vh;
+    window.scrollTo({ top: Math.max(0, docTop + top), behavior: 'instant' });
+  }, i);
+
+  const mid = Math.floor(groups.length / 2);
+  await scrollToBand(mid);
+  await expect(tabs.nth(mid)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'false');
+
+  await scrollToBand(groups.length - 1);
+  await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
+  const active = section.locator(`[data-panel="${last.id}"]`);
+  await expect(active.getByRole('heading', { level: 3 })).toBeVisible();
+  await expect(active.getByRole('link', { name: 'Ver este ejemplo', exact: true }))
+    .toHaveAttribute('href', `/demos/?rubro=${last.id}`);
+
+  await scrollToBand(0);
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+});
+
 test('studio shows washing and the bar in the standard car wash cover', async ({ page }) => {
   test.skip(!selected('portfolio'), 'Portfolio unchanged');
   const cover = '/images/autolavado-con-bar.webp';
