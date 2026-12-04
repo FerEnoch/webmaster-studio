@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <title>Autopista · Stock + mobile</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+  <style>
+    html, body { margin: 0; background: #17130e; }
+    #root { position: relative; width: 1152px; height: 720px; overflow: hidden; }
+    #camera { position: absolute; inset: 0; transform-origin: 50% 50%; }
+
+    /* Two device stages adapted from the registry browser-device-stage
+       component: the browser chrome (browser enum) carries the desktop beat
+       (hero + stock), the phone frame (phone enum) carries the responsive
+       beat. Same anatomy (muted dots + centered address pill / dark notch
+       pill + bezel inset), restyled to the host palette. Each screen slot is
+       one beat of the real demo footage. */
+    #stage, #stage-phone { position: absolute; inset: 0; display: grid; place-items: center; }
+    .bds-device {
+      display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden;
+      width: 1088px; aspect-ratio: 16 / 10; border-radius: 18px;
+      border: 1px solid rgba(241, 233, 220, 0.14); background: #241c12;
+      box-shadow: 0 42px 90px rgba(0, 0, 0, 0.55);
+      will-change: transform, opacity;
+    }
+    .bds-bar {
+      display: flex; align-items: center; gap: 16px; padding: 12px 18px;
+      border-bottom: 1px solid rgba(241, 233, 220, 0.1); background: #1d1710;
+    }
+    .bds-dots, .bds-bar::after { display: flex; flex: 0 0 40px; }
+    .bds-bar::after { content: ""; }
+    .bds-dots { gap: 7px; }
+    .bds-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(241, 233, 220, 0.28); }
+    .bds-pill {
+      display: block; min-width: 320px; max-width: 560px; margin: 0 auto;
+      padding: 7px 22px; overflow: hidden; border-radius: 999px;
+      border: 1px solid rgba(241, 233, 220, 0.1); background: #14100b;
+      color: #b8ab93; font: 500 21px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      white-space: nowrap; text-align: center; text-overflow: ellipsis;
+    }
+    .bds-screen { position: relative; overflow: hidden; background: #14100b; }
+    .bds-screen video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .ph-device {
+      position: relative; display: grid; height: 600px; aspect-ratio: 9 / 19; overflow: hidden;
+      padding: 11px; border-radius: 44px;
+      border: 1px solid rgba(241, 233, 220, 0.14); background: #241c12;
+      box-shadow: 0 42px 90px rgba(0, 0, 0, 0.55);
+      will-change: transform, opacity;
+    }
+    .ph-notch {
+      position: absolute; z-index: 2; top: 16px; left: 50%; width: 30%; height: 9px;
+      transform: translateX(-50%); border-radius: 999px; background: #0d0a06;
+    }
+    .ph-screen { position: relative; overflow: hidden; border-radius: 34px; background: #14100b; }
+    .ph-screen video { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+    .feature { position: absolute; inset: 0; z-index: 2; }
+    .feature-label {
+      position: absolute; left: 10%; bottom: 10%; display: flex; align-items: center; gap: 18px;
+      padding: 12px 20px 12px 14px; border-radius: 12px;
+      border: 1px solid #e3b23c; background: #17130e; color: #f1e9dc;
+      font: 700 36px/1.15 Inter, sans-serif;
+    }
+    .step {
+      min-width: 2ch; padding: 6px 9px; border-radius: 6px;
+      background: #e3b23c; color: #17130e; text-align: center; font-size: 23px;
+    }
+
+    /* Close card adapted from the registry cta-close component: display-scale
+       action line landing per word, one capsule with a restrained overshoot,
+       then authored stillness. Accent rides the host amber instead of the
+       component's token greens. */
+    #cta {
+      position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+      overflow: hidden; background: #17130e; container-type: size;
+    }
+    .cc-lockup {
+      display: flex; flex-direction: column; align-items: center; gap: 7cqh;
+      max-width: 96cqw; text-align: center;
+    }
+    .cc-action {
+      margin: 0; color: #f1e9dc; font-family: Inter, system-ui, sans-serif;
+      font-size: var(--cc-action-size, min(10.4cqw, 30cqh)); font-weight: 700;
+      line-height: 1.02; letter-spacing: -0.035em; white-space: nowrap;
+    }
+    .cc-w { display: inline-block; will-change: transform, opacity; }
+    .cc-button {
+      margin: 0; padding: 2.9cqh 5cqw; overflow: hidden; border: 0; border-radius: 999px;
+      background: #e3b23c; color: #17130e; font-family: Inter, system-ui, sans-serif;
+      font-size: var(--cc-button-size, min(3.4cqw, 6cqh)); font-weight: 700;
+      line-height: 1; letter-spacing: -0.01em; white-space: nowrap;
+      transform-origin: 50% 50%; will-change: transform, opacity;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="concesionario-stock" data-start="0" data-duration="@@LENGTH@@"
+    data-width="1152" data-height="720">
+    <div id="camera">
+      <div id="stage">
+        <div class="bds-device" role="img" aria-label="Demo del concesionario en un navegador"
+          data-layout-allow-overflow>
+          <div class="bds-bar">
+            <span class="bds-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <!-- The close card intentionally covers the chrome at the end. -->
+            <span class="bds-pill" data-layout-allow-occlusion>autopista.demo</span>
+          </div>
+          <div class="bds-screen">
+            <!-- Desktop beat: real home hero, then the unfiltered stock. -->
+            <video id="desktop" class="clip" data-start="0" data-duration="@@DESKTOP_END@@"
+              data-track-index="0" src="assets/hero-stock.mp4" muted playsinline></video>
+          </div>
+        </div>
+      </div>
+      <div id="stage-phone">
+        <div class="ph-device" role="img" aria-label="La misma web en un celular"
+          data-layout-allow-overflow>
+          <span class="ph-notch" aria-hidden="true"></span>
+          <div class="ph-screen">
+            <!-- Mobile beat: the same home recorded at a narrow viewport so the
+               responsive layout is real, not a scaled-down desktop frame. -->
+            <video id="mobile" class="clip" data-start="@@DESKTOP_END@@" data-duration="@@MOBILE_LENGTH@@"
+              data-track-index="0" src="assets/mobile.mp4" muted playsinline></video>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="hero-feature" class="clip feature" data-track-kind="graphics" data-start="0.85"
+      data-duration="@@HERO_LABEL_LEN@@" data-track-index="1">
+      <span class="feature-label"><span class="step">01</span> Recorré el home real</span>
+    </div>
+    <div id="stock-feature" class="clip feature" data-track-kind="graphics" data-start="@@STOCK_LABEL_AT@@"
+      data-duration="@@STOCK_LABEL_LEN@@" data-track-index="1">
+      <span class="feature-label"><span class="step">02</span> Elegí entre todo el stock</span>
+    </div>
+    <div id="mobile-feature" class="clip feature" data-track-kind="graphics" data-start="@@MOBILE_LABEL_AT@@"
+      data-duration="@@MOBILE_LABEL_LEN@@" data-track-index="1">
+      <span class="feature-label"><span class="step">03</span> Miralo desde el celular</span>
+    </div>
+    <div id="cta" class="clip" data-track-kind="graphics" data-start="@@CTA_AT@@"
+      data-duration="@@CTA_LENGTH@@" data-track-index="2">
+      <div class="cc-lockup">
+        <h2 class="cc-action" aria-label="Explora la solución real"></h2>
+        <button class="cc-button" type="button" tabindex="-1">Explorar solución</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const SWAP_AT = @@DESKTOP_END@@;
+    const CTA_AT = @@CTA_AT@@;
+    const cta = document.getElementById('cta');
+    // The action line lands per word: one span per word, natural spaces kept
+    // between them (cta-close's authored rhythm).
+    const action = cta.querySelector('.cc-action');
+    for (const [index, word] of ['Explora', 'la', 'solución', 'real'].entries()) {
+      if (index > 0) action.appendChild(document.createTextNode(' '));
+      const span = document.createElement('span');
+      span.className = 'cc-w';
+      span.setAttribute('aria-hidden', 'true');
+      span.textContent = word;
+      action.appendChild(span);
+    }
+    // Character-aware fit from cta-close, pinned to the 1152x720 frame.
+    const actionSize = Math.min(24, 76 / ('Explora la solución real'.length * 0.47));
+    const buttonSize = Math.min(3.5, 50 / ('Explorar solución'.length * 0.5));
+    cta.style.setProperty('--cc-action-size', `min(${actionSize.toFixed(3)}cqw, 30cqh)`);
+    cta.style.setProperty('--cc-button-size', `min(${buttonSize.toFixed(3)}cqw, 6cqh)`);
+
+    // Explicit both-endpoint state so any seek order lands identical frames.
+    // Frame 0 is the social thumbnail, so the browser stage is already on
+    // screen; its settle is spatial only (rise + soft scale). The phone stage
+    // stays dark until the desktop clip ends, then rises in as a scene cut.
+    gsap.set('#stage', { y: 32, scale: 0.965, transformOrigin: '50% 60%' });
+    gsap.set('#stage-phone', { opacity: 0, y: 26, scale: 0.94, transformOrigin: '50% 55%' });
+    gsap.set('#cta .cc-w', { opacity: 0, y: 58 });
+    gsap.set('#cta .cc-button', { opacity: 0, scale: 0.85, y: 22 });
+
+    const timeline = gsap.timeline({ paused: true });
+    for (const feature of document.querySelectorAll('.feature')) {
+      timeline.fromTo(feature.firstElementChild,
+        { y: 14, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.24, ease: 'power2.out' },
+        Number(feature.dataset.start));
+    }
+    // One slow camera push across the desktop beat, reset for the phone cut.
+    timeline.fromTo('#camera', { scale: 1 },
+      { scale: 1.05, duration: Math.max(2, SWAP_AT * 0.55), ease: 'power1.inOut' }, 0.7);
+    timeline.to('#camera', { scale: 1, duration: 0.3, ease: 'power2.inOut' }, SWAP_AT - 0.32);
+    // Settle entrance for the browser stage (browser-device-stage's IN).
+    timeline.to('#stage', { y: 0, duration: 0.9, ease: 'power3.out' }, 0);
+    timeline.to('#stage', { scale: 1, duration: 0.9, ease: 'power2.out' }, 0);
+    // The browser beat ends exactly when its clip does; the exit is a fast
+    // drop so no frame shows a frozen screen after the desktop footage ends.
+    timeline.to('#stage', { opacity: 0, scale: 0.955, y: -14, duration: 0.4, ease: 'power2.in' },
+      SWAP_AT - 0.4);
+    // The phone rises in as its own scene (settle entrance, soft fade).
+    timeline.to('#stage-phone', { opacity: 1, duration: 0.3, ease: 'power2.out' }, SWAP_AT);
+    timeline.to('#stage-phone', { y: 0, duration: 0.9, ease: 'power3.out' }, SWAP_AT);
+    timeline.to('#stage-phone', { scale: 1, duration: 0.9, ease: 'power2.out' }, SWAP_AT);
+    // Close card: the line lands per word, then the capsule pops once. The
+    // entrance is compressed so the final line clears the 2s reading floor.
+    timeline.fromTo('#cta .cc-w',
+      { opacity: 0, y: 58 },
+      { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.08 },
+      CTA_AT + 0.04);
+    timeline.fromTo('#cta .cc-button',
+      { scale: 0.85, y: 22 },
+      { scale: 1, y: 0, duration: 0.5, ease: 'back.out(1.5)' },
+      CTA_AT + 0.48);
+    timeline.fromTo('#cta .cc-button',
+      { opacity: 0 },
+      { opacity: 1, duration: 0.16, ease: 'power2.out' },
+      CTA_AT + 0.48);
+    window.__timelines ??= {};
+    window.__timelines['concesionario-stock'] = timeline;
+  </script>
+</body>
+</html>
