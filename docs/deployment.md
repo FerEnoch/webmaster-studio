@@ -28,7 +28,7 @@ No account, repository, DNS or deployment is created by this configuration alone
    from the **CI** workflow. Do not require **Deploy production** as a merge check:
    it intentionally skips on PRs and when disconnected. Require up-to-date checks
    and restrict bypasses according to repository ownership.
-5. Create GitHub environment **production**. Restrict deployment branches to
+5. Create GitHub environment **webmaster-studio-prod**. Restrict deployment branches to
    `main`, add a required reviewer where the repository plan supports it, and add
    the two environment secrets below. Never put plaintext credentials in source,
    workflow YAML, shell history examples or build variables.
@@ -98,7 +98,7 @@ immediately before upload and fails stale runs rather than publishing them.
 
 Job **Deploy production** requires successful same-run checks, current `main`, a
 push or manual dispatch, and the explicit enable variable. It uses environment
-`production`, downloads only this run/attempt's `tested-site-*` artifact and runs:
+`webmaster-studio-prod`, downloads only this run/attempt's `tested-site-*` artifact and runs:
 
 ```sh
 pnpm exec wrangler pages deploy dist --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch main
