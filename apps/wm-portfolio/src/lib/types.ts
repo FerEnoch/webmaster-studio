@@ -155,11 +155,12 @@ export interface Conversion {
   demoNotice: string;
 }
 
-/** Datos legales (AR). */
+/** Datos legales. CUIT y domicilio son opcionales: un emprendimiento
+ *  unipersonal puede operar sin publicarlos. */
 export interface Legal {
   company: string;
-  cuit: string;
-  address: string;
+  cuit?: string;
+  address?: string;
   email: string;
   phone: string;
   /** true -> los precios publicados son finales (impuestos incluidos). */
@@ -182,14 +183,15 @@ export interface Legal {
   terms?: string[];
 }
 
-/** Datos de contacto. */
+/** Datos de contacto. `address` es opcional: si no hay domicilio
+ *  público, el layout omite esa fila. */
 export interface Contact {
   /** Número internacional sin signos: "5491100000000". */
   whatsapp: string;
   /** Número legible: "+54 11 0000-0000". */
   phone: string;
   email: string;
-  address: string;
+  address?: string;
   /** "Lunes a viernes de 8 a 20 h" */
   hours: string;
   mapsUrl?: string;
@@ -203,7 +205,7 @@ export interface Contact {
 export interface RubroContent {
   /** Id del rubro (coincide con `packages/webmaster-kit/rubros.ts`). */
   id: string;
-  /** Marca ficticia: "CLÍNICA AURA". */
+  /** Marca de ejemplo: "CLÍNICA AURA". */
   brand: string;
   /** Rubro: "Clínica general y diagnóstico por imágenes". */
   rubro: string;
