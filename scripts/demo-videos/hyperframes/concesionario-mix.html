@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <title>Autopista · Mix C+D</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+  <style>
+    html, body { margin: 0; background: #17130e; }
+    #root { position: relative; width: 1152px; height: 720px; overflow: hidden; }
+    #mix1, #mix2, #mix3, #mix4 { position: absolute; inset: 0; width: 1152px; height: 720px; object-fit: cover; }
+    #fade { position: absolute; inset: 0; z-index: 4; background: #000; opacity: 0; pointer-events: none; }
+    .feature { position: absolute; inset: 0; z-index: 2; }
+    .feature-label {
+      position: absolute; left: 10%; bottom: 10%; display: flex; align-items: center; gap: 18px;
+      padding: 12px 20px 12px 14px; border-radius: 12px;
+      border: 1px solid #e3b23c; background: #17130e; color: #f1e9dc;
+      font: 700 36px/1.15 Inter, sans-serif;
+    }
+    .step {
+      min-width: 2ch; padding: 6px 9px; border-radius: 6px;
+      background: #e3b23c; color: #17130e; text-align: center; font-size: 23px;
+    }
+    #cta {
+      position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
+      overflow: hidden; background: #17130e; container-type: size;
+    }
+    .cc-lockup {
+      display: flex; flex-direction: column; align-items: center; gap: 7cqh;
+      max-width: 96cqw; text-align: center;
+    }
+    .cc-action {
+      margin: 0; color: #f1e9dc; font-family: Inter, system-ui, sans-serif;
+      font-size: var(--cc-action-size, min(10.4cqw, 30cqh)); font-weight: 700;
+      line-height: 1.02; letter-spacing: -0.035em; white-space: nowrap;
+    }
+    .cc-w { display: inline-block; will-change: transform, opacity; }
+    .cc-button {
+      margin: 0; padding: 2.9cqh 5cqw; overflow: hidden; border: 0; border-radius: 999px;
+      background: #e3b23c; color: #17130e; font-family: Inter, system-ui, sans-serif;
+      font-size: var(--cc-button-size, min(3.4cqw, 6cqh)); font-weight: 700;
+      line-height: 1; letter-spacing: -0.01em; white-space: nowrap;
+      transform-origin: 50% 50%; will-change: transform, opacity;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="concesionario-mix" data-start="0" data-duration="@@LENGTH@@"
+    data-width="1152" data-height="720">
+    <video id="mix1" class="clip" data-start="0" data-duration="2.5" data-track-index="0"
+      data-media-start="0.5" src="assets/wall.mp4" muted playsinline></video>
+    <video id="mix2" class="clip" data-start="2.5" data-duration="2.5" data-track-index="0"
+      data-media-start="2.8" data-playback-rate="1.15" src="assets/clicks.mp4" muted playsinline></video>
+    <video id="mix3" class="clip" data-start="5" data-duration="2.5" data-track-index="0"
+      data-media-start="7.8" data-playback-rate="1.15" src="assets/wall.mp4" muted playsinline></video>
+    <video id="mix4" class="clip" data-start="7.5" data-duration="2.5" data-track-index="0"
+      data-media-start="8" data-playback-rate="1.2" src="assets/clicks.mp4" muted playsinline></video>
+    <div id="beat1" class="clip feature" data-track-kind="graphics" data-start="0"
+      data-duration="2.5" data-track-index="1">
+      <span class="feature-label"><span class="step">01</span> Muro mobile</span>
+    </div>
+    <div id="beat2" class="clip feature" data-track-kind="graphics" data-start="2.5"
+      data-duration="2.5" data-track-index="1">
+      <span class="feature-label"><span class="step">02</span> Stock real</span>
+    </div>
+    <div id="beat3" class="clip feature" data-track-kind="graphics" data-start="5"
+      data-duration="2.5" data-track-index="1">
+      <span class="feature-label"><span class="step">03</span> Ficha completa</span>
+    </div>
+    <div id="beat4" class="clip feature" data-track-kind="graphics" data-start="7.5"
+      data-duration="2.5" data-track-index="1">
+      <span class="feature-label"><span class="step">04</span> Cuotas al instante</span>
+    </div>
+    <div id="cta" class="clip" data-track-kind="graphics" data-start="10"
+      data-duration="2" data-track-index="1">
+      <div class="cc-lockup">
+        <h2 class="cc-action" aria-label="Explora la solución real"></h2>
+        <button class="cc-button" type="button" tabindex="-1">Explorar solución</button>
+      </div>
+    </div>
+    <div id="fade"></div>
+  </div>
+  <script>
+    const action = document.querySelector('#cta .cc-action');
+    for (const [index, word] of ['Explora', 'la', 'solución', 'real'].entries()) {
+      if (index > 0) action.appendChild(document.createTextNode(' '));
+      const span = document.createElement('span');
+      span.className = 'cc-w';
+      span.setAttribute('aria-hidden', 'true');
+      span.textContent = word;
+      action.appendChild(span);
+    }
+    const actionSize = Math.min(24, 76 / ('Explora la solución real'.length * 0.47));
+    const buttonSize = Math.min(3.5, 50 / ('Explorar solución'.length * 0.5));
+    document.getElementById('cta').style.setProperty('--cc-action-size', `min(${actionSize.toFixed(3)}cqw, 30cqh)`);
+    document.getElementById('cta').style.setProperty('--cc-button-size', `min(${buttonSize.toFixed(3)}cqw, 6cqh)`);
+
+    gsap.set('#cta .cc-w', { opacity: 0, y: 58 });
+    gsap.set('#cta .cc-button', { opacity: 0, scale: 0.85, y: 22 });
+
+    const timeline = gsap.timeline({ paused: true });
+    for (const feature of document.querySelectorAll('.feature')) {
+      timeline.fromTo(feature.firstElementChild,
+        { y: 14, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.22, ease: 'power2.out' },
+        Number(feature.dataset.start));
+    }
+    for (const cut of [2.5, 5, 7.5]) {
+      timeline.fromTo('#fade', { opacity: 0 }, { opacity: 1, duration: 0.16, ease: 'power1.in' }, cut - 0.16);
+      timeline.to('#fade', { opacity: 0, duration: 0.16, ease: 'power1.out' }, cut);
+    }
+    timeline.fromTo('#cta .cc-w',
+      { opacity: 0, y: 58 },
+      { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out', stagger: 0.07 },
+      10.04);
+    timeline.fromTo('#cta .cc-button',
+      { scale: 0.85, y: 22 },
+      { scale: 1, y: 0, duration: 0.45, ease: 'back.out(1.5)' },
+      10.42);
+    timeline.fromTo('#cta .cc-button',
+      { opacity: 0 },
+      { opacity: 1, duration: 0.14, ease: 'power2.out' },
+      10.42);
+    window.__timelines ??= {};
+    window.__timelines['concesionario-mix'] = timeline;
+  </script>
+</body>
+</html>
