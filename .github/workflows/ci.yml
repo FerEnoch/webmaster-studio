@@ -109,7 +109,7 @@ jobs:
       needs.checks.result == 'success' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
-    environment: production
+    environment: webmaster-studio-prod
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

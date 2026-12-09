@@ -22,8 +22,8 @@ const step = (job, id) => {
 test('Wrangler is exact, workerd approval is version-bound, and security gates remain enabled', () => {
   const pkg = JSON.parse(read('package.json'));
   const policy = yaml('pnpm-workspace.yaml');
-  assert.equal(pkg.devDependencies.wrangler, '4.161.0');
-  assert.equal(policy.allowBuilds['workerd@1.20261110.1'], true);
+  assert.equal(pkg.devDependencies.wrangler, '4.171.0');
+  assert.equal(policy.allowBuilds['workerd@1.20261201.1'], true);
   assert.equal(policy.allowBuilds.workerd, undefined);
   assert.equal(policy.strictDepBuilds, true);
   assert.equal(policy.minimumReleaseAge, 4320);
@@ -127,7 +127,7 @@ test('deployment requires successful same-run checks, main, explicit enablement 
     "github.event_name == 'push'", "github.event_name == 'workflow_dispatch'", "vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'"]) {
     assert.ok(job.if.includes(gate), gate);
   }
-  assert.equal(job.environment, 'production');
+  assert.equal(job.environment, 'webmaster-studio-prod');
   const fresh = step(job, 'fresh');
   assert.match(fresh.run, /gh api.*git\/ref\/heads\/main/);
   assert.match(fresh.run, /GITHUB_SHA/);
@@ -150,7 +150,7 @@ test('public onboarding links to implemented guides and deployment names/configu
     assert.ok(readme.includes(`](${link})`), link);
   }
   for (const name of ['CLOUDFLARE_DEPLOY_ENABLED', 'CLOUDFLARE_PAGES_PROJECT', 'PUBLIC_SITE_URL',
-    'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'Build, routes and browsers', 'production']) {
+    'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'Build, routes and browsers', 'webmaster-studio-prod']) {
     assert.ok(docs.includes(name), name);
   }
   for (const text of [readme, docs]) {
