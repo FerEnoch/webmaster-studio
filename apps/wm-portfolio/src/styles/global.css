@@ -80,10 +80,15 @@
   }
 }
 
-/* Que los scrolls programaticos dejen el preview libre del chrome fijo. */
+/* Que los scrolls programaticos dejen el preview libre del chrome fijo
+   (header fijo + filter-bar sticky en desktop). */
 [data-demo-preview] {
-  scroll-margin-top: 5rem;
-  scroll-margin-bottom: 5rem;
+  scroll-margin-top: 7rem;
+  scroll-margin-bottom: 2rem;
+}
+
+[data-wm-rubro-card] {
+  scroll-margin-top: 6rem;
 }
 
 /* Chips sin scroll horizontal: envuelven en varias filas en mobile y desktop. */

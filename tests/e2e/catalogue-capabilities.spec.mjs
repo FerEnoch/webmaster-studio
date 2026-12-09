@@ -37,14 +37,13 @@ test('every recorded walkthrough loads on demand with controls and pauses offscr
     const video = card.locator('video');
     const load = card.getByRole('button', { name: 'Ver recorrido', exact: true });
     await card.scrollIntoViewIfNeeded();
-    // Mobile: the sticky filter bar wraps to ~200px and the page scrolls
-    // smooth; center the player instantly so the cover-intercept check below
-    // measures the veil, not a scroll position under the bar. Desktop keeps
-    // the card-level scroll: centering there can clamp the page and leave the
-    // player onscreen for the offscreen-pause check at the end of the loop.
-    if (test.info().project.name === 'mobile') {
-      await video.evaluate((node) => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
-    }
+    // Sticky filter bar (tall on mobile, single row on desktop) plus smooth
+    // scrolling can leave the player center under the bar for the
+    // cover-intercept check below. Center the player instantly on both
+    // projects so the check measures the veil, not chrome. The offscreen
+    // pause check at the end of the loop still teleports to the opposite
+    // page edge explicitly, so initial centering cannot keep it onscreen.
+    await video.evaluate((node) => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
     await expect(video).toBeVisible();
 
     // Poster cover first: the walkthrough never loads before the click.
@@ -58,6 +57,9 @@ test('every recorded walkthrough loads on demand with controls and pauses offscr
 
     // One click loads and plays the muted inline tour with real controls.
     await load.click();
+    // Playwright clicks can smooth-scroll; re-center instantly so the
+    // elementFromPoint check below is not raced by scroll settlement.
+    await video.evaluate((node) => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
     await expect(video).toHaveAttribute('src', `/media/${file}.mp4`);
     const source = await request.get(`/media/${file}.mp4`);
     expect(source.status(), `${id}: deployed walkthrough`).toBe(200);
