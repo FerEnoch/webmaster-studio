@@ -71,6 +71,21 @@
   border-bottom: 1px solid color-mix(in oklab, var(--wm-fg) 12%, transparent);
 }
 
+/* Mobile: la barra envuelve en ~4 filas (~200px) y tapaba el centro del player
+   en el check elementFromPoint (solo fallaba desde la 2da card). En mobile no
+   se pega para no interceptar el video; en desktop sigue sticky. */
+@media (max-width: 767px) {
+  .wm-filter-bar {
+    position: static;
+  }
+}
+
+/* Que los scrolls programaticos dejen el preview libre del chrome fijo. */
+[data-demo-preview] {
+  scroll-margin-top: 5rem;
+  scroll-margin-bottom: 5rem;
+}
+
 /* Chips sin scroll horizontal: envuelven en varias filas en mobile y desktop. */
 .wm-filter-inner [role="group"] {
   max-width: 100%;
