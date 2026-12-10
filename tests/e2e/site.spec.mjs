@@ -283,7 +283,7 @@ test('studio contact reuses the home inquiry form and keeps the contact details'
   await submit.click();
   await expect(main.getByRole('status')).toContainText('Tu consulta está lista');
   await expect(main.getByText('Lista para enviar por WhatsApp', { exact: true })).toBeVisible();
-  await expect(main.getByRole('link', { name: 'Enviar por WhatsApp', exact: true })).toHaveAttribute('href', /wa\.me\/5493425177396/);
+  await expect(main.getByRole('link', { name: 'Enviar por WhatsApp', exact: true })).toHaveAttribute('href', /wa\.me\/5493426121468/);
   await main.getByRole('button', { name: 'Revisar datos', exact: true }).click();
   await expect(name).toHaveValue('Organización de ejemplo');
 });
