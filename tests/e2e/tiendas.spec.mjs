@@ -49,16 +49,17 @@ test('Locales y tiendas shows one family chip, with distinct covers and real lin
   await expect(cards).toHaveCount(2);
   const telarCard = cards.filter({ has: page.getByText('Catalogo online', { exact: true }) });
   const tramaCard = cards.filter({ has: page.getByText('Ecommerce', { exact: true }) });
-  // Real, distinct, locally hosted cover photos (no SVG data URIs).
+  // Real, distinct, locally hosted video posters (no SVG data URIs).
   const coverSrcs = [];
-  for (const [cover, file] of [[telarCard.locator('img'), 'locales-catalogo-cover'], [tramaCard.locator('img'), 'tiendas-ecommerce-cover']]) {
-    await cover.scrollIntoViewIfNeeded();
-    await expect.poll(() => cover.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
-    const src = await cover.getAttribute('src');
-    expect(src).toMatch(new RegExp(`^/media/${file}-\\d+\\.webp$`));
-    expect(await cover.getAttribute('width')).toBeTruthy();
-    expect(await cover.getAttribute('height')).toBeTruthy();
-    coverSrcs.push(src);
+  for (const [card, file] of [[telarCard, 'locales-catalogo-recorrido'], [tramaCard, 'tiendas-ecommerce-recorrido']]) {
+    const player = card.locator('video');
+    await player.scrollIntoViewIfNeeded();
+    const poster = await player.getAttribute('poster');
+    expect(poster).toBe(`/media/${file}.webp`);
+    const response = await page.request.get(poster);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toBe('image/webp');
+    coverSrcs.push(poster);
   }
   expect(coverSrcs[0]).not.toEqual(coverSrcs[1]);
   await page.screenshot({ path: info.outputPath('locales-y-tiendas-cards.png'), fullPage: true, animations: 'disabled' });

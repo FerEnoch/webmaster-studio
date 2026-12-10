@@ -10,7 +10,7 @@ const { legal } = portfolio;
   <PageHead
     kicker="Información legal"
     title="Condiciones, precios y privacidad"
-    subtitle="Información de Webmaster Studio y condiciones ilustrativas. Los formularios son simulaciones y los datos legales y de contacto son ficticios."
+    subtitle="Información de Webmaster Studio y condiciones de contratación."
   />
 
   <section class="wm-container pb-20">
@@ -19,17 +19,21 @@ const { legal } = portfolio;
         <p class="wm-kicker">El estudio</p>
         <dl class="mt-5 space-y-3 text-sm">
           <div>
-            <dt class="text-xs uppercase tracking-[0.14em] text-muted">Razón social</dt>
-            <dd class="mt-1">{legal.company}</dd>
+            <dt class="text-xs uppercase tracking-[0.14em] text-muted">Proyecto</dt>
+            <dd class="mt-1">{legal.company} · emprendimiento unipersonal</dd>
           </div>
-          <div>
-            <dt class="text-xs uppercase tracking-[0.14em] text-muted">CUIT</dt>
-            <dd class="mt-1">{legal.cuit}</dd>
-          </div>
-          <div>
-            <dt class="text-xs uppercase tracking-[0.14em] text-muted">Domicilio</dt>
-            <dd class="mt-1">{legal.address}</dd>
-          </div>
+          {legal.cuit ? (
+            <div>
+              <dt class="text-xs uppercase tracking-[0.14em] text-muted">CUIT</dt>
+              <dd class="mt-1">{legal.cuit}</dd>
+            </div>
+          ) : null}
+          {legal.address ? (
+            <div>
+              <dt class="text-xs uppercase tracking-[0.14em] text-muted">Domicilio</dt>
+              <dd class="mt-1">{legal.address}</dd>
+            </div>
+          ) : null}
           <div>
             <dt class="text-xs uppercase tracking-[0.14em] text-muted">Teléfono</dt>
             <dd class="mt-1">{legal.phone}</dd>
@@ -41,8 +45,7 @@ const { legal } = portfolio;
         </dl>
 
         <p class="mt-6 border-t border-line pt-4 text-xs text-muted">
-          Información ilustrativa: la razón social, el CUIT, el domicilio y
-          los datos de contacto son ficticios.
+          Canales directos de contacto para consultas y cotizaciones.
         </p>
       </aside>
 
@@ -54,7 +57,6 @@ const { legal } = portfolio;
           <p class="mt-4 text-muted">
             La cotización de cada proyecto debe detallar el alcance, las
             integraciones y las condiciones de pago antes de iniciar el trabajo.
-            Esta simulación no permite contratar ni abonar servicios.
           </p>
         </article>
 
@@ -92,20 +94,14 @@ const { legal } = portfolio;
           </ul>
         </article>
 
-        <article id="baja">
-          <p class="wm-kicker">Arrepentimiento y baja</p>
-          <h2 class="wm-display mt-4 text-3xl">Botón de baja</h2>
-          <p class="mt-4 text-muted">{legal.withdrawal.note}</p>
-          <p class="mt-3 text-sm text-muted">{legal.withdrawal.resolution}</p>
-          <p class="mt-5 text-sm text-muted">
-            El formulario del pie de página permite explorar una solicitud de baja
-            sin enviarla. El email publicado es ilustrativo:{" "}
-            <a href={`mailto:${legal.email}`} class="text-accent underline underline-offset-4">
-              {legal.email}
-            </a>{" "}
-            y no constituye un canal operativo para tramitar solicitudes.
-          </p>
-        </article>
+        {legal.withdrawal.enabled ? (
+          <article id="baja">
+            <p class="wm-kicker">Arrepentimiento y baja</p>
+            <h2 class="wm-display mt-4 text-3xl">Botón de baja</h2>
+            <p class="mt-4 text-muted">{legal.withdrawal.note}</p>
+            <p class="mt-3 text-sm text-muted">{legal.withdrawal.resolution}</p>
+          </article>
+        ) : null}
 
         <article id="defensa">
           <p class="wm-kicker">Defensa del Consumidor</p>

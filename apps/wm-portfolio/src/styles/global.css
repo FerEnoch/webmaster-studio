@@ -28,8 +28,18 @@
   display: none;
 }
 
+/* Banda sutil por familia: demos.astro inyecta el acento del grupo como
+   --wm-grupo-accent y aca se tiñe el fondo. La banda se desborda hasta el
+   borde del viewport sin romper .wm-container: el margen negativo la empuja
+   hacia afuera y el padding devuelve el contenido al resello del container
+   (.wm-demos-block ya tiene overflow-x:clip para la scrollbar). */
 [data-wm-rubro-grupo-section] {
   scroll-margin-top: 6rem;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+  padding-block: 1.5rem 2.5rem;
+  background-color: color-mix(in oklab, var(--wm-grupo-accent, var(--wm-fg)) 6%, var(--wm-bg));
+  border-top: 1px solid color-mix(in oklab, var(--wm-grupo-accent, var(--wm-fg)) 26%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -59,6 +69,26 @@
   background-color: color-mix(in oklab, var(--wm-bg) 95%, transparent);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid color-mix(in oklab, var(--wm-fg) 12%, transparent);
+}
+
+/* Mobile: la barra envuelve en ~4 filas (~200px) y tapaba el centro del player
+   en el check elementFromPoint (solo fallaba desde la 2da card). En mobile no
+   se pega para no interceptar el video; en desktop sigue sticky. */
+@media (max-width: 767px) {
+  .wm-filter-bar {
+    position: static;
+  }
+}
+
+/* Que los scrolls programaticos dejen el preview libre del chrome fijo
+   (header fijo + filter-bar sticky en desktop). */
+[data-demo-preview] {
+  scroll-margin-top: 7rem;
+  scroll-margin-bottom: 2rem;
+}
+
+[data-wm-rubro-card] {
+  scroll-margin-top: 6rem;
 }
 
 /* Chips sin scroll horizontal: envuelven en varias filas en mobile y desktop. */

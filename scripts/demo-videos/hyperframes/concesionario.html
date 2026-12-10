@@ -51,15 +51,15 @@
     }
 
     /* Close card adapted from the registry cta-close component: display-scale
-       action line landing per word, one capsule with a restrained overshoot,
-       then authored stillness. Accent rides the host amber instead of the
-       component's token greens. */
+       action line landing per word with the brand dot in the portfolio
+       header's accent (#ff6b4a), then the "Pide tu demo ahora" subtitle,
+       then authored stillness. No capsule, no button. */
     #cta {
       position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
       overflow: hidden; background: #17130e; container-type: size;
     }
     .cc-lockup {
-      display: flex; flex-direction: column; align-items: center; gap: 7cqh;
+      display: flex; flex-direction: column; align-items: center; gap: 4cqh;
       max-width: 96cqw; text-align: center;
     }
     .cc-action {
@@ -68,12 +68,14 @@
       line-height: 1.02; letter-spacing: -0.035em; white-space: nowrap;
     }
     .cc-w { display: inline-block; will-change: transform, opacity; }
-    .cc-button {
-      margin: 0; padding: 2.9cqh 5cqw; overflow: hidden; border: 0; border-radius: 999px;
-      background: #e3b23c; color: #17130e; font-family: Inter, system-ui, sans-serif;
-      font-size: var(--cc-button-size, min(3.4cqw, 6cqh)); font-weight: 700;
-      line-height: 1; letter-spacing: -0.01em; white-space: nowrap;
-      transform-origin: 50% 50%; will-change: transform, opacity;
+    /* Brand dot in the portfolio header's accent (apps/wm-portfolio/src/
+       styles/tokens.css: --wm-accent #ff6b4a, the nav's text-accent dot). */
+    .cc-dot { color: #ff6b4a; }
+    .cc-sub {
+      margin: 0; color: #b8ab93; font-family: Inter, system-ui, sans-serif;
+      font-size: var(--cc-sub-size, min(2.7cqw, 5cqh)); font-weight: 600;
+      line-height: 1; letter-spacing: 0.01em; white-space: nowrap;
+      will-change: transform, opacity;
     }
   </style>
 </head>
@@ -111,37 +113,40 @@
     <div id="cta" class="clip" data-track-kind="graphics" data-start="@@CTA_AT@@"
       data-duration="@@CTA_LENGTH@@" data-track-index="2">
       <div class="cc-lockup">
-        <h2 class="cc-action" aria-label="Explora la solución real"></h2>
-        <button class="cc-button" type="button" tabindex="-1">Explorar solución</button>
+        <h2 class="cc-action" aria-label="webmaster studio."></h2>
+        <p class="cc-sub">Pide tu demo ahora</p>
       </div>
     </div>
   </div>
   <script>
     const CTA_AT = @@CTA_AT@@;
     const cta = document.getElementById('cta');
-    // The action line lands per word: one span per word, natural spaces kept
-    // between them (cta-close's authored rhythm).
+    // The action line lands per word and closes on the brand dot in the
+    // portfolio header's accent (#ff6b4a): "webmaster studio."
     const action = cta.querySelector('.cc-action');
-    for (const [index, word] of ['Explora', 'la', 'solución', 'real'].entries()) {
-      if (index > 0) action.appendChild(document.createTextNode(' '));
+    for (const [index, token] of ['webmaster', 'studio', '.'].entries()) {
+      if (index === 1) action.appendChild(document.createTextNode(' '));
       const span = document.createElement('span');
-      span.className = 'cc-w';
+      span.className = token === '.' ? 'cc-w cc-dot' : 'cc-w';
       span.setAttribute('aria-hidden', 'true');
-      span.textContent = word;
+      span.textContent = token;
       action.appendChild(span);
     }
-    // Character-aware fit from cta-close, pinned to the 1152×720 frame.
-    const actionSize = Math.min(24, 76 / ('Explora la solución real'.length * 0.47));
-    const buttonSize = Math.min(3.5, 50 / ('Explorar solución'.length * 0.5));
+    // Character-aware fit from cta-close, pinned to the 1152×720 frame. With
+    // the capsule gone the line holds more presence (8cqw ≈ 92px; the 17-char
+    // line stays ~74% of the usable width, far from the nowrap clip), and the
+    // subtitle lands at ~31px.
+    const actionSize = Math.min(8, 96 / ('webmaster studio.'.length * 0.52));
+    const subSize = Math.min(2.7, 52 / ('Pide tu demo ahora'.length * 0.53));
     cta.style.setProperty('--cc-action-size', `min(${actionSize.toFixed(3)}cqw, 30cqh)`);
-    cta.style.setProperty('--cc-button-size', `min(${buttonSize.toFixed(3)}cqw, 6cqh)`);
+    cta.style.setProperty('--cc-sub-size', `min(${subSize.toFixed(3)}cqw, 5cqh)`);
 
     // Explicit both-endpoint state so any seek order lands identical frames.
     // Frame 0 is the social thumbnail, so the stage is already on screen; the
     // settle is spatial only (rise + soft scale), never a fade from nothing.
     gsap.set('#stage', { y: 32, scale: 0.965, transformOrigin: '50% 60%' });
     gsap.set('#cta .cc-w', { opacity: 0, y: 58 });
-    gsap.set('#cta .cc-button', { opacity: 0, scale: 0.85, y: 22 });
+    gsap.set('#cta .cc-sub', { opacity: 0, y: 26 });
 
     const timeline = gsap.timeline({ paused: true });
     for (const feature of document.querySelectorAll('.feature')) {
@@ -155,20 +160,18 @@
     // Settle entrance for the browser stage (browser-device-stage's IN).
     timeline.to('#stage', { y: 0, duration: 0.9, ease: 'power3.out' }, 0);
     timeline.to('#stage', { scale: 1, duration: 0.9, ease: 'power2.out' }, 0);
-    // Close card: the line lands per word, then the capsule pops once. The
-    // entrance is compressed so the final line clears the 2 s reading floor.
+    // Close card: the line lands per word, the dot closes it, then the
+    // subtitle rises in. The entrance is compressed (the pilot's own
+    // convention) so the subtitle — the film's last line — clears the 2 s
+    // reading floor (references/motion.md).
     timeline.fromTo('#cta .cc-w',
       { opacity: 0, y: 58 },
-      { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.08 },
-      CTA_AT + 0.04);
-    timeline.fromTo('#cta .cc-button',
-      { scale: 0.85, y: 22 },
-      { scale: 1, y: 0, duration: 0.5, ease: 'back.out(1.5)' },
-      CTA_AT + 0.48);
-    timeline.fromTo('#cta .cc-button',
-      { opacity: 0 },
-      { opacity: 1, duration: 0.16, ease: 'power2.out' },
-      CTA_AT + 0.48);
+      { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out', stagger: 0.05 },
+      CTA_AT + 0.02);
+    timeline.fromTo('#cta .cc-sub',
+      { opacity: 0, y: 26 },
+      { opacity: 1, y: 0, duration: 0.34, ease: 'power2.out' },
+      CTA_AT + 0.30);
     // Keep both the term selector and the resulting amounts in frame for financing.
     window.__timelines ??= {};
     window.__timelines.concesionario = timeline;

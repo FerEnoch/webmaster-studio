@@ -187,14 +187,56 @@ test('studio home shows rubro tabs and opens the filtered catalogue', async ({ p
   await results(page, group.demos, group.id, group.nombre);
 });
 
+test('studio home swaps the featured rubro card while scrolling', async ({ page }) => {
+  test.skip(!selected('portfolio'), 'Portfolio unchanged');
+  expect((await page.goto('/')).status()).toBe(200);
+  const section = page.locator('#demos');
+  const tabs = section.getByRole('tab');
+  const last = groups[groups.length - 1];
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+
+  // Scroll to the center of the band that activates the i-th rubro card.
+  // Works for both layouts: pinned (>=lg) and in-flow (mobile).
+  const scrollToBand = (i) => page.evaluate((i) => {
+    const section = document.getElementById('demos');
+    const track = section.querySelector('[data-wm-demos-track]') ?? section;
+    const sticky = track.querySelector('.demos-sticky');
+    const docTop = track.getBoundingClientRect().top + window.scrollY;
+    const height = track.offsetHeight;
+    const vh = window.innerHeight;
+    const n = section.querySelectorAll('[role="tab"]').length;
+    const p = (i + 0.5) / n;
+    const pinned = sticky && getComputedStyle(sticky).position === 'sticky';
+    const top = pinned ? p * (height - vh) : p * (height + vh) - vh;
+    window.scrollTo({ top: Math.max(0, docTop + top), behavior: 'instant' });
+  }, i);
+
+  const mid = Math.floor(groups.length / 2);
+  await scrollToBand(mid);
+  await expect(tabs.nth(mid)).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'false');
+
+  await scrollToBand(groups.length - 1);
+  await expect(tabs.last()).toHaveAttribute('aria-selected', 'true');
+  const active = section.locator(`[data-panel="${last.id}"]`);
+  await expect(active.getByRole('heading', { level: 3 })).toBeVisible();
+  await expect(active.getByRole('link', { name: 'Ver este ejemplo', exact: true }))
+    .toHaveAttribute('href', `/demos/?rubro=${last.id}`);
+
+  await scrollToBand(0);
+  await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+});
+
 test('studio shows washing and the bar in the standard car wash cover', async ({ page }) => {
   test.skip(!selected('portfolio'), 'Portfolio unchanged');
   const cover = '/images/autolavado-con-bar.webp';
   expect((await page.goto('/')).status()).toBe(200);
   await expect(page.locator('#demos [data-panel="lavadero"] img')).toHaveAttribute('src', cover);
   expect((await page.goto('/demos/?rubro=lavadero')).status()).toBe(200);
-  await expect(page.locator('[data-wm-rubro-card="lavadero"] img')).toHaveAttribute('src', cover);
-  await expect(page.locator('[data-wm-rubro-card="lavadero-premium"] img')).toHaveAttribute('src', /photo-1626668893632-6f3a4466d22f\?/);
+  // Las cards del catálogo muestran el recorrido en video: el póster
+  // distingue cada demo (la foto de pool vive solo en el panel del home).
+  await expect(page.locator('[data-wm-rubro-card="lavadero"] video')).toHaveAttribute('poster', '/media/lavadero-recorrido.webp');
+  await expect(page.locator('[data-wm-rubro-card="lavadero-premium"] video')).toHaveAttribute('poster', '/media/lavadero-premium-recorrido.webp');
   const image = await page.request.get(cover);
   expect(image.status()).toBe(200);
   expect(image.headers()['content-type']).toBe('image/webp');
@@ -226,12 +268,12 @@ test('studio contact reuses the home inquiry form and keeps the contact details'
   expect((await page.goto('/contacto/')).status()).toBe(200);
   const main = page.getByRole('main');
   await expect(main.getByText('Evaluación inicial', { exact: true })).toHaveCount(0);
-  await expect(main.getByText('Datos de contacto ilustrativos', { exact: true })).toBeVisible();
-  await expect(main.getByRole('link', { name: 'hola@webmasterstudio.demo', exact: true })).toHaveAttribute('href', 'mailto:hola@webmasterstudio.demo');
+  await expect(main.getByText('Datos de contacto', { exact: true })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'ferenoch.dev@gmail.com', exact: true })).toHaveAttribute('href', 'mailto:ferenoch.dev@gmail.com');
   const name = main.getByRole('textbox', { name: 'Tu nombre u organización', exact: true });
   await hydrate(name);
   await expect(main.getByRole('combobox', { name: 'Industria (opcional)', exact: true })).toBeVisible();
-  const submit = main.getByRole('button', { name: 'Simular consulta de cotización', exact: true });
+  const submit = main.getByRole('button', { name: 'Revisar y enviar por WhatsApp', exact: true });
   await name.fill('Organización de ejemplo');
   await submit.click();
   await expect(main.getByRole('alert')).toHaveText('Ingresá un teléfono o un email de contacto.');
@@ -239,8 +281,9 @@ test('studio contact reuses the home inquiry form and keeps the contact details'
   await expect(main.getByRole('status')).toHaveCount(0);
   await main.getByRole('textbox', { name: 'Email', exact: true }).fill('demo@example.com');
   await submit.click();
-  await expect(main.getByRole('status')).toContainText('No se envió la consulta ni se generó una cotización.');
-  await expect(main.getByText('Consulta simulada, no enviada', { exact: true })).toBeVisible();
+  await expect(main.getByRole('status')).toContainText('Tu consulta está lista');
+  await expect(main.getByText('Lista para enviar por WhatsApp', { exact: true })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Enviar por WhatsApp', exact: true })).toHaveAttribute('href', /wa\.me\/5493425177396/);
   await main.getByRole('button', { name: 'Revisar datos', exact: true }).click();
   await expect(name).toHaveValue('Organización de ejemplo');
 });

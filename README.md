@@ -109,22 +109,66 @@ La [guía del catálogo](docs/catalogue.md) explica agrupación y deep links;
 
 ### Volver a grabar el recorrido de Concesionario
 
-Con el [preview integrado](#compilar-y-recorrer-todo-el-sitio) activo, Chromium
-instalado para Playwright y `ffmpeg` (con `libx264` y `libwebp`) y `ffprobe` en
-el `PATH`, corré:
+Concesionario usa el mismo runner compartido que las demás demos (entró al
+registro en el rollout de ritmo S8–S11). Con el [preview integrado](#compilar-y-recorrer-todo-el-sitio)
+activo, Chromium instalado para Playwright y `ffmpeg` (con `libx264` y
+`libwebp`) y `ffprobe` en el `PATH`, corré:
 
 ```sh
-npm exec --yes --package=hyperframes@0.9.98 -- node scripts/demo-videos/concesionario.mjs
+TMPDIR=/var/tmp node scripts/demo-videos/walkthrough.mjs concesionario
 ```
 
-Playwright graba la demo real: filtra el stock, abre una ficha y cambia el plazo
-en el simulador. HyperFrames monta el recorrido y anima los rótulos desde
-[`scripts/demo-videos/hyperframes/concesionario.html`](scripts/demo-videos/hyperframes/concesionario.html).
-El script valida el render y guarda un MP4 sin audio y su portada WebP en
-`apps/wm-portfolio/public/media/`. Volvé a correr `pnpm build` para actualizar
-el preview. Si ya tenés el CLI instalado, podés indicar su ruta con
-`HYPERFRAMES`. Consultá `node scripts/demo-videos/concesionario.mjs --help`
-para usar otra URL local.
+Playwright graba la demo real: filtra el stock, abre la ficha del Golf y cambia
+el plazo en el simulador. El [host compartido](scripts/demo-videos/hyperframes/walkthrough-host.html)
+monta el recorrido con rótulos, toques y sello de confirmación. El par sale en
+`apps/wm-portfolio/public/media/concesionario-recorrido-mix.*`, el mismo archivo
+que sirve el slot del catálogo. Volvé a correr `pnpm build` para actualizar el
+preview. El sistema standalone anterior (hosts y recorders por variante)
+se retiró y eliminó en la limpieza del rollout; el runner compartido es el
+único camino canónico.
+
+### Grabar el recorrido de las demás demos
+
+Usá el preview integrado en `127.0.0.1:4321`, Chrome del sistema y
+HyperFrames 0.9.98. Necesitás `ffmpeg` y `ffprobe` en `PATH` (o
+`HYPERFRAMES_FFMPEG_PATH` y `HYPERFRAMES_FFPROBE_PATH`) y `TMPDIR=/var/tmp`.
+
+| ID | Escenas | Diseño y cues |
+|----|---------|---------------|
+| `concesionario` | Filtro de stock → ficha del Golf → cuota en vivo · film 18–20 s, cortes de ruta y sello de confirmación | [Host compartido](scripts/demo-videos/hyperframes/walkthrough-host.html) |
+| `lavadero` | Servicios con precios → carta del bar → reserva con pase · piloto de ritmo: film 18–20 s (filmRange propio), cortes de ruta sin rebote de scroll y sello de confirmación como acento | [Diseño](scripts/demo-videos/hyperframes/DESIGN-lavadero.md) |
+| `estetica` | Tratamientos → yoga → comparativa antes/después | [Diseño](scripts/demo-videos/hyperframes/DESIGN-estetica.md) |
+| `universidad` | Comparar carreras → becas → preinscripción con pase | [Diseño](scripts/demo-videos/hyperframes/DESIGN-universidad.md) |
+| `inmobiliaria` | Filtros de búsqueda → ficha → visita simulada | [Diseño](scripts/demo-videos/hyperframes/DESIGN-inmobiliaria.md) |
+| `arquitectura` | Obras → antes/después → consulta de presupuesto | [Diseño](scripts/demo-videos/hyperframes/DESIGN-arquitectura.md) |
+| `locales-catalogo` | Filtros → variante en stock → guía de talles y colecciones | [Diseño](scripts/demo-videos/hyperframes/DESIGN-locales-catalogo.md) |
+| `lavadero-premium` | Cotización por tamaño → entrada con scroll en movimiento reducido → reserva | [Diseño](scripts/demo-videos/hyperframes/DESIGN-lavadero-premium.md) |
+| `inmobiliaria-premium` | Favoritos → tour fotográfico → asoleamiento WebGL → simuladores (solo descensos en cámara) | [Diseño](scripts/demo-videos/hyperframes/DESIGN-inmobiliaria-premium.md) |
+| `arquitectura-premium` | Órbita 3D manual → cotización dinámica → visita simulada | [Diseño](scripts/demo-videos/hyperframes/DESIGN-arquitectura-premium.md) |
+| `tiendas-ecommerce` | Stock → carrito → envío/retiro → checkout local Mercado Pago/MODO | [Diseño](scripts/demo-videos/hyperframes/DESIGN-tiendas-ecommerce.md) |
+
+1. Con el preview corriendo, ejecutá `TMPDIR=/var/tmp node scripts/demo-videos/walkthrough.mjs <id>`.
+   Agregá `--dry-run` para grabar y correr el check sin renderizar. El comando
+   informa dónde deja la captura y el proyecto renderizable en `TMPDIR`.
+2. El script de cada demo (`scripts/demo-videos/<id>.mjs`) graba la interfaz real
+   con movimiento reducido y define las escenas. El [host compartido](scripts/demo-videos/hyperframes/walkthrough-host.html)
+   compone los rótulos, toques y cierre con la paleta de cada demo.
+3. El runner exige cero errores en `hyperframes check --strict`. Solo copia el
+   MP4 y el póster a `apps/wm-portfolio/public/media/<id>-recorrido.*` cuando
+   pasan duración (18–20 s en todas las demos del rollout, cada una con su
+   `filmRange`; 10–18 s por defecto para configs sin él), 1152×720, H.264 yuv420p sin audio, faststart y
+   2 MB combinados. Si se excede el peso, reintenta acotado con CRF 23 y
+   luego CRF 26 (las demos con metraje denso declaran además su
+   `posterQuality` cuando la portada WebP empuja el par fuera de presupuesto).
+4. Si incorporás una demo nueva, activala en `WALKTHROUGHS` de
+   `apps/wm-portfolio/src/components/SolutionCard.astro` solo después de
+   validar el par. Agregá el ID al test de catálogo y corré:
+   `pnpm build --check`, `pnpm run check:site` y
+   `pnpm exec playwright test tests/e2e/catalogue-capabilities.spec.mjs`.
+
+La card muestra el póster hasta **Ver recorrido**. Recién entonces carga el
+video, habilita los controles y arranca en silencio, salvo con movimiento
+reducido: en ese caso el arranque es manual. Fuera del viewport se pausa.
 
 ## Publicar con GitHub Actions y Cloudflare Pages
 

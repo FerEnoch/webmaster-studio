@@ -73,11 +73,15 @@ const schema = {
   image: ogImg,
   telephone: contact.phone,
   email: contact.email,
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: contact.address,
-    addressCountry: "AR",
-  },
+  ...(contact.address
+    ? {
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: contact.address,
+          addressCountry: "AR",
+        },
+      }
+    : {}),
   openingHours: contact.hours,
   priceRange: "$$",
   ...jsonLd,
