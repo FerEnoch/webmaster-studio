@@ -67,7 +67,7 @@ test('every recorded walkthrough loads on demand with controls and pauses offscr
     await expect(video).toHaveAttribute('muted', '');
     await expect(video).toHaveAttribute('playsinline', '');
     await expect(video).toHaveAttribute('controls', '');
-    expect(await video.evaluate((node) => {
+    await expect.poll(() => video.evaluate((node) => {
       const { left, top, width, height } = node.getBoundingClientRect();
       return document.elementFromPoint(left + width / 2, top + height / 2) === node;
     }), `${id}: the cover overlay does not intercept the player`).toBe(true);
