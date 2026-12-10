@@ -398,7 +398,7 @@ export const portfolio: RubroContent = {
   legal: {
     company: "Webmaster Studio",
     email: "ferenoch.dev@gmail.com",
-    phone: "+54 342 517-7396",
+    phone: "+54 342 612-1468",
     pricesIncludeTaxes: true,
     taxNote: "Los valores de referencia incluyen impuestos. El presupuesto y las condiciones de pago se definen en la cotización de cada proyecto.",
     withdrawal: {
@@ -430,8 +430,8 @@ export const portfolio: RubroContent = {
     ],
   },
   contact: {
-    whatsapp: "5493425177396",
-    phone: "+54 342 517-7396",
+    whatsapp: "5493426121468",
+    phone: "+54 342 612-1468",
     email: "ferenoch.dev@gmail.com",
     hours: "Lunes a viernes de 8 a 20 h",
   },
