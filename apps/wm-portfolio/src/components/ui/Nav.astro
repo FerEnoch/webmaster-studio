@@ -31,8 +31,15 @@ const whatsappHref = waLink(contact.whatsapp, `Hola, escribo desde la web de ${b
   class:list={["wm-header fixed inset-x-0 top-0 z-50 border-b border-line backdrop-blur-xl", isIntegratedDemo && "w-screen"]}
 >
   <div class:list={["wm-container flex items-center justify-between gap-4 py-3.5", isIntegratedDemo && "flex-wrap"]}>
-    <a href={appUrl("/")} class="wm-display text-2xl leading-none">
-      {brand}<span class="text-accent">.</span>
+    <a href={appUrl("/")} class="wm-display inline-flex items-center gap-2 text-2xl leading-none">
+      <!-- El Contrapeso mark: decorative, the brand text carries the meaning. -->
+      <svg viewBox="0 0 104 104" width="22" height="22" aria-hidden="true" data-wm-mark class="shrink-0">
+        <path d="M35.5 23.42A33 33 0 1 0 68.5 23.42" fill="none" stroke="currentColor" stroke-width="9"/>
+        <path d="M14.5 52C14.5 77 30 94 52 94S89.5 77 89.5 52H80.5C78 68 67 75 52 75S26 68 23.5 52Z" fill="#D08A3E"/>
+        <circle cx="52" cy="52" r="10" fill="currentColor"/>
+        <circle cx="52" cy="18" r="6.5" fill="currentColor"/>
+      </svg>
+      <span>{brand}<span class="wm-brand-dot-text">.</span><span aria-hidden="true" data-wm-brand-dot></span></span>
     </a>
 
     <nav aria-label="Principal" class:list={["hidden md:block", isIntegratedDemo && "order-last w-full xl:order-none xl:w-auto"]}>
@@ -127,6 +134,25 @@ const whatsappHref = waLink(contact.whatsapp, `Hola, escribo desde la web de ${b
   <a href={whatsappHref} class="wm-btn mt-8 w-full">Escribir por WhatsApp</a>
   <p class="mt-4 text-sm text-muted">{contact.hours}</p>
 </div>
+
+
+<style>
+  /* Zero-size inline text keeps the real "." in the DOM and in the accessible
+     name without a separator space (position:absolute hiding would compute to
+     display:block and insert one). */
+  .wm-brand-dot-text { font-size: 0; line-height: 0; }
+
+  /* Rounded brand dot: replaces the square Archivo Black period visually, in the
+     copper of the mark. */
+  [data-wm-brand-dot] {
+    display: inline-block;
+    width: 0.22em;
+    height: 0.22em;
+    margin-left: 0.08em;
+    border-radius: 50%;
+    background: #D08A3E;
+  }
+</style>
 
 <script>
   // El header se esconde al bajar y vuelve al subir. Listener en window:

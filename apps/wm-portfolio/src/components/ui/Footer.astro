@@ -23,8 +23,15 @@ const year = new Date().getFullYear();
   <div class="wm-container pt-16 pb-10">
     <div class="grid gap-12 lg:grid-cols-[1.1fr_1fr_1fr]">
       <div>
-        <p class="wm-display text-5xl leading-none">
-          {brand}<span class="text-accent">.</span>
+        <!-- Discreet studio signature: the same El Contrapeso mark, decorative. -->
+        <p class="wm-display flex flex-wrap items-center gap-3 text-5xl leading-none">
+          <svg viewBox="0 0 104 104" width="32" height="32" aria-hidden="true" data-wm-mark class="shrink-0">
+            <path d="M35.5 23.42A33 33 0 1 0 68.5 23.42" fill="none" stroke="currentColor" stroke-width="9"/>
+            <path d="M14.5 52C14.5 77 30 94 52 94S89.5 77 89.5 52H80.5C78 68 67 75 52 75S26 68 23.5 52Z" fill="#D08A3E"/>
+            <circle cx="52" cy="52" r="10" fill="currentColor"/>
+            <circle cx="52" cy="18" r="6.5" fill="currentColor"/>
+          </svg>
+          <span>{brand}<span class="wm-brand-dot-text">.</span><span aria-hidden="true" data-wm-brand-dot></span></span>
         </p>
         <p class="mt-4 max-w-xs text-muted">{legal.company}</p>
         <a href={whatsappHref} class="wm-btn mt-6 px-5 py-3 text-xs">WhatsApp</a>
@@ -148,6 +155,25 @@ const year = new Date().getFullYear();
     </div>
   </div>
 </footer>
+
+
+<style>
+  /* Zero-size inline text keeps the real "." in the DOM and in the accessible
+     name without a separator space (position:absolute hiding would compute to
+     display:block and insert one). */
+  .wm-brand-dot-text { font-size: 0; line-height: 0; }
+
+  /* Rounded brand dot: replaces the square Archivo Black period visually, in the
+     copper of the mark. */
+  [data-wm-brand-dot] {
+    display: inline-block;
+    width: 0.22em;
+    height: 0.22em;
+    margin-left: 0.08em;
+    border-radius: 50%;
+    background: #D08A3E;
+  }
+</style>
 
 <script>
   // Baja (demo): no manda datos, muestra la confirmacion en el lugar.
