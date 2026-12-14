@@ -107,7 +107,10 @@ const grupos = getRubroGroups(solutions);
               Soluciones a medida
             </h2>
             <p class="mt-5 text-muted">
-              Explorá las posibilidades de tu negocio o empresa a través de demos interactivas.
+              Explorá las posibilidades de tu negocio o empresa a través de
+              demos interactivas. Los ejemplos incluyen solicitudes de turnos,
+              reservas y consultas de presupuesto; las integraciones operativas
+              se definen y desarrollan según cada proyecto.
             </p>
             <div class="wm-pinned-progress mt-6" aria-hidden="true">
               <span></span>
@@ -195,7 +198,7 @@ const grupos = getRubroGroups(solutions);
     <div
       class="wm-container mt-10 flex flex-col gap-3 pb-16 sm:flex-row sm:flex-wrap sm:items-center sm:pb-20"
     >
-      <a href={appUrl("/demos")} class="wm-btn wm-btn--ghost w-full sm:w-auto">
+      <a href={appUrl("/demos")} class="wm-btn w-full sm:w-auto">
         Ver todas las demos
       </a>
       <p class="text-sm text-muted">Demos interactivas con datos de ejemplo.</p>
@@ -330,11 +333,12 @@ const grupos = getRubroGroups(solutions);
   </style>
 
   <script>
-    // El scroll es el dueño del estado: mientras la sección está pegada (>=lg)
-    // o pasa por el viewport (mobile), el avance decide qué rubro se muestra.
-    // El DOM se consulta en cada tick, así el script sobrevive a las
-    // navegaciones con astro:transitions. Click en un tab: selección inmediata
-    // + scroll suave hasta la banda del rubro.
+    // El scroll es el dueño del estado (a la manera de PinnedStory): mientras
+    // la sección está pegada (>=lg) o pasa por el viewport (mobile), el avance
+    // decide qué rubro se muestra. Click en un tab: selección inmediata en el
+    // lugar, sin mover el scroll de la página. El override del click vive
+    // hasta que el usuario scrollea fuera de la banda donde se clickeó;
+    // entonces el scroll vuelve a tomar el control.
     (() => {
       const section = document.querySelector<HTMLElement>('#demos');
       if (!section) return;
@@ -371,25 +375,26 @@ const grupos = getRubroGroups(solutions);
         });
       };
 
+      const bandAt = (p: number): number =>
+        Math.min(panels.length - 1, Math.floor(p * panels.length));
+
+      let overrideIndex = -1;
+      let overrideBand = -1;
+
       const update = (): void => {
         ticking = false;
         const p = progress();
-        apply(Math.min(panels.length - 1, Math.floor(p * panels.length)), p);
+        const band = bandAt(p);
+        if (overrideIndex >= 0 && band !== overrideBand) overrideIndex = -1;
+        apply(overrideIndex >= 0 ? overrideIndex : band, p);
       };
 
       const select = (tab: HTMLElement): void => {
         const i = tabs.indexOf(tab);
         if (i < 0) return;
-        const p = (i + 0.5) / tabs.length;
-        apply(i, p);
-        // El scroll es el dueño del estado: llevamos la página a la banda del
-        // rubro elegido (pinned o in-flow) para que la posición y el tab coincidan.
-        const docTop = track.getBoundingClientRect().top + window.scrollY;
-        const vh = window.innerHeight;
-        const height = track.offsetHeight;
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const top = isPinned() ? p * (height - vh) : p * (height + vh) - vh;
-        window.scrollTo({ top: Math.max(0, docTop + top), behavior: reduce ? 'auto' : 'smooth' });
+        overrideIndex = i;
+        overrideBand = bandAt(progress());
+        apply(i, progress());
       };
 
       tabs.forEach((tab, i) => {
@@ -420,35 +425,7 @@ const grupos = getRubroGroups(solutions);
     })();
   </script>
 
-  <!-- 5) Funcionalidades por industria. -->
-  <section class="relative overflow-hidden border-y border-line">
-    <div class="wm-grade wm-grain wm-vignette absolute inset-0">
-      <LazyVideo
-        src={video(4907)}
-        poster={poster(4907)}
-        alt="Manos trabajando en una laptop, primer plano (imagen de demostración)."
-      />
-    </div>
-    <div
-      class="pointer-events-none absolute inset-0"
-      style="background: linear-gradient(to right, var(--wm-bg) 0%, color-mix(in oklab, var(--wm-bg) 70%, transparent) 55%, transparent 100%)"
-    >
-    </div>
-    <div class="wm-container relative py-24 sm:py-32">
-      <p class="wm-kicker">Funcionalidades</p>
-      <h2 class="wm-display mt-5 max-w-2xl text-[clamp(2rem,5vw,3.4rem)]">
-        Recorridos adaptados a cada actividad
-      </h2>
-      <p class="mt-5 max-w-lg text-muted">
-        Los ejemplos incluyen solicitudes de turnos, reservas y consultas de
-        presupuesto. Son demostraciones interactivas: las integraciones
-        operativas se definen y desarrollan según cada proyecto.
-      </p>
-      <a href={appUrl("/demos")} class="wm-btn mt-8">Explorar soluciones a medida</a>
-    </div>
-  </section>
-
-  <!-- 6) Servicios. -->
+  <!-- 5) Servicios. -->
   <section class="wm-container py-16 sm:py-20" id="servicios">
     <header class="max-w-2xl">
       <p class="wm-kicker">{servicios.kicker}</p>

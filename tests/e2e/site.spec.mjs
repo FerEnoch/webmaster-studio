@@ -141,7 +141,6 @@ test('studio home CTAs link directly to slash-terminated pages', async ({ page, 
   const destinations = {
     'Soluciones a medida': '/demos/',
     'Ver todas las demos': '/demos/',
-    'Explorar soluciones a medida': '/demos/',
     'Ver el detalle de los servicios': '/servicios/',
     'Ver contacto': '/contacto/',
   };
@@ -151,6 +150,10 @@ test('studio home CTAs link directly to slash-terminated pages', async ({ page, 
     hrefs[name] = await main.getByRole('link', { name, exact: true }).getAttribute('href');
   }
   expect(hrefs).toEqual(destinations);
+  // S2: la banda "Funcionalidades" desapareció y su copy explicativo vive
+  // una sola vez, en el intro de "Desarrollo aplicado".
+  await expect(main.getByRole('heading', { name: 'Recorridos adaptados a cada actividad' })).toHaveCount(0);
+  await expect(page.getByText('solicitudes de turnos, reservas y consultas de presupuesto')).toHaveCount(1);
   for (const href of new Set(Object.values(hrefs))) {
     const response = await request.get(href, { maxRedirects: 0 });
     expect(response.status(), href).toBe(200);
@@ -179,9 +182,21 @@ test('studio home shows rubro tabs and opens the filtered catalogue', async ({ p
   await expect(visible.getByRole('link', { name: 'Solicitar cotización', exact: true })).toHaveAttribute('href', '#demo');
   await expect(visible.getByRole('link', { name: 'Ver este ejemplo', exact: true })).toHaveAttribute('href', '/demos/?rubro=concesionario');
   await expect(section.getByRole('link', { name: 'Ver todas las demos', exact: true })).toHaveAttribute('href', '/demos/');
+  // S5: "Ver todas las demos" se lee como botón primario, no como link ghost.
+  const todas = section.getByRole('link', { name: 'Ver todas las demos', exact: true });
+  await expect(todas).not.toHaveClass(/wm-btn--ghost/);
   const group = groups.find((group) => group.id === 'lavadero');
+  // S4: clickear un rubro cambia la tarjeta activa en el lugar, sin mover el
+  // scroll de la página (ni en el layout pinned ni en el in-flow).
+  await page.evaluate(() => {
+    const track = document.querySelector('#demos [data-wm-demos-track]');
+    window.scrollTo({ top: track.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
+  });
+  const beforeScroll = await page.evaluate(() => window.scrollY);
   await tabs.filter({ hasText: group.nombre }).first().click();
   await expect(panels.first()).toContainText('Reservas de lavado + bar');
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.scrollY), 'clicking a rubro must not scroll the page').toBe(beforeScroll);
   await panels.first().getByRole('link', { name: 'Ver este ejemplo', exact: true }).click();
   await expect(page).toHaveURL(`/demos/?rubro=${group.id}`);
   await results(page, group.demos, group.id, group.nombre);
