@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
+import { createHash } from "node:crypto";
 import { createServer } from "node:net";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -190,8 +191,24 @@ test("deployment help is read-only and copied kit sources stay consistent", (t) 
       assert.ok(registry.includes(`demoUrl: "/demos/${slug}/"`));
       assert.match(registry, /export function requireRubro/);
     }
+    const sha256 = (path) => createHash("sha256").update(readFileSync(join(root, path), "utf8")).digest("hex");
     for (const file of ["BaseLayout.astro", "Nav.astro", "Footer.astro", "RubroCard.astro", "PageHero.astro"]) {
-      assert.equal(readFileSync(join(root, `apps/wm-${slug}/src/components/ui/${file}`), "utf8"), readFileSync(join(root, `packages/webmaster-kit/components/${file}`), "utf8"));
+      if (slug === "portfolio" && file !== "RubroCard.astro") {
+        // Portfolio components are studio-owned: they diverged from the kit in
+        // the user-approved El Contrapeso integration (2026-12-14, commits
+        // 239030c favicon link / 18aaf33 satellite hero / 7ceb759 mark + dot).
+        // Any further change to these files must update the pins consciously.
+        const pins = {
+          "BaseLayout.astro": "a47337a3794714c4fa75c029dd26e8d9f5538753caca6c9f1465299595533da2",
+          "Nav.astro": "0cc27256b967068346dd7abdffce73a789bc0bcc234d9c106ce1966eab9bcd7c",
+          "Footer.astro": "6437b8f2fc38b6dbdffde47de9213ceb63b586e1e60158675d1c2684e8351efa",
+          "PageHero.astro": "179e337e21c09f7303db106d8fef20c81150e3b6a3d8d540512a00062a06116e",
+        };
+        assert.equal(sha256(`apps/wm-portfolio/src/components/ui/${file}`), pins[file], file);
+      } else {
+        // Demos (and portfolio's RubroCard) stay byte-identical to the kit.
+        assert.equal(readFileSync(join(root, `apps/wm-${slug}/src/components/ui/${file}`), "utf8"), readFileSync(join(root, `packages/webmaster-kit/components/${file}`), "utf8"));
+      }
     }
     assert.equal(readFileSync(join(root, `apps/wm-${slug}/public/404.html`), "utf8"), readFileSync(join(root, "packages/webmaster-kit/app-template/public/404.html"), "utf8"));
   }
