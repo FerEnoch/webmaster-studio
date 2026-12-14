@@ -22,34 +22,37 @@ const grupos = getRubroGroups(solutions);
 <Base content={portfolio}>
   <PageHero hero={portfolio.hero} brand={portfolio.brand} />
 
-  <!-- 1) Propuesta del estudio. -->
-  <section class="wm-container py-16 sm:py-20">
-    <div class="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-      <div>
-        <p class="wm-kicker">Nuestro enfoque</p>
-        <p class="wm-display mt-5 text-[clamp(1.8rem,4.4vw,3rem)] leading-tight">
-          {portfolio.objeccion}
-        </p>
-        <p class="mt-6 max-w-xl text-muted">
-          En Webmaster Studio definimos cada proyecto a partir de su contexto:
-          quiénes lo van a usar, qué información necesitan y qué procesos debe
-          resolver. Combinamos diseño y desarrollo para construir una solución
-          adecuada a tu actividad.
-        </p>
-        <div class="mt-8 flex flex-wrap gap-4">
-          <a href={appUrl("/demos")} class="wm-btn">Soluciones a medida</a>
-          <a href="#demo" class="wm-btn wm-btn--ghost">Solicitar cotización</a>
-        </div>
-      </div>
-
-      <div class="wm-grade wm-grain wm-vignette overflow-hidden rounded-wm-lg">
-        <img
-          src={fotoEstudio}
-          alt="Equipo de desarrollo trabajando en un prototipo de software (imagen ilustrativa)."
-          loading="lazy"
-          decoding="async"
-          class="aspect-[4/3] w-full object-cover"
-        />
+  <!-- 1) Propuesta del estudio: banda compacta, texto y CTA sobre el medio
+       (mismo patron que la banda de video de "Consulta inicial"). -->
+  <section class="relative overflow-hidden border-y border-line">
+    <div class="wm-grade wm-grain wm-vignette absolute inset-0">
+      <img
+        src={fotoEstudio}
+        alt="Equipo de desarrollo trabajando en un prototipo de software (imagen ilustrativa)."
+        loading="lazy"
+        decoding="async"
+        class="h-full w-full object-cover"
+      />
+    </div>
+    <div
+      class="pointer-events-none absolute inset-0"
+      style="background: linear-gradient(to right, var(--wm-bg) 0%, color-mix(in oklab, var(--wm-bg) 72%, transparent) 58%, transparent 100%)"
+    >
+    </div>
+    <div class="wm-container relative py-24 sm:py-32">
+      <p class="wm-kicker">Nuestro enfoque</p>
+      <p class="wm-display mt-5 max-w-2xl text-[clamp(2rem,5vw,3.4rem)]">
+        {portfolio.objeccion}
+      </p>
+      <p class="mt-5 max-w-lg text-muted">
+        En Webmaster Studio definimos cada proyecto a partir de su contexto:
+        quiénes lo van a usar, qué información necesitan y qué procesos debe
+        resolver. Combinamos diseño y desarrollo para construir una solución
+        adecuada a tu actividad.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-4">
+        <a href={appUrl("/demos")} class="wm-btn">Soluciones a medida</a>
+        <a href="#demo" class="wm-btn wm-btn--ghost">Solicitar cotización</a>
       </div>
     </div>
   </section>
