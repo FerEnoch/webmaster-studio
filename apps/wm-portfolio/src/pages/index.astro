@@ -462,17 +462,11 @@ const grupos = getRubroGroups(solutions);
     <header class="max-w-2xl">
       <p class="wm-kicker">{prueba.kicker}</p>
       <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">{prueba.title}</h2>
-      <p class="mt-5 text-muted">{prueba.body}</p>
     </header>
 
     <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       {prueba.items?.map((item, i) => <PlanCard item={item} index={i} />)}
     </div>
-
-    <p class="mt-8 text-sm text-muted">
-      Los ejemplos no representan proyectos de clientes ni resultados comerciales.
-      Presentan nuestro enfoque y los criterios de trabajo del estudio.
-    </p>
   </section>
 
   <!-- 8) Banda de video: la prueba. -->

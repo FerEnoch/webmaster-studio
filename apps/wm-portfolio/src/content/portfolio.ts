@@ -271,7 +271,6 @@ const prueba: Section = {
   id: "prueba",
   kicker: "Criterios de trabajo",
   title: "Calidad y claridad en cada etapa",
-  body: "Las soluciones por industria permiten explorar el enfoque de diseño y desarrollo. Son ejemplos de demostración, no casos de clientes ni resultados comerciales acreditados.",
   layout: "grid",
   items: [
     {
