@@ -178,19 +178,23 @@ export default function DemoRequest({
       <aside className="wm-card h-fit">
         <p className="wm-kicker">Resumen de tu consulta</p>
         <dl className="mt-5 grid gap-3 text-sm">
-          {[
-            ["Estado", sent ? "Consulta enviada" : waReady ? "Lista para enviar por WhatsApp" : "Sin enviar"],
-            ["Nombre u organización", form.negocio || "—"],
-            ["Industria", rubro?.kicker ?? rubro?.title ?? "Por definir"],
-            ["Teléfono", form.telefono || "—"],
-            ["Email", form.email || "—"],
-            ["Proyecto", form.detalle || "—"],
-          ].map(([label, value]) => (
-            <div key={label} className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
-              <dt className="text-xs uppercase tracking-[0.14em] text-muted">{label}</dt>
-              <dd className="min-w-0 break-words text-right font-medium">{value}</dd>
-            </div>
-          ))}
+          {((endpoint
+            ? ([["Estado", sent ? "Consulta enviada" : "Sin enviar"]] as [string, string][])
+            : [])
+          )
+            .concat([
+              ["Nombre u organización", form.negocio || "—"],
+              ["Industria", rubro?.kicker ?? rubro?.title ?? "Por definir"],
+              ["Teléfono", form.telefono || "—"],
+              ["Email", form.email || "—"],
+              ["Proyecto", form.detalle || "—"],
+            ])
+            .map(([label, value]) => (
+              <div key={label} className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
+                <dt className="text-xs uppercase tracking-[0.14em] text-muted">{label}</dt>
+                <dd className="min-w-0 break-words text-right font-medium">{value}</dd>
+              </div>
+            ))}
         </dl>
         <p className="mt-6 text-sm text-muted">
           Podemos preparar una demo rápida para explorar la propuesta. El alcance,
