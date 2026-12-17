@@ -89,6 +89,26 @@ changes invalidate its consumers. Shared modules must use explicit relative impo
 runtime filesystem reads of shared material. Per-app local aliases remain covered
 by hashing the whole app input tree.
 
+## Contrapeso home shell and local assets
+
+The portfolio home (`apps/wm-portfolio/src/pages/index.astro`) renders the approved
+Contrapeso 02 board through real Astro components under
+`apps/wm-portfolio/src/components/contrapeso/` and the shared shell
+`apps/wm-portfolio/src/layouts/ContrapesoLayout.astro` (shared CSS:
+`src/styles/contrapeso.css`; home sections: `src/styles/mesa-home.css`). GSAP 3.13.0
+and ScrollTrigger are vendored locally in `apps/wm-portfolio/public/vendor/` with
+provenance and sha256 in `public/vendor/README.md`; they are served same-origin with
+no dependency install or runtime CDN, and the page degrades to the complete static
+layout without JS, with reduced motion or if the vendor scripts are unavailable.
+Home media (keyboard clip, card covers, OG card) lives in `public/media/` with
+provenance in `public/media/ATTRIBUTION.txt`, so a clean Git clone serves every asset.
+
+The home family links and the secondary pages share the query/fragment contract
+`/demos/?rubro=<key>#soluciones` (keys: `concesionarios`, `multiservicios`, `salud`,
+`institucional`, `inmobiliaria`, `estudios-profesionales`, `locales-y-tiendas`) and
+`/demos/#servicios`, `/demos/#contacto`, `/demos/#legal`; canonical demo links remain
+`/demos/<slug>/`. The key mapping is owned by `apps/wm-portfolio/src/lib/contrapeso.ts`.
+
 ## Add or remove a demo
 
 1. `node scripts/new-app.mjs --help` lists canonical registered apps/ports.
