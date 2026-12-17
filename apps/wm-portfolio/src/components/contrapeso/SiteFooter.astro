@@ -1,0 +1,15 @@
+---
+import { siteNav } from "@lib/site-nav";
+
+const links = siteNav();
+---
+
+<footer class="foot">
+  <div class="foot-inner">
+    <p class="brand"><a href={links[0].href}>Webmaster Studio<span>.</span></a></p>
+    <nav class="nav" aria-label="Footer">
+      {links.map((item) => <a href={item.href}>{item.label}</a>)}
+    </nav>
+  </div>
+  <slot />
+</footer>
