@@ -6,6 +6,7 @@ const contactoHref = appUrl("/demos/#contacto");
 ---
 
 <section class="sec sec--contacto" id="contacto" aria-label="Contacto y cotización">
+  <span id="demo" class="legacy-contact-anchor" aria-hidden="true"></span>
   <div class="horizon-glow" aria-hidden="true"></div>
   <div class="wrap">
     <div data-reveal-group>
@@ -19,3 +20,7 @@ const contactoHref = appUrl("/demos/#contacto");
   </div>
   <div class="echo" aria-hidden="true"></div>
 </section>
+
+<style>
+  .legacy-contact-anchor { position: absolute; inset-block-start: 0; scroll-margin-top: var(--scroll-offset); }
+</style>
