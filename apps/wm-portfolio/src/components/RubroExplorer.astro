@@ -1,0 +1,374 @@
+---
+/**
+ * Explorador de demos por rubro (artboard 04, sección #soluciones).
+ *
+ * Reutiliza SolutionCard para cada demo y expone los hooks del catálogo
+ * (data-wm-rubro-grupo, data-wm-rubro-grupo-section, data-wm-rubro-card).
+ * Por defecto los grupos nacen cerrados, como en el artboard; el catálogo de
+ * `/demos/` opta por `defaultOpen` para conservar la visibilidad de todas las
+ * cards que exige el contrato actual de la página.
+ */
+import type { RubroGroup } from "@lib/rubros";
+import SolutionCard from "./SolutionCard.astro";
+import { getRubroSubtitle } from "../content/portfolio";
+
+export interface RubroSubtitle {
+  subtitle: string;
+  /** Nombre visible alternativo para el explorador; el id no cambia. */
+  displayName?: string;
+}
+
+export interface Props {
+  groups: RubroGroup[];
+  images: Record<string, string>;
+  /** Copy por id de familia; si falta, se resuelve con getRubroSubtitle(id). */
+  subtitles?: Record<string, RubroSubtitle | undefined>;
+  /** El catálogo de /demos/ lo activa para mantener todas las cards visibles. */
+  defaultOpen?: boolean;
+}
+
+const { groups, images, subtitles, defaultOpen = false } = Astro.props;
+const order = new Map(groups.flatMap((group) => group.demos).map((demo, index) => [demo.id, index]));
+---
+
+<div class="rubro-explorer" data-wm-rubro-explorer>
+  {
+    groups.map((group) => {
+      const copy = subtitles?.[group.id];
+      const name = copy?.displayName ?? group.nombre;
+      const subtitle = copy?.subtitle ?? getRubroSubtitle(group.id);
+      return (
+        <details
+          class="rubro-explorer__group"
+          id={`grupo-${group.id}`}
+          data-wm-rubro-grupo={group.id}
+          data-wm-rubro-grupo-section={group.id}
+          data-wm-rubro-nombre={group.nombre}
+          data-rubro={group.id}
+          open={defaultOpen}
+          style={`--wm-grupo-accent:${group.accent}`}
+        >
+          <summary class="wm-card rubro-explorer__summary">
+            <h2 id={`grupo-${group.id}-titulo`} class="rubro-explorer__name">
+              {name}
+            </h2>
+            <span class="rubro-explorer__sub">{subtitle}</span>
+            <svg
+              class="rubro-explorer__chevron"
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M3.25 5.75 8 10.5l4.75-4.75"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </summary>
+          <div class="rubro-explorer__body">
+            <div class="rubro-explorer__grid">
+              {group.demos.map((demo) => (
+                <div
+                  class="wm-rubro-item"
+                  data-wm-rubro-card={demo.id}
+                  data-wm-rubro-grupo={demo.rubroId}
+                  style={`--wm-stagger:${Math.min(order.get(demo.id) ?? 0, 6)}; --wm-accent:${demo.palette.accent}`}
+                >
+                  <SolutionCard rubro={demo} image={images[demo.id] ?? images[demo.rubroId]} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </details>
+      );
+    })
+  }
+</div>
+
+<style>
+  /* Superficie de vidrio: tono del fondo con alfa + blur solo en el summary
+     (con fallback sólido donde backdrop-filter no está soportado). */
+  .rubro-explorer {
+    --rb-line: var(--color-line, color-mix(in oklab, var(--wm-fg) 16%, var(--wm-bg)));
+    --rb-muted: var(--color-muted, color-mix(in oklab, var(--wm-fg) 62%, var(--wm-bg)));
+    --rb-copper: #d08a3e;
+    --rb-surface: color-mix(in oklab, var(--wm-bg) 94%, var(--wm-fg));
+    --rb-surface-hover: color-mix(in oklab, var(--wm-fg) 5%, var(--wm-bg));
+    --rb-surface-open: color-mix(in oklab, var(--wm-fg) 6%, var(--wm-bg));
+    display: grid;
+    gap: 0.7rem;
+    margin-top: 2.2rem;
+    font-family: var(--wm-font-body), ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .rubro-explorer :global(.wm-display) {
+    font-family: var(--wm-font-display), ui-sans-serif, system-ui, sans-serif;
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .rubro-explorer {
+      --rb-surface: color-mix(in oklab, var(--wm-bg) 72%, transparent);
+      --rb-surface-hover: color-mix(
+        in oklab,
+        var(--wm-fg) 4%,
+        color-mix(in oklab, var(--wm-bg) 72%, transparent)
+      );
+      --rb-surface-open: color-mix(
+        in oklab,
+        var(--wm-fg) 5%,
+        color-mix(in oklab, var(--wm-bg) 72%, transparent)
+      );
+    }
+  }
+
+  /* Sin líneas separadoras entre grupos: se anula la banda por familia del
+     estilo global y cada summary es su propia superficie. */
+  .rubro-explorer details[data-wm-rubro-grupo-section] {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-height: 0;
+    align-content: normal;
+    background: transparent;
+    scroll-snap-align: none;
+    scroll-margin-top: 6rem;
+  }
+
+  .rubro-explorer__summary {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 1rem;
+    padding: 1.3rem 2.5rem 1.3rem 1.15rem;
+    cursor: pointer;
+    list-style: none;
+    border: 1px solid var(--rb-line);
+    border-radius: var(--wm-radius);
+    background-color: var(--rb-surface);
+    box-shadow: none;
+    transition:
+      background-color 0.2s var(--wm-ease),
+      border-color 0.2s var(--wm-ease),
+      color 0.2s var(--wm-ease);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .rubro-explorer__summary {
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+  }
+
+  .rubro-explorer__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .rubro-explorer__summary::marker {
+    content: "";
+  }
+
+  .rubro-explorer__group[open] > .rubro-explorer__summary {
+    background-color: var(--rb-surface-open);
+  }
+
+  .rubro-explorer__summary:hover {
+    background-color: var(--rb-surface-hover);
+    border-color: color-mix(in oklab, var(--rb-copper) 55%, transparent);
+  }
+
+  .rubro-explorer__summary:focus-visible {
+    outline: 2px solid var(--wm-accent);
+    outline-offset: 3px;
+    background-color: var(--rb-surface-hover);
+    border-color: color-mix(in oklab, var(--rb-copper) 55%, transparent);
+  }
+
+  .rubro-explorer__name {
+    margin: 0;
+    font-family: var(--wm-font-body), ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.28rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+    color: var(--wm-fg);
+  }
+
+  .rubro-explorer__sub {
+    flex: 1 1 12rem;
+    color: var(--rb-muted);
+    font-size: 0.92rem;
+    line-height: 1.45;
+    transition: color 0.2s var(--wm-ease);
+  }
+
+  .rubro-explorer__summary:hover .rubro-explorer__sub,
+  .rubro-explorer__summary:focus-visible .rubro-explorer__sub {
+    color: color-mix(in oklab, var(--wm-fg) 82%, var(--wm-bg));
+  }
+
+  .rubro-explorer__chevron {
+    position: absolute;
+    top: 50%;
+    right: 0.95rem;
+    width: 1rem;
+    height: 1rem;
+    color: var(--rb-copper);
+    transform: translateY(-50%) rotate(0deg);
+    transform-origin: 50% 50%;
+    transition: transform 0.25s var(--wm-ease);
+    pointer-events: none;
+  }
+
+  .rubro-explorer__group[open] > .rubro-explorer__summary .rubro-explorer__chevron {
+    transform: translateY(-50%) rotate(180deg);
+  }
+
+  .rubro-explorer__body {
+    padding: 0.4rem 0.25rem 2.1rem;
+  }
+
+  .rubro-explorer__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rubro-explorer__summary,
+    .rubro-explorer__sub,
+    .rubro-explorer__chevron {
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  const bindRubroExplorer = () => {
+    document
+      .querySelectorAll<HTMLElement>("[data-wm-rubro-explorer]:not([data-bound])")
+      .forEach((explorer) => {
+        explorer.dataset.bound = "";
+        const groups = Array.from(
+          explorer.querySelectorAll<HTMLDetailsElement>("details[data-wm-rubro-grupo]"),
+        );
+        if (!groups.length) return;
+        const byKey = new Map<string, HTMLDetailsElement>();
+        const byName = new Map<string, HTMLDetailsElement>();
+        for (const group of groups) {
+          const key = group.dataset.wmRubroGrupo;
+          if (key) byKey.set(key, group);
+          const name = group.dataset.wmRubroNombre;
+          if (name) byName.set(name, group);
+        }
+
+        const controller = new AbortController();
+        document.addEventListener(
+          "astro:before-swap",
+          () => controller.abort(),
+          { once: true },
+        );
+
+        const scrollUnderHeader = (group: HTMLDetailsElement) => {
+          const header = document.querySelector<HTMLElement>("[data-wm-header]");
+          const headerHeight = header?.getBoundingClientRect().height ?? 0;
+          const scrollMargin = parseFloat(getComputedStyle(group).scrollMarginTop) || 0;
+          const offset = Math.max(headerHeight + 24, scrollMargin);
+          const top = window.scrollY + group.getBoundingClientRect().top - offset;
+          window.scrollTo({ top: Math.max(0, top), left: 0, behavior: "instant" });
+        };
+
+        const openGroup = (group: HTMLDetailsElement, scroll: boolean) => {
+          group.open = true;
+          if (scroll) scrollUnderHeader(group);
+        };
+
+        const groupForHash = () => {
+          const raw = window.location.hash.replace(/^#/, "");
+          if (!raw) return null;
+          let id: string;
+          try {
+            id = decodeURIComponent(raw);
+          } catch {
+            return null;
+          }
+          return groups.find((group) => group.id === id) ?? null;
+        };
+
+        let initialTarget: HTMLDetailsElement | null = null;
+        const requested = new URLSearchParams(window.location.search).get("rubro");
+        if (requested) {
+          const target = byKey.get(requested);
+          if (target) {
+            openGroup(target, true);
+            initialTarget = target;
+          }
+        }
+
+        const openFromHash = () => {
+          const target = groupForHash();
+          if (!target) return;
+          openGroup(target, true);
+          initialTarget = target;
+        };
+        openFromHash();
+
+        let interacted = false;
+        const markInteracted = () => {
+          interacted = true;
+        };
+        for (const type of ["pointerdown", "wheel", "keydown", "touchstart"]) {
+          window.addEventListener(type, markInteracted, {
+            passive: true,
+            once: true,
+            signal: controller.signal,
+          });
+        }
+        window.addEventListener("hashchange", openFromHash, { signal: controller.signal });
+
+        // El filtro React solo alterna `.is-out`; al elegir una familia (o
+        // volver a Todas) reabrimos su grupo si estaba cerrado a mano. No se
+        // observa el DOM: los toggles manuales del summary no se fuerzan.
+        const filter = document.querySelector<HTMLElement>(
+          '[role="group"][aria-label="Filtrar soluciones por industria"]',
+        );
+        if (filter) {
+          filter.addEventListener(
+            "click",
+            (event) => {
+              const target = event.target;
+              const button = target instanceof Element ? target.closest("button") : null;
+              if (!button || !filter.contains(button)) return;
+              const label = (button.textContent ?? "").replace(/\s+/g, " ").trim();
+              if (/^Todas\b/.test(label)) {
+                for (const group of groups) group.open = true;
+                return;
+              }
+              const selected = byName.get(label);
+              if (selected) selected.open = true;
+            },
+            { signal: controller.signal },
+          );
+        }
+
+        if (initialTarget && document.readyState !== "complete") {
+          window.addEventListener(
+            "load",
+            () => {
+              if (!interacted && initialTarget?.isConnected) scrollUnderHeader(initialTarget);
+            },
+            { once: true, signal: controller.signal },
+          );
+        }
+      });
+  };
+
+  bindRubroExplorer();
+  document.addEventListener("astro:page-load", bindRubroExplorer);
+</script>

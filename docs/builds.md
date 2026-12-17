@@ -7,6 +7,14 @@ output. `PUBLIC_SITE_URL` selects the canonical HTTP(S) origin (default:
 `https://webmaster-studio.pages.dev`); paths, credentials, queries and fragments
 are rejected before any build/cache writes.
 
+`/demos/` renders the shared `RubroExplorer.astro`: one native `<details>` group per
+industry family with its approved subtitle, demo cards and deep links. The component
+defaults groups closed for reuse; `/demos/` opts into `defaultOpen` to preserve the
+all-visible catalogue. `?rubro=<family id>` still filters through `RubroFilter`, opens
+and scrolls that family under the site header; selecting a filter chip reopens its
+group, and `Todas` opens every group. `#grupo-<id>` opens its group. Without
+JavaScript the groups toggle natively.
+
 ## Commands
 
 - `pnpm build`: build missing/changed apps, reuse verified matching outputs, and
