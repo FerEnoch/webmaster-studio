@@ -1,64 +1,348 @@
-<!doctype html>
-<html lang="es-AR">
+<!DOCTYPE html>
+<html lang="es">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>System board — webmaster-studio</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>webmaster-studio — Design system (2026-12-11)</title>
 <style>
-  * { margin: 0; box-sizing: border-box; }
-  body { background: #101114; color: #edeae2; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; padding: 48px; }
-  .board { max-width: 1440px; margin: 0 auto; }
-  h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: 3rem; margin-bottom: 8px; }
-  .lede { color: rgba(237,234,226,0.7); margin-bottom: 40px; }
-  h2 { font-size: 0.75rem; letter-spacing: 0.24em; text-transform: uppercase; color: #d08a3e; margin: 40px 0 16px; border-top: 1px solid rgba(237,234,226,0.16); padding-top: 24px; }
-  .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-  .sw { border-radius: 12px; padding: 16px; min-height: 120px; display: flex; flex-direction: column; justify-content: flex-end; font-size: 0.8rem; }
-  .type-scale p { margin: 12px 0; }
-  .d1 { font-family: Georgia, "Times New Roman", serif; font-size: 3.5rem; line-height: 1; }
-  .d2 { font-family: Georgia, "Times New Roman", serif; font-size: 2.25rem; line-height: 1.05; }
-  .body { font-size: 1rem; line-height: 1.65; max-width: 44rem; color: rgba(237,234,226,0.8); }
-  .kick { font-size: 0.7rem; letter-spacing: 0.28em; text-transform: uppercase; color: rgba(237,234,226,0.62); }
-  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-  .btn { display: inline-block; border-radius: 999px; padding: 0.95rem 1.75rem; font-size: 0.9rem; font-weight: 600; text-transform: uppercase; background: #d08a3e; color: #101114; }
-  .btn-ghost { background: transparent; color: #edeae2; box-shadow: inset 0 0 0 1px rgba(237,234,226,0.24); }
-  .card { border-radius: 0.6rem; padding: 1.5rem; background: rgba(237,234,226,0.04); box-shadow: inset 0 0 0 1px rgba(237,234,226,0.10); max-width: 28rem; }
-  .src { font-size: 0.75rem; color: rgba(237,234,226,0.5); margin-top: 48px; }
-  :focus-visible { outline: 2px solid #d08a3e; outline-offset: 3px; }
+  /* Board itself uses the kit base tokens; system font stacks only. */
+  :root{
+    --wm-bg:#0e1a1c; --wm-fg:#e9f0ec; --wm-accent:#ff6b4a;
+    --wm-ease:cubic-bezier(0.16,1,0.3,1); --wm-ease-inout:cubic-bezier(0.76,0,0.24,1);
+    --gg-copper:#d08a3e; --gg-chrome:#e2e4e7; --gg-aqua:#83cbd0; --gg-rule:#d08a3e55;
+    --vt-ink:#14110d; --vt-bone:#efe9dc; --vt-brass:#d9a441;
+    --vt-line:color-mix(in oklab,#efe9dc 16%,transparent);
+    --vt-rule-strong:color-mix(in oklab,#efe9dc 30%,transparent);
+    --vt-dim:color-mix(in oklab,#efe9dc 62%,#14110d);
+    --vt-brass-soft:color-mix(in oklab,#d9a441 18%,transparent);
+    --ivory:#f4f1ea; --sand:#e7e1d5; --ink:#14130f; --brass:#a8834b; --moss:#2f3a2c;
+    --tl-bg:#faf6ee; --tl-fg:#1e1b16; --tl-accent:#a34a24; --tl-soft:#f1e9d8; --tl-line:rgba(30,27,22,.16); --tl-muted:rgba(30,27,22,.66);
+    --tr-bg:#14110f; --tr-fg:#f4efe4; --tr-accent:#ff4d6d; --tr-soft:#221d1a; --tr-line:rgba(244,239,228,.18); --tr-muted:rgba(244,239,228,.68);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--wm-bg);color:var(--wm-fg);font-family:"Manrope",ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.6}
+  .board{width:1440px;max-width:100%;margin-inline:auto;padding:3rem 2.5rem 5rem}
+  h1,h2,h3{margin:0}
+  section{margin-top:3.5rem}
+  .board>header h1{font-size:clamp(2.2rem,4vw,3.2rem);line-height:.92;text-transform:uppercase;letter-spacing:-.015em}
+  .sub{color:color-mix(in oklab,var(--wm-fg) 62%,var(--wm-bg));font-size:.9rem;margin-top:.6rem}
+  h2{font-size:1.1rem;letter-spacing:.28em;text-transform:uppercase;color:var(--wm-accent);margin-bottom:1.5rem}
+  h2::before{content:"";display:inline-block;width:2rem;height:1px;background:var(--wm-accent);vertical-align:middle;margin-right:.75rem}
+  .fam-label{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;opacity:.75;margin-bottom:.9rem}
+  .grid{display:grid;gap:1.25rem}
+  .swatch{display:flex;flex-direction:column;gap:.45rem}
+  .chip{width:100%;height:4rem;border-radius:.4rem;border:1px solid rgba(128,128,128,.35)}
+  .chip-name{font-size:.78rem;font-weight:600}
+  .chip-val{font-size:.72rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;opacity:.7}
+  .card{border-radius:.75rem;padding:1.5rem;background:color-mix(in oklab,#e9f0ec 4%,#0e1a1c);box-shadow:inset 0 0 0 1px color-mix(in oklab,#e9f0ec 10%,transparent)}
+  /* Family surfaces */
+  .s-kit{background:#0e1a1c;border-radius:.75rem;padding:1.5rem;box-shadow:inset 0 0 0 1px color-mix(in oklab,#e9f0ec 10%,transparent)}
+  .s-gg{background:radial-gradient(ellipse at 95% 35%,#d08a3e09,transparent 45%),#101114;border-radius:0;padding:1.5rem;border:1px solid var(--gg-rule)}
+  .s-vt{background:var(--vt-ink);border-radius:0;padding:1.5rem;border:1px solid var(--vt-line)}
+  .s-inmo{background:var(--ivory);border-radius:1rem;padding:1.5rem;color:var(--ink)}
+  .s-tl{background:var(--tl-bg);border-radius:.75rem;padding:1.5rem;border:1px solid var(--tl-line);color:var(--tl-fg)}
+  .s-tr{background:var(--tr-bg);border-radius:.9rem;padding:1.5rem;border:1px solid var(--tr-line);color:var(--tr-fg)}
+  /* Kit components */
+  .wm-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:999px;padding:.95rem 1.75rem;font-size:.9rem;font-weight:600;line-height:1;letter-spacing:.02em;text-transform:uppercase;background:var(--wm-accent);color:var(--wm-bg);transition:transform 220ms var(--wm-ease),filter 220ms var(--wm-ease);cursor:pointer;border:0}
+  .wm-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+  .wm-btn--ghost{background:transparent;color:var(--wm-fg);box-shadow:inset 0 0 0 1px color-mix(in oklab,#e9f0ec 24%,transparent)}
+  .wm-chip{display:inline-flex;align-items:center;gap:.4rem;border-radius:999px;padding:.3rem .8rem;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--wm-accent);background:color-mix(in oklab,#ff6b4a 16%,#0e1a1c)}
+  .wm-kicker{display:inline-flex;align-items:center;gap:.75rem;font-size:.7rem;letter-spacing:.28em;text-transform:uppercase;color:color-mix(in oklab,#e9f0ec 62%,#0e1a1c)}
+  .wm-kicker::before{content:"";width:2rem;height:1px;background:var(--wm-accent)}
+  .wm-card{border-radius:.75rem;padding:1.5rem;background:color-mix(in oklab,#e9f0ec 4%,#0e1a1c);box-shadow:inset 0 0 0 1px color-mix(in oklab,#e9f0ec 10%,transparent)}
+  .wm-display{font-family:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;text-transform:uppercase;line-height:.92;letter-spacing:-.015em}
+  /* gg components */
+  .gg-btn{display:inline-flex;align-items:center;justify-content:center;gap:1rem;min-height:3.25rem;padding:1rem 1.5rem;border:1px solid var(--gg-copper);border-radius:0;background:var(--gg-copper);color:#101114;font-size:.73rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;transition:background 200ms ease,color 200ms ease,border-color 200ms ease;cursor:pointer}
+  .gg-btn::after{content:"↗";font-size:1.1rem;line-height:1}
+  .gg-btn:hover{background:#edb777;border-color:#edb777}
+  .gg-btn--ghost{border-color:#f2ede560;background:#10111440;color:#f2ede5;box-shadow:none}
+  .gg-btn--ghost:hover{background:#f2ede5;color:#101114}
+  .gg-tag{display:inline-flex;align-items:center;padding:.35rem .6rem;border:1px solid var(--gg-rule);border-radius:0;background:transparent;color:#e6b47d;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase}
+  .gg-card{padding:1.75rem;border-top:1px solid var(--gg-copper);border-radius:0;background:linear-gradient(145deg,#d08a3e0c,#f2ede503 70%);box-shadow:none}
+  .gg-kicker{display:inline-flex;align-items:center;gap:1rem;color:#d4b594;font-size:.65rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase}
+  .gg-kicker::before{content:"";width:2.5rem;height:1px;flex-shrink:0;background:var(--gg-copper)}
+  .gg-display{font-family:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif,Georgia,serif;font-weight:400;text-transform:none;letter-spacing:-.045em;line-height:1.06;text-wrap:balance;font-size:2rem}
+  /* vt components */
+  .vt-btn{display:inline-flex;align-items:center;justify-content:center;gap:.75rem;min-height:3rem;padding:.85rem 1.6rem;border:1px solid var(--vt-brass);border-radius:0;background:var(--vt-brass);color:var(--vt-ink);font-size:.76rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase;transition:background-color .25s cubic-bezier(0.22,1,0.36,1),color .25s cubic-bezier(0.22,1,0.36,1),border-color .25s cubic-bezier(0.22,1,0.36,1);cursor:pointer}
+  .vt-btn:hover{background:transparent;color:var(--vt-brass)}
+  .vt-btn--ghost{background:transparent;color:var(--vt-bone);border-color:var(--vt-rule-strong)}
+  .vt-btn--ghost:hover{color:var(--vt-brass)}
+  .vt-card{border:1px solid var(--vt-line);border-radius:0;padding:1.75rem;background:color-mix(in oklab,#efe9dc 2.5%,transparent);transition:border-color .3s cubic-bezier(0.22,1,0.36,1),background-color .3s cubic-bezier(0.22,1,0.36,1),transform .3s cubic-bezier(0.22,1,0.36,1)}
+  .vt-card:hover{border-color:var(--vt-brass);background:color-mix(in oklab,#d9a441 5%,transparent);transform:translateY(-2px)}
+  .vt-card__index{font-family:Georgia,serif;font-size:.9rem;color:var(--vt-brass);letter-spacing:.08em}
+  .vt-card__title{font-family:Georgia,serif;font-weight:400;font-size:1.6rem;line-height:1.12}
+  .vt-card__body{font-size:.95rem;color:var(--vt-dim)}
+  .vt-script{font-family:Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em;color:var(--vt-brass)}
+  .vt-display{font-family:Georgia,serif;font-weight:400;letter-spacing:-.01em;line-height:1.02;font-size:1.9rem}
+  /* inmo components */
+  .button-brass{display:inline-flex;align-items:center;gap:.5rem;border-radius:999px;background:var(--brass);padding:.875rem 1.75rem;font-size:.875rem;font-weight:500;color:#fff;border:0;cursor:pointer;transition:background .2s}
+  .button-brass:hover{background:var(--moss)}
+  .button-ink{display:inline-flex;align-items:center;gap:.5rem;border-radius:999px;background:var(--ink);padding:.875rem 1.5rem;font-size:.875rem;color:var(--ivory);border:0;cursor:pointer;transition:background .2s}
+  .button-ink:hover{background:var(--moss)}
+  .inmo-display{font-family:"Iowan Old Style","Baskerville","Times New Roman",ui-serif,Georgia,serif;font-weight:400;font-size:1.9rem;line-height:1.02}
+  /* telar components */
+  .tl-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;background:var(--tl-fg);color:var(--tl-bg);border-radius:999px;padding:.8rem 1.5rem;text-decoration:none;font-weight:700;border:1px solid var(--tl-fg);cursor:pointer;font-size:.95rem}
+  .tl-btn--ghost{background:transparent;color:var(--tl-fg)}
+  .tl-display{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.05;letter-spacing:-.01em;font-size:1.9rem}
+  .tl-badge{display:inline-block;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--tl-line);border-radius:999px;padding:.2rem .65rem;background:var(--tl-soft);width:fit-content}
+  .tl-badge--low{background:#f6d9c8;border-color:var(--tl-accent);color:#7c3517}
+  .tl-badge--out{background:#e8e2d5;color:#6d675c}
+  /* trama components */
+  .tr-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;background:var(--tr-accent);color:#14110f;border-radius:.7rem;padding:.85rem 1.6rem;text-decoration:none;font-weight:800;border:1px solid var(--tr-accent);cursor:pointer;font-size:.95rem;text-transform:uppercase;letter-spacing:.03em}
+  .tr-btn--ghost{background:transparent;color:var(--tr-fg);border-color:var(--tr-line)}
+  .tr-display{font-family:Impact,"Arial Narrow","Franklin Gothic Medium",sans-serif;text-transform:uppercase;letter-spacing:.02em;line-height:.95;font-size:2.1rem}
+  .tr-strip{border-block:2px solid var(--tr-accent);padding:.7rem 0;overflow:hidden;white-space:nowrap;font-weight:800;text-transform:uppercase;letter-spacing:.12em;font-size:.85rem}
+  .wm-cartcount{display:inline-flex;min-width:1.6rem;height:1.6rem;align-items:center;justify-content:center;border-radius:999px;background:var(--tr-accent);color:#14110f;font-weight:800;font-size:.8rem;padding-inline:.4rem}
+  /* spacing / radius / shadows */
+  .spec{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}
+  .rbox{width:5.5rem;height:3.2rem;background:color-mix(in oklab,#e9f0ec 12%,#0e1a1c)}
+  .sbar{height:1.25rem;background:var(--wm-accent);border-radius:2px}
+  .shadow-tile{background:#f4f1ea;color:#14130f;border-radius:1rem;padding:1.25rem;min-width:11rem}
+  .sh-hero-search{box-shadow:0 25px 50px -12px rgb(0 0 0/.45)}
+  .sh-map-pin{box-shadow:0 4px 12px rgb(20 19 15/.18);border-radius:999px}
+  .sh-toast{box-shadow:0 12px 32px #000c;background:#221d1a;color:#f4efe4;border-radius:.9rem;border-top:3px solid var(--tr-accent)}
+  .sh-rail{box-shadow:0 0 3rem .5rem #d08a3e35;background:linear-gradient(transparent,#efc295 25%,#d08a3e 65%,transparent);width:2px;height:4.5rem;border-radius:0}
+  /* motion demos */
+  .demo{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.25rem}
+  .demo .card,.demo .s-tl,.demo .s-tr,.demo .s-inmo{animation:wm-rise .7s var(--wm-ease) both}
+  .kickerline>span{display:block;overflow:hidden;padding-top:.14em;margin-top:-.14em}
+  .kickerline>span>span{display:block;transform:translate3d(0,110%,0);animation:wm-line-in .9s var(--wm-ease) both;animation-delay:calc(var(--wm-line-index,0)*90ms + 220ms)}
+  @keyframes wm-line-in{to{transform:translate3d(0,0,0)}}
+  @keyframes wm-rise{from{opacity:0;transform:translate3d(0,24px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+  @keyframes step-in{from{opacity:0;transform:translateY(24px);filter:blur(8px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+  @keyframes wm-pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+  .wm-live-dot{position:relative;display:inline-flex;width:.5rem;height:.5rem;margin-left:.6rem}
+  .wm-live-dot::before{content:"";position:absolute;inset:0;border-radius:999px;background:currentColor;animation:wm-pulse 1.8s ease-out infinite}
+  @keyframes wm-toast-in{from{opacity:0;transform:translateY(.75rem)}to{opacity:1;transform:none}}
+  @keyframes wm-bump{0%,100%{transform:scale(1)}35%{transform:scale(1.35)}}
+  @media (prefers-reduced-motion:no-preference){
+    .step-in-demo{animation:step-in .65s cubic-bezier(.16,1,.3,1) both}
+    .toast-demo{animation:wm-toast-in .28s ease-out both}
+    .bump-demo{animation:wm-bump .45s cubic-bezier(.2,.9,.3,1.35) 2 both}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+    .kickerline>span>span{transform:none}
+  }
+  table{border-collapse:collapse;width:100%;font-size:.85rem}
+  th,td{border:1px solid var(--tl-line);padding:.5rem .7rem;text-align:left}
+  th{background:var(--tl-soft)}
+  .cap{font-size:.78rem;opacity:.7;margin-top:.5rem}
 </style>
 </head>
 <body>
 <div class="board">
-  <p class="kick">Design system · sincronizado 2026-11-16</p>
-  <h1>System board</h1>
-  <p class="lede">Tokens de la firma (kit) + overrides premium. Los artboards usan solo estos valores, con pilas de fuentes del sistema.</p>
+  <header>
+    <span class="wm-kicker">design system · sincronizado 2026-12-11</span>
+    <h1 class="wm-display" style="margin-top:1rem;font-size:3rem">Webmaster Studio</h1>
+    <p class="sub">Kit base <code>.wm-*</code> + overrides de familia: GLOSS &amp; GLASS (.gg-*), ESTUDIO VETA (.vt-*), inmobiliaria premium (tema claro), TELAR y TRAMA (catálogos). 15 fuentes leídas; las 10 copias de <code>tokens.css</code> son byte-idénticas al kit.</p>
+  </header>
 
-  <h2>Color</h2>
-  <div class="swatches">
-    <div class="sw" style="background:#101114;box-shadow:inset 0 0 0 1px rgba(237,234,226,0.16)"><strong>--wm-bg · #101114</strong><span>fondo premium</span></div>
-    <div class="sw" style="background:#EDEAE2;color:#101114"><strong>--wm-fg · #EDEAE2</strong><span>texto premium</span></div>
-    <div class="sw" style="background:#D08A3E;color:#101114"><strong>--wm-accent · #D08A3E</strong><span>cobre premium</span></div>
-    <div class="sw" style="background:#0e1a1c;box-shadow:inset 0 0 0 1px rgba(237,234,226,0.16)"><strong>--wm-bg · #0e1a1c</strong><span>fondo kit</span></div>
-    <div class="sw" style="background:#ff6b4a;color:#101114"><strong>--wm-accent · #ff6b4a</strong><span>acento kit</span></div>
-  </div>
+  <section aria-labelledby="colores">
+    <h2 id="colores">Colores</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(430px,1fr))">
+      <div class="s-kit">
+        <p class="fam-label" style="color:color-mix(in oklab,#e9f0ec 62%,#0e1a1c)">Kit base · tokens.css ×10</p>
+        <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="swatch"><div class="chip" style="background:#0e1a1c"></div><span class="chip-name">--wm-bg</span><span class="chip-val">#0e1a1c</span></div>
+          <div class="swatch"><div class="chip" style="background:#e9f0ec"></div><span class="chip-name">--wm-fg</span><span class="chip-val">#e9f0ec</span></div>
+          <div class="swatch"><div class="chip" style="background:#ff6b4a"></div><span class="chip-name">--wm-accent</span><span class="chip-val">#ff6b4a</span></div>
+          <div class="swatch"><div class="chip" style="background:color-mix(in oklab,#e9f0ec 62%,#0e1a1c)"></div><span class="chip-name">--color-muted</span><span class="chip-val">fg 62% / bg</span></div>
+          <div class="swatch"><div class="chip" style="background:color-mix(in oklab,#e9f0ec 16%,#0e1a1c)"></div><span class="chip-name">--color-line</span><span class="chip-val">fg 16% / bg</span></div>
+          <div class="swatch"><div class="chip" style="background:color-mix(in oklab,#ff6b4a 16%,#0e1a1c)"></div><span class="chip-name">--color-soft</span><span class="chip-val">accent 16% / bg</span></div>
+        </div>
+      </div>
+      <div class="s-gg">
+        <p class="fam-label" style="color:#d4b594">GLOSS &amp; GLASS · lavadero-premium</p>
+        <div class="grid" style="grid-template-columns:repeat(4,1fr)">
+          <div class="swatch"><div class="chip" style="background:#d08a3e"></div><span class="chip-name">--gg-copper</span><span class="chip-val">#d08a3e</span></div>
+          <div class="swatch"><div class="chip" style="background:#e2e4e7"></div><span class="chip-name">--gg-chrome</span><span class="chip-val">#e2e4e7</span></div>
+          <div class="swatch"><div class="chip" style="background:#83cbd0"></div><span class="chip-name">--gg-aqua</span><span class="chip-val">#83cbd0</span></div>
+          <div class="swatch"><div class="chip" style="background:#d08a3e55"></div><span class="chip-name">--gg-rule</span><span class="chip-val">#d08a3e55</span></div>
+          <div class="swatch"><div class="chip" style="background:#edb777"></div><span class="chip-name">hover btn</span><span class="chip-val">#edb777</span></div>
+          <div class="swatch"><div class="chip" style="background:#f2ede5"></div><span class="chip-name">marfil</span><span class="chip-val">#f2ede5</span></div>
+          <div class="swatch"><div class="chip" style="background:#e4b17a"></div><span class="chip-name">precio</span><span class="chip-val">#e4b17a</span></div>
+          <div class="swatch"><div class="chip" style="background:#0c0d10"></div><span class="chip-name">footer</span><span class="chip-val">#0c0d10</span></div>
+        </div>
+      </div>
+      <div class="s-vt">
+        <p class="fam-label" style="color:var(--vt-dim)">ESTUDIO VETA · arquitectura-premium</p>
+        <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="swatch"><div class="chip" style="background:#14110d"></div><span class="chip-name">--vt-ink</span><span class="chip-val">#14110d</span></div>
+          <div class="swatch"><div class="chip" style="background:#efe9dc"></div><span class="chip-name">--vt-bone</span><span class="chip-val">#efe9dc</span></div>
+          <div class="swatch"><div class="chip" style="background:#d9a441"></div><span class="chip-name">--vt-brass</span><span class="chip-val">#d9a441</span></div>
+          <div class="swatch"><div class="chip" style="background:var(--vt-line)"></div><span class="chip-name">--vt-line</span><span class="chip-val">bone 16% t.</span></div>
+          <div class="swatch"><div class="chip" style="background:var(--vt-rule-strong)"></div><span class="chip-name">--vt-rule-strong</span><span class="chip-val">bone 30% t.</span></div>
+          <div class="swatch"><div class="chip" style="background:var(--vt-brass-soft)"></div><span class="chip-name">--vt-brass-soft</span><span class="chip-val">brass 18% t.</span></div>
+        </div>
+      </div>
+      <div class="s-inmo">
+        <p class="fam-label" style="opacity:.6">Inmobiliaria premium · tema claro</p>
+        <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="swatch"><div class="chip" style="background:#f4f1ea"></div><span class="chip-name">--color-ivory</span><span class="chip-val">#f4f1ea</span></div>
+          <div class="swatch"><div class="chip" style="background:#e7e1d5"></div><span class="chip-name">--color-sand</span><span class="chip-val">#e7e1d5</span></div>
+          <div class="swatch"><div class="chip" style="background:#14130f"></div><span class="chip-name">--color-ink</span><span class="chip-val">#14130f</span></div>
+          <div class="swatch"><div class="chip" style="background:#a8834b"></div><span class="chip-name">--color-brass</span><span class="chip-val">#a8834b</span></div>
+          <div class="swatch"><div class="chip" style="background:#2f3a2c"></div><span class="chip-name">--color-moss</span><span class="chip-val">#2f3a2c</span></div>
+          <div class="swatch"><div class="chip" style="background:#e9e4d8"></div><span class="chip-name">mapa</span><span class="chip-val">#e9e4d8</span></div>
+        </div>
+      </div>
+      <div class="s-tl">
+        <p class="fam-label" style="color:var(--tl-muted)">TELAR · locales-catalogo</p>
+        <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="swatch"><div class="chip" style="background:#faf6ee"></div><span class="chip-name">--wm-bg</span><span class="chip-val">#faf6ee</span></div>
+          <div class="swatch"><div class="chip" style="background:#1e1b16"></div><span class="chip-name">--wm-fg</span><span class="chip-val">#1e1b16</span></div>
+          <div class="swatch"><div class="chip" style="background:#a34a24"></div><span class="chip-name">--wm-accent</span><span class="chip-val">#a34a24</span></div>
+          <div class="swatch"><div class="chip" style="background:#f1e9d8"></div><span class="chip-name">--wm-soft</span><span class="chip-val">#f1e9d8</span></div>
+          <div class="swatch"><div class="chip" style="background:#f6d9c8"></div><span class="chip-name">badge--low</span><span class="chip-val">#f6d9c8 / #7c3517</span></div>
+          <div class="swatch"><div class="chip" style="background:#e8e2d5"></div><span class="chip-name">badge--out</span><span class="chip-val">#e8e2d5 / #6d675c</span></div>
+        </div>
+      </div>
+      <div class="s-tr">
+        <p class="fam-label" style="color:var(--tr-muted)">TRAMA · tiendas-ecommerce</p>
+        <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="swatch"><div class="chip" style="background:#14110f"></div><span class="chip-name">--wm-bg</span><span class="chip-val">#14110f</span></div>
+          <div class="swatch"><div class="chip" style="background:#f4efe4"></div><span class="chip-name">--wm-fg</span><span class="chip-val">#f4efe4</span></div>
+          <div class="swatch"><div class="chip" style="background:#ff4d6d"></div><span class="chip-name">--wm-accent</span><span class="chip-val">#ff4d6d</span></div>
+          <div class="swatch"><div class="chip" style="background:#221d1a"></div><span class="chip-name">--wm-soft</span><span class="chip-val">#221d1a</span></div>
+          <div class="swatch"><div class="chip" style="background:rgba(244,239,228,.18)"></div><span class="chip-name">--wm-line</span><span class="chip-val">fg .18 t.</span></div>
+          <div class="swatch"><div class="chip" style="background:rgba(244,239,228,.68)"></div><span class="chip-name">--wm-muted</span><span class="chip-val">fg .68 t.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <h2>Tipografía (pilas del sistema en artboards)</h2>
-  <div class="type-scale">
-    <p class="kick">Kicker · 0.7rem · +0.28em · uppercase</p>
-    <p class="d1">Display serif 3.5rem</p>
-    <p class="d2">Titular de sección 2.25rem</p>
-    <p class="body">Texto de lectura 1rem/1.65. En producción la display es Bodoni Moda y el texto Archivo; en artboards se aproximan con Georgia y la pila del sistema.</p>
-  </div>
+  <section aria-labelledby="tipografia">
+    <h2 id="tipografia">Tipografía</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(430px,1fr))">
+      <div class="s-kit"><p class="fam-label" style="color:color-mix(in oklab,#e9f0ec 62%,#0e1a1c)">Kit · Bricolage Grotesque / Manrope</p>
+        <p class="wm-display" style="font-size:2rem">Estudio, no agencia</p>
+        <p class="cap">.wm-display: uppercase, line-height .92, letter-spacing −.015em · cuerpo: Manrope, ui-sans, system-ui</p></div>
+      <div class="s-gg"><p class="fam-label" style="color:#d4b594">GG · display serif balanceada</p>
+        <p class="gg-display">Copper light, <em style="color:#edbc86">optical glass</em></p>
+        <p class="cap">peso 400, letter-spacing −.045em, line-height 1.06, text-wrap balance, sin uppercase · Georgia fallback</p></div>
+      <div class="s-vt"><p class="fam-label" style="color:var(--vt-dim)">VETA · --vt-serif editorial</p>
+        <p class="vt-display">La casa en <span class="vt-script">cuatro</span> etapas</p>
+        <p class="cap">sentence case, line-height 1.02, cursiva de display en latón · cuerpo --vt-sans, line-height 1.65/1.7</p></div>
+      <div class="s-inmo"><p class="fam-label" style="opacity:.6">Inmobiliaria · --font-sans / --font-serif</p>
+        <p class="inmo-display">Piso con luz de norte</p>
+        <p class="cap">Inter Tight, Avenir Next, Segoe UI · serif: Iowan Old Style, Baskerville, Times New Roman</p></div>
+      <div class="s-tl"><p class="fam-label" style="color:var(--tl-muted)">TELAR · Georgia 600</p>
+        <p class="tl-display">Catálogo editorial</p>
+        <p class="cap">display peso 600, line-height 1.05 · cuerpo: system-ui, −apple-system, Segoe UI · hero clamp(2.6rem, 6vw, 4.6rem)</p></div>
+      <div class="s-tr"><p class="fam-label" style="color:var(--tr-muted)">TRAMA · Impact</p>
+        <p class="tr-display">Tienda urbana</p>
+        <p class="cap">uppercase, letter-spacing .02em, line-height .95 · hero clamp(3rem, 8vw, 6rem)</p></div>
+    </div>
+  </section>
 
-  <h2>Componentes</h2>
-  <div class="row">
-    <span class="btn">Reservar</span>
-    <span class="btn btn-ghost">Ver servicios</span>
-  </div>
-  <div class="row" style="margin-top:16px">
-    <div class="card"><p class="kick">Nivel 1</p><p style="font-family:Georgia,serif;font-size:1.4rem;margin:8px 0">Gloss Signature</p><p class="body" style="font-size:0.9rem">Tarjeta editorial con numeración oversize y regla cobre.</p></div>
-  </div>
+  <section aria-labelledby="espaciado">
+    <h2 id="espaciado">Espaciado y radio</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(430px,1fr))">
+      <div class="s-kit"><p class="fam-label" style="color:color-mix(in oklab,#e9f0ec 62%,#0e1a1c)">Radios del kit y contenedores</p>
+        <div class="spec">
+          <span><span class="rbox" style="border-radius:.75rem;display:inline-block"></span><p class="cap">--wm-radius .75rem</p></span>
+          <span><span class="rbox" style="border-radius:calc(.75rem * 1.8);display:inline-block"></span><p class="cap">--radius-wm-lg ×1.8</p></span>
+          <span><span class="rbox" style="border-radius:999px;display:inline-block"></span><p class="cap">pill 999px</p></span>
+        </div>
+        <p class="cap">.wm-container: 82rem, padding-inline 1.25rem / 2.5rem (sm+) · VETA: 78rem · TELAR/TRAMA: min(1120px, 100% − 2.5rem)</p></div>
+      <div class="s-tr"><p class="fam-label" style="color:var(--tr-muted)">Radios duros de familia</p>
+        <div class="spec">
+          <span><span class="rbox" style="background:var(--tr-accent);border-radius:.7rem;display:inline-block"></span><p class="cap">TRAMA .wm-btn .7rem</p></span>
+          <span><span class="rbox" style="background:var(--tr-accent);border-radius:.9rem;display:inline-block"></span><p class="cap">TRAMA --wm-radius .9rem</p></span>
+          <span><span class="rbox" style="background:var(--tr-accent);border-radius:.4rem;display:inline-block"></span><p class="cap">badge .4rem</p></span>
+        </div>
+        <p class="cap">GG y VETA: border-radius 0 en botones, cards y chips · inmobiliaria: hero-search 1.5rem→999px, media 1.5rem, mapa 1.75rem · TELAR hero figure .2rem</p></div>
+      <div class="s-vt"><p class="fam-label" style="color:var(--vt-dim)">Ritmo de sección (VETA)</p>
+        <div class="spec">
+          <span><span class="sbar" style="width:4.5rem;background:var(--vt-brass)"></span><p class="cap">.vt-section 4.5rem</p></span>
+          <span><span class="sbar" style="width:6.5rem;background:var(--vt-brass)"></span><p class="cap">≥900px: 6.5rem</p></span>
+        </div>
+        <p class="cap">.gg-promise clamp(5rem, 10vw, 10rem) · .gg-page-head 10rem/4rem · grillas catálogo: gap 1.25rem, auto-fill 240px</p></div>
+    </div>
+  </section>
 
-  <p class="src">Fuentes: packages/webmaster-kit/styles/tokens.css · apps/wm-lavadero-premium/src/content/lavadero-premium.ts · apps/wm-lavadero-premium/src/styles/global.css</p>
+  <section aria-labelledby="sombras">
+    <h2 id="sombras">Sombras</h2>
+    <div class="spec">
+      <div class="shadow-tile sh-hero-search"><strong>.hero-search</strong><p class="cap">0 25px 50px −12px rgb(0 0 0/.45)</p></div>
+      <div class="shadow-tile sh-map-pin" style="padding:.5rem 1rem;min-width:auto"><strong>.map-pin</strong><p class="cap" style="margin:0">0 4px 12px rgb(20 19 15/.18)</p></div>
+      <div class="shadow-tile sh-toast" style="color:#f4efe4"><strong>.wm-toast</strong><p class="cap" style="color:rgba(244,239,228,.68);margin:0">0 12px 32px #000c</p></div>
+      <div style="display:flex;gap:2rem;align-items:center"><span class="sh-rail"></span><div><strong style="color:#e4b17a">.gg-hero::after / .gg-car</strong><p class="cap" style="margin:0">0 0 3rem .5rem #d08a3e35 · drop-shadow(0 12px 18px #d08a3e24)</p></div></div>
+      <div class="s-kit" style="padding:1.25rem"><strong>Kit base: sin sombras</strong><p class="cap" style="margin:0">hairline inset 0 0 0 1px fg 10% (card) / fg 24% (ghost)</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="motion">
+    <h2 id="motion">Motion</h2>
+    <div class="demo">
+      <div class="card"><p class="fam-label" style="color:color-mix(in oklab,#e9f0ec 62%,#0e1a1c)">wm-line-in · máscara de titular</p>
+        <p class="wm-display kickerline" style="font-size:1.6rem"><span><span style="--wm-line-index:0">Se imprime</span></span><span><span style="--wm-line-index:1">desde arriba</span></span></p>
+        <p class="cap">0.9s --wm-ease, stagger 90ms + 220ms</p></div>
+      <div class="s-inmo step-in-demo"><p class="fam-label" style="opacity:.6">step-in · inmobiliaria</p><p class="inmo-display" style="font-size:1.5rem">Paso a paso</p><p class="cap">.65s cubic-bezier(.16,1,.3,1) · rise 24px + blur 8→0</p></div>
+      <div class="s-tr toast-demo"><p class="fam-label" style="color:var(--tr-muted)">wm-toast-in + wm-bump</p>
+        <p><strong style="text-transform:uppercase;letter-spacing:.04em">Agregado a tu carrito</strong> <span class="wm-cartcount bump-demo">2</span></p>
+        <p class="cap">.28s ease-out · bump .45s cubic-bezier(.2,.9,.3,1.35) — único bounce, solo con movimiento habilitado</p></div>
+      <div class="s-kit" style="animation:wm-rise .7s var(--wm-ease) both"><p class="fam-label" style="color:color-mix(in oklab,#e9f0ec 62%,#0e1a1c)">wm-rise + live dot</p>
+        <p>Sesión en vivo<span class="wm-live-dot" style="color:var(--wm-accent)"></span></p>
+        <p class="cap">rise 0.7s · pulse 1.8s ease-out · curtain 560ms inout · ticket 900ms · todos a .001ms con reduced-motion</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="componentes">
+    <h2 id="componentes">Componentes</h2>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(430px,1fr))">
+      <div class="s-kit"><p class="fam-label" style="color:color-mix(in oklab,#e9f0ec 62%,#0e1a1c)">Kit · .wm-*</p>
+        <span class="wm-kicker">firma base</span>
+        <div class="spec" style="margin-top:1rem">
+          <button class="wm-btn">Reservar turno</button>
+          <button class="wm-btn wm-btn--ghost">Ver demo</button>
+          <span class="wm-chip">estudio</span>
+        </div>
+        <div class="wm-card" style="margin-top:1rem"><p style="margin:0;font-weight:600">.wm-card</p><p class="cap" style="margin:.4rem 0 0">superficie fg 4%, hairline fg 10%, radio .75rem, padding 1.5rem</p></div></div>
+      <div class="s-gg"><p class="fam-label" style="color:#d4b594">GLOSS &amp; GLASS · .gg-*</p>
+        <span class="gg-kicker">copper light</span>
+        <div class="spec" style="margin-top:1rem">
+          <button class="gg-btn">Reservar box</button>
+          <button class="gg-btn gg-btn--ghost">Ghost</button>
+          <span class="gg-tag">encerado</span>
+        </div>
+        <div class="gg-card" style="margin-top:1rem"><p class="gg-display" style="font-size:1.4rem">Box premium</p><p class="cap" style="color:#bcb9b5;margin:.4rem 0 0">border-top cobre, sin radio ni sombra, gradiente #d08a3e0c → #f2ede503</p></div></div>
+      <div class="s-vt"><p class="fam-label" style="color:var(--vt-dim)">ESTUDIO VETA · .vt-*</p>
+        <span class="vt-display" style="font-size:1rem">Sala · estar</span>
+        <div class="spec" style="margin-top:1rem">
+          <button class="vt-btn">Pedir maqueta</button>
+          <button class="vt-btn vt-btn--ghost">Ver obras</button>
+        </div>
+        <div class="vt-card" style="margin-top:1rem"><p class="vt-card__index">04 —</p><p class="vt-card__title">Departamento patio</p><p class="vt-card__body">Hairline --vt-line, radio 0, hover borde latón + translateY(−2px) con --vt-ease.</p></div></div>
+      <div class="s-inmo"><p class="fam-label" style="opacity:.6">Inmobiliaria premium · .button-*</p>
+        <div class="spec">
+          <button class="button-brass">Agendar visita</button>
+          <button class="button-ink">Contacto</button>
+        </div>
+        <div class="shadow-tile" style="box-shadow:none;border:1px solid #e7e1d5;margin-top:1rem;border-radius:1.5rem;aspect-ratio:4/3;display:grid;place-items:center;background:#e7e1d5"><span style="font-size:.8rem;opacity:.6">.property-media 4/3 · fondo --color-sand</span></div></div>
+      <div class="s-tl"><p class="fam-label" style="color:var(--tl-muted)">TELAR · catálogo claro</p>
+        <div class="spec">
+          <button class="tl-btn">Ver local</button>
+          <button class="tl-btn tl-btn--ghost">Filtrar</button>
+          <span class="tl-badge">disponible</span><span class="tl-badge tl-badge--low">stock bajo</span><span class="tl-badge tl-badge--out">alquilado</span>
+        </div>
+        <table style="margin-top:1rem"><tr><th>Local</th><td>Precio</td></tr><tr><th>Almagro</th><td>$ 980.000</td></tr></table>
+        <p class="cap">nav pill con [aria-current] invertido · card blanca con borde --wm-line y radio .75rem</p></div>
+      <div class="s-tr"><p class="fam-label" style="color:var(--tr-muted)">TRAMA · tienda urbana</p>
+        <div class="tr-strip">envío gratis desde $50.000 · nuevo drop · envío gratis desde $50.000 ·</div>
+        <div class="spec" style="margin-top:1rem">
+          <button class="tr-btn">Sumar al carrito</button>
+          <button class="tr-btn tr-btn--ghost">Seguir</button>
+          <span class="wm-cartcount">3</span>
+        </div>
+        <p class="cap">.wm-toast fijo con border-top 3px accent · header/footer con regla 2px accent · .wm-display Impact</p></div>
+    </div>
+  </section>
+
+  <footer class="cap" style="margin-top:3rem;opacity:.55">
+    Fuentes: packages/webmaster-kit/styles/tokens.css + 9 copias byte-idénticas · global.css de wm-lavadero-premium, wm-arquitectura-premium, wm-inmobiliaria-premium, wm-locales-catalogo, wm-tiendas-ecommerce. Sin URLs externas: fuentes de sistema, CSS y SVG inline.
+  </footer>
 </div>
 </body>
 </html>
