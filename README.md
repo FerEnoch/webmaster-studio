@@ -1,8 +1,10 @@
 # Webmaster Studio
 
 Portfolio freelance y **demos de rubro** con Astro, React y Tailwind. Un sitio
-estático reúne el portfolio en `/`, el catálogo en `/demos/` y cada demo en
-`/demos/<slug>/`, sin cambiar de dominio.
+estático reúne el portfolio en `/`, el catálogo en `/soluciones/` y cada demo en
+`/demos/<slug>/`, sin cambiar de dominio. Los enlaces al catálogo anterior
+(`/demos/`) se reenvían con sus parámetros y anclas. En Inicio, Legal abre el
+contenido en el pie de la misma página.
 
 Actualmente hay doce apps independientes: once demos agrupadas en siete familias
 y el portfolio madre. El catálogo deriva del registro, no de una cantidad fija:

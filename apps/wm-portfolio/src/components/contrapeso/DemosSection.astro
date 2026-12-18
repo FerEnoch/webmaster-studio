@@ -21,7 +21,7 @@ const cards = CONTRAPESO_FAMILIES.map((family) => {
     demoHref: appUrl(demo.demoUrl),
     video: appUrl(`/media/${demo.id}-recorrido.mp4`),
     poster: appUrl(`/media/${family.poster}`),
-    familyHref: appUrl(`/demos/?rubro=${family.key}#soluciones`),
+    familyHref: appUrl(`/soluciones/?rubro=${family.key}#soluciones`),
   };
 });
 ---
@@ -97,7 +97,7 @@ const cards = CONTRAPESO_FAMILIES.map((family) => {
           <span data-progress-rubro>Concesionarios</span><span data-progress-pct>0 %</span>
         </p>
       </div>
-      <a class="btn" href={appUrl("/demos/#soluciones")}>Ver todas las demos</a>
+      <a class="btn" href={appUrl("/soluciones/#soluciones")}>Ver todas las demos</a>
       <p class="demos-note">Demos interactivas con datos de ejemplo.</p>
     </div>
   </div>

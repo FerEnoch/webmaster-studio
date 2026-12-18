@@ -5,6 +5,7 @@ import EnfoqueSection from "../components/contrapeso/EnfoqueSection.astro";
 import DemosSection from "../components/contrapeso/DemosSection.astro";
 import AlcanceSection from "../components/contrapeso/AlcanceSection.astro";
 import ContactoSection from "../components/contrapeso/ContactoSection.astro";
+import LegalDisclosure from "../components/contrapeso/LegalDisclosure.astro";
 import { portfolio } from "../content/portfolio";
 import "../styles/mesa-home.css";
 ---
@@ -20,9 +21,12 @@ import "../styles/mesa-home.css";
   <DemosSection />
   <AlcanceSection />
   <ContactoSection />
+  <LegalDisclosure slot="footer" />
 </ContrapesoLayout>
 
 <script>
+  import { openLegalFragment, scrollToFragment } from "../lib/legal-navigation";
+
   (() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const gsap: any = (window as any).gsap;
@@ -71,6 +75,11 @@ import "../styles/mesa-home.css";
       restoreApplied = true;
       let target: number | null = null;
       if (restoreHash) {
+        const legal = openLegalFragment(restoreHash.slice(1));
+        if (legal) {
+          scrollToFragment(legal);
+          return;
+        }
         let hashEl: any = null;
         try {
           hashEl = document.querySelector(restoreHash);
@@ -104,6 +113,7 @@ import "../styles/mesa-home.css";
       { passive: true },
     );
     window.addEventListener("pagehide", saveScrollPos);
+    window.addEventListener("hashchange", () => scrollToFragment(openLegalFragment(location.hash.slice(1))));
 
     const isLive = () => !!(demoSecEl && demoSecEl.classList.contains("is-live"));
     const setActivePill = (i: number) => {

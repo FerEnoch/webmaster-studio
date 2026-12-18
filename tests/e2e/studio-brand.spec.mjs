@@ -9,11 +9,12 @@ const header = (page) => page.locator('[data-wm-header]');
 const footer = (page) => page.locator('footer').last();
 const HOME_NAV = {
   Inicio: '/#hero',
-  Soluciones: '/demos/#soluciones',
-  Servicios: '/demos/#servicios',
-  Contacto: '/demos/#contacto',
-  Legal: '/demos/#legal',
+  Soluciones: '/soluciones/#soluciones',
+  Servicios: '/soluciones/#servicios',
+  Contacto: '/soluciones/#contacto',
+  Legal: '#legal',
 };
+const SECONDARY_NAV = { ...HOME_NAV, Legal: '/soluciones/#legal' };
 const homeBrandLink = (page) => header(page).locator('.brand a');
 const homeFooterBrandLink = (page) => footer(page).locator('.brand a');
 
@@ -92,7 +93,9 @@ test('studio home footer: minimal brand and shared section links', async ({ page
     await expect(item).toHaveAttribute('href', href);
   }
   await expect(nav.getByRole('link')).toHaveCount(Object.keys(HOME_NAV).length);
-  await expect(foot.locator('details, form')).toHaveCount(0);
+  await expect(foot.locator('details')).toHaveCount(1);
+  await expect(foot.locator('details#legal')).toHaveJSProperty('open', false);
+  await expect(foot.locator('form')).toHaveCount(0);
   await expect(foot).not.toContainText('ferenoch.dev@gmail.com');
 });
 
@@ -119,13 +122,13 @@ test('studio home brand: literal copper period replaces the square dot and keeps
 test('04 shares the header and footer links and only 02 has the hero emblem', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Shell assertions run once on desktop');
   skipUnchanged(studio);
-  for (const route of ['/demos/', '/servicios/', '/contacto/', '/legal/']) {
+  for (const route of ['/soluciones/', '/servicios/', '/contacto/', '/legal/']) {
     expect((await page.goto(route)).status(), route).toBe(200);
-    await expect(page).toHaveURL(route === '/demos/' ? route : `/demos/#${route.split('/')[1]}`);
+    await expect(page).toHaveURL(route === '/soluciones/' ? route : `/soluciones/#${route.split('/')[1]}`);
     for (const navName of ['Secciones', 'Footer']) {
       const nav = page.getByRole('navigation', { name: navName, exact: true });
-      await expect(nav.getByRole('link')).toHaveCount(Object.keys(HOME_NAV).length);
-      for (const [label, href] of Object.entries(HOME_NAV)) {
+      await expect(nav.getByRole('link')).toHaveCount(Object.keys(SECONDARY_NAV).length);
+      for (const [label, href] of Object.entries(SECONDARY_NAV)) {
         await expect(nav.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', href);
       }
     }
@@ -148,7 +151,7 @@ for (const width of [320, 390]) {
     test.skip(info.project.name !== 'desktop', 'Viewport is set explicitly');
     skipUnchanged(studio);
     await page.setViewportSize({ width, height: 740 });
-    await page.goto('/demos/');
+    await page.goto('/soluciones/');
     const brand = homeBrandLink(page);
     const nav = header(page).getByRole('navigation', { name: 'Secciones', exact: true });
     const contact = nav.getByRole('link', { name: 'Contacto', exact: true });
@@ -162,7 +165,7 @@ for (const width of [320, 390]) {
     const [a, b] = await Promise.all([brand.boundingBox(), nav.boundingBox()]);
     expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
     await contact.press('Enter');
-    await expect(page).toHaveURL('/demos/#contacto');
+    await expect(page).toHaveURL('/soluciones/#contacto');
     await expect(page.getByRole('heading', { name: 'Conversemos sobre tu proyecto' })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });

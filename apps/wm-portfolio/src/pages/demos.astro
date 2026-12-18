@@ -1,33 +1,5 @@
 ---
-import ContrapesoLayout from "../layouts/ContrapesoLayout.astro";
-import RubroExplorer from "../components/RubroExplorer.astro";
-import ServicesSection from "../components/contrapeso/ServicesSection.astro";
-import InquirySection from "../components/contrapeso/InquirySection.astro";
-import LegalDisclosure from "../components/contrapeso/LegalDisclosure.astro";
-import { portfolio } from "../content/portfolio";
-import "../styles/contrapeso-secondary.css";
-
-const description = "Explorá las posibilidades de tu negocio o empresa a través de demos interactivas. Los ejemplos incluyen solicitudes de turnos, reservas y consultas de presupuesto; las integraciones operativas se definen y desarrollan según cada proyecto.";
+import SecondaryAlias from "../components/contrapeso/SecondaryAlias.astro";
 ---
 
-<ContrapesoLayout title={`Demos por rubro · ${portfolio.brand}`} description={description} jsonLd={portfolio.jsonLd}>
-  <section class="sec secondary-solutions" id="soluciones" aria-label="Soluciones a medida">
-    <div class="wrap">
-      <div data-reveal-group>
-        <p class="kicker" data-reveal>Soluciones a medida</p>
-        <h1 class="display" data-reveal>Demos por rubro</h1>
-        <p class="body" data-reveal>{description}</p>
-        <p class="catalog-meta" data-reveal>aplicaciones y páginas web de muestra para recorrer en vivo</p>
-      </div>
-      <RubroExplorer />
-    </div>
-  </section>
-  <ServicesSection />
-  <InquirySection />
-  <LegalDisclosure slot="footer" />
-</ContrapesoLayout>
-
-<script>
-  import { setupSecondaryPage } from "../lib/contrapeso-secondary";
-  setupSecondaryPage();
-</script>
+<SecondaryAlias title="Soluciones" />

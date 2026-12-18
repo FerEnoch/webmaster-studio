@@ -404,7 +404,7 @@ export const portfolio: RubroContent = {
   },
   nav: [
     { label: "Inicio", href: "/" },
-    { label: "Soluciones a medida", href: "/demos" },
+    { label: "Soluciones a medida", href: "/soluciones" },
     { label: "Servicios", href: "/servicios" },
     { label: "Contacto", href: "/contacto" },
     { label: "Legal", href: "/legal" },
@@ -414,7 +414,7 @@ export const portfolio: RubroContent = {
     title: ["Estudio de", "Desarrollo", "de Software"],
     subtitle: "Diseñamos y desarrollamos sitios web, aplicaciones e integraciones. Acompañamos a tu organización desde la definición del proyecto hasta su implementación y mantenimiento.",
     cta: { label: "Solicitar cotización", href: "#demo" },
-    secondaryCta: { label: "Soluciones a medida", href: "/demos" },
+    secondaryCta: { label: "Soluciones a medida", href: "/soluciones" },
     video: {
       src: video(3257),
       poster: poster(3257),

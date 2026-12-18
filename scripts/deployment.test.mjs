@@ -38,8 +38,10 @@ fs.mkdirSync(path.join(out, '_astro'), { recursive: true });
 fs.writeFileSync(path.join(out, 'index.html'), slug);
 fs.writeFileSync(path.join(out, '_astro', 'same.js'), slug);
 if (slug === 'portfolio') {
+ fs.mkdirSync(path.join(out, 'soluciones'), { recursive: true });
+ fs.writeFileSync(path.join(out, 'soluciones/index.html'), 'catalogue');
  fs.mkdirSync(path.join(out, 'demos'), { recursive: true });
- fs.writeFileSync(path.join(out, 'demos/index.html'), 'catalogue');
+ fs.writeFileSync(path.join(out, 'demos/index.html'), 'catalogue alias');
  fs.writeFileSync(path.join(out, '404.html'), 'Not found');
  if (process.env.COLLISION) {
   fs.mkdirSync(path.join(out, 'demos/concesionario'), { recursive: true });
@@ -58,7 +60,8 @@ test(`aggregate build publishes ${APPS.length} isolated apps without replacing t
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, `Built ${APPS.length} apps into dist/.\nCache: built ${APPS.length}, reused 0. Report: .build-cache/build-report.json\n`);
   assert.equal(result.stderr, "");
-  assert.equal(readFileSync(join(dir, "dist/demos/index.html"), "utf8"), "catalogue");
+  assert.equal(readFileSync(join(dir, "dist/soluciones/index.html"), "utf8"), "catalogue");
+  assert.equal(readFileSync(join(dir, "dist/demos/index.html"), "utf8"), "catalogue alias");
   for (const slug of slugs) {
     const base = slug === "portfolio" ? "" : `demos/${slug}/`;
     assert.equal(readFileSync(join(dir, `dist/${base}index.html`), "utf8"), slug);
@@ -69,6 +72,41 @@ test(`aggregate build publishes ${APPS.length} isolated apps without replacing t
   assert.equal(again.status, 0, again.stderr);
   assert.equal(again.stderr, "");
   assert.equal(existsSync(join(dir, "dist/404.html")), true);
+});
+
+test("site checker requires the new catalogue canonical, the old alias destination, and every demo link", async (t) => {
+  const { dir, env } = fixture(t);
+  const demos = APPS.filter(({ id }) => id !== "portfolio");
+  const page = (canonical, body = "") => [
+    `<link rel="canonical" href="${env.PUBLIC_SITE_URL}${canonical}">`,
+    `<meta property="og:url" content="${env.PUBLIC_SITE_URL}${canonical}">`,
+    body,
+  ].join("\n");
+  const solutionLinks = (entries) => entries.map(({ demoUrl }) => `<a href="${demoUrl}" data-astro-reload>Demo</a>`).join("\n");
+  const aliasLink = '<a href="/soluciones/">Ir a Soluciones</a>';
+  put(dir, "dist/index.html", page("/"));
+  put(dir, "dist/404.html", "Not found");
+  for (const { demoUrl } of demos) {
+    put(dir, `dist${demoUrl}index.html`, page(demoUrl));
+    put(dir, `dist${demoUrl}nested/index.html`, page(demoUrl + "nested/"));
+  }
+  for (const [name, catalogue, alias, exit, stderr] of [
+    ["valid routes", page("/soluciones/", solutionLinks(demos)), page("/soluciones/", aliasLink), 0, ""],
+    ["wrong catalogue canonical", page("/demos/", solutionLinks(demos)), page("/soluciones/", aliasLink), 1, /^Error: Canonical: \/soluciones\//],
+    ["wrong alias canonical", page("/soluciones/", solutionLinks(demos)), page("/demos/", aliasLink), 1, /^Error: Canonical: \/demos\//],
+    ["wrong alias link", page("/soluciones/", solutionLinks(demos)), page("/soluciones/", '<a href="/">Ir a Soluciones</a>'), 1, "Error: Catalogue alias link: /demos/ -> /soluciones/\n"],
+    ["missing demo link", page("/soluciones/", solutionLinks(demos.slice(1))), page("/soluciones/", aliasLink), 1, `Error: Catalogue link: ${demos[0].demoUrl}\n`],
+  ]) {
+    await t.test(name, () => {
+      put(dir, "dist/soluciones/index.html", catalogue);
+      put(dir, "dist/demos/index.html", alias);
+      const result = run(dir, "check-site.mjs", [], env);
+      assert.equal(result.status, exit, result.stderr);
+      if (stderr instanceof RegExp) assert.match(result.stderr, stderr);
+      else assert.equal(result.stderr, stderr);
+      assert.equal(result.stdout, exit ? "" : `Checked ${APPS.length} roots, ${2 * demos.length + 3} pages, 0 JS/CSS assets and ${demos.length + 1} links/anchors; canonical origin ${env.PUBLIC_SITE_URL}; unknown routes return 404.\n`);
+    });
+  }
 });
 
 test("failed app build preserves the last complete output and leaves no partial output", (t) => {
@@ -218,7 +256,8 @@ test("preview serves direct routes, slash redirects, MIME and real 404 through i
   const { dir, env } = fixture(t);
   put(dir, "dist/index.html", "portfolio");
   put(dir, "dist/404.html", "not found");
-  put(dir, "dist/demos/index.html", "catalogue");
+  put(dir, "dist/soluciones/index.html", "catalogue");
+  put(dir, "dist/demos/index.html", "catalogue alias");
   put(dir, "dist/demos/concesionario/estudios/index.html", "studies");
   put(dir, "dist/demos/concesionario/_astro/client.js", "export default 1;");
   put(dir, "dist/demos/concesionario/_astro/style.css", "body {}");
@@ -236,7 +275,8 @@ test("preview serves direct routes, slash redirects, MIME and real 404 through i
   const origin = `http://127.0.0.1:${port}`;
   for (const [path, status, text, mime] of [
     ["/", 200, "portfolio", "text/html"],
-    ["/demos/", 200, "catalogue", "text/html"],
+    ["/soluciones/", 200, "catalogue", "text/html"],
+    ["/demos/", 200, "catalogue alias", "text/html"],
     ["/demos/concesionario/estudios/", 200, "studies", "text/html"],
     ["/demos/concesionario/_astro/client.js", 200, "export default 1;", "text/javascript"],
     ["/demos/concesionario/_astro/style.css", 200, "body {}", "text/css"],

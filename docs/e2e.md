@@ -34,10 +34,12 @@ The suite verifies HTTP 200 and HTML, direct navigation **and reload**, visible
 main/heading content, lazy-visible island hydration, same-origin emitted JS/CSS
 status/MIME and request failures, uncaught JavaScript, per-app asset bases and
 cross-app full-navigation boundaries. Every selected app also gets real missing
-page and missing-script 404 checks. Catalogue flows use hydrated React controls:
-derived family chips, counts/visibility/ARIA announcements, all-results reset,
-family and historical premium deep links, reload, unknown fallback, preserved
-query/hash state, and actual premium-card navigation. The financing demo changes
+page and missing-script 404 checks. Catalogue checks cover the canonical
+`/soluciones/` URL, the forwarding of old `/demos/` links with query and hash,
+native family disclosures, historical premium deep links, browser back/forward,
+reload, unknown-query fallback and navigation to unchanged `/demos/<slug>/` URLs.
+Home tests cover both local Legal links, direct `/#legal`, keyboard focus, reduced
+motion and the native summary without JavaScript. The financing demo changes
 its term and verifies that payments change and restore, without submitting any
 form or contacting WhatsApp. The real-estate smoke checks the two Inmobiliaria
 cards and full navigation between the studio and each demo:

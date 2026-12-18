@@ -9,7 +9,7 @@ for (const [id, name] of [
 ]) {
   test(`real-estate family links to ${name} and back to the studio`, async ({ page }) => {
     test.skip(!selected.some((app) => ['wm-portfolio', `wm-${id}`].includes(app.name)), 'Portfolio and demo unchanged');
-    expect((await page.goto('/demos/?rubro=inmobiliaria')).status()).toBe(200);
+    expect((await page.goto('/soluciones/?rubro=inmobiliaria')).status()).toBe(200);
     const family = page.locator('#grupo-inmobiliaria');
     await expect(family).toHaveJSProperty('open', true);
     await expect(family.locator('summary').getByRole('heading', { name: 'Inmobiliaria', exact: true })).toBeVisible();

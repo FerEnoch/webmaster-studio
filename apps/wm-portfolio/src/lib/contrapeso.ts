@@ -2,7 +2,7 @@
  * Shared contract between the Contrapeso home (02) and the secondary pages (04).
  *
  * The family keys are the query contract used by the approved artboards:
- * `/demos/?rubro=<key>#soluciones` (the Salud key aliases the canonical
+ * `/soluciones/?rubro=<key>#soluciones` (the Salud key aliases the canonical
  * `estetica` family). Group and demo identity still comes from the canonical
  * registry (`getRubroGroups`), never from a parallel copy of the catalogue.
  */

@@ -14,12 +14,14 @@ function files(directory) {
 const decode = (text) => text.replaceAll("&amp;", "&").replaceAll("&#38;", "&").replaceAll("&quot;", '"');
 const attributes = (tag) => Object.fromEntries([...tag.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)].map((match) => [match[1], decode(match[2] ?? "")]));
 const owner = (path) => apps.find((app) => app.base !== "/" && path.startsWith(app.base))?.base ?? "/";
+const catalogue = "/soluciones/";
+const catalogueAlias = "/demos/";
 
 let server;
 try {
   const args = process.argv.slice(2);
   if (args.length === 1 && args[0] === "--help") {
-    console.log("Usage: node scripts/check-site.mjs [--url <http(s)-origin>] [--help]\nCheck every built route, local link/anchor, canonical, isolated asset and HTTP 404/MIME.\nWithout --url, start a temporary loopback preview. PUBLIC_SITE_URL is the expected canonical origin.");
+    console.log("Usage: node scripts/check-site.mjs [--url <http(s)-origin>] [--help]\nCheck every built route, local link/anchor, canonical, isolated asset and HTTP 404/MIME.\nVerify the /soluciones/ catalogue and the /demos/ compatibility link.\nWithout --url, start a temporary loopback preview. PUBLIC_SITE_URL is the expected canonical origin.");
   } else {
     let origin;
     if (args[0] === "--url" && args[1]) {
@@ -35,7 +37,8 @@ try {
       assert.ok(routes.includes(app.base), `Missing app root: ${app.base}`);
       assert.ok(routes.some((route) => route.startsWith(app.base) && route !== app.base && owner(route) === app.base), `Missing nested pages: ${app.name}`);
     }
-    assert.ok(routes.includes("/demos/"), "Missing portfolio catalogue: /demos/");
+    assert.ok(routes.includes(catalogue), `Missing portfolio catalogue: ${catalogue}`);
+    assert.ok(routes.includes(catalogueAlias), `Missing catalogue alias: ${catalogueAlias}`);
     if (!origin) {
       server = createPreviewServer(directory);
       server.listen(0, "127.0.0.1");
@@ -57,7 +60,7 @@ try {
       assert.match(page.type, /^text\/html/, `HTML MIME: ${route}`);
       const tags = [...page.text.matchAll(/<(?:a|link|script|astro-island|img|video|source)\b[^>]*>/g)].map(([tag]) => ({ tag, attrs: attributes(tag) }));
       const canonical = tags.find(({ attrs }) => attrs.rel === "canonical")?.attrs.href;
-      assert.equal(canonical, canonicalOrigin + route, `Canonical: ${route}`);
+      assert.equal(canonical, canonicalOrigin + (route === catalogueAlias ? catalogue : route), `Canonical: ${route}`);
       assert.ok(page.text.includes(`property="og:url" content="${canonical}"`), `OG URL: ${route}`);
       pages.set(route, { ...page, tags });
     }
@@ -87,8 +90,9 @@ try {
         }
       }
     }
+    assert.ok(pages.get(catalogueAlias).tags.some(({ tag, attrs }) => /^<a\b/.test(tag) && attrs.href === catalogue), `Catalogue alias link: ${catalogueAlias} -> ${catalogue}`);
     for (const app of apps.filter((app) => app.base !== "/")) {
-      assert.ok(pages.get("/demos/").tags.some(({ attrs }) => attrs.href === app.base), `Catalogue link: ${app.base}`);
+      assert.ok(pages.get(catalogue).tags.some(({ tag, attrs }) => /^<a\b/.test(tag) && attrs.href === app.base), `Catalogue link: ${app.base}`);
     }
     const assets = paths.filter((path) => /\.(?:js|css)$/.test(path));
     for (const asset of assets) {

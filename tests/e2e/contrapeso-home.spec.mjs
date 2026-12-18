@@ -6,10 +6,10 @@ const portfolioSelected = scope.selected.some((app) => app.name === 'wm-portfoli
 
 const NAV = [
   ['Inicio', '/#hero'],
-  ['Soluciones', '/demos/#soluciones'],
-  ['Servicios', '/demos/#servicios'],
-  ['Contacto', '/demos/#contacto'],
-  ['Legal', '/demos/#legal'],
+  ['Soluciones', '/soluciones/#soluciones'],
+  ['Servicios', '/soluciones/#servicios'],
+  ['Contacto', '/soluciones/#contacto'],
+  ['Legal', '#legal'],
 ];
 
 const FAMILIES = [
@@ -130,7 +130,9 @@ test('home shell, fixed canvas, hero and section order follow the approved 02 bo
     await expect(link).toHaveCount(1);
     await expect(link).toHaveAttribute('href', href);
   }
-  await expect(footer.locator('details, form')).toHaveCount(0);
+  await expect(footer.locator('details')).toHaveCount(1);
+  await expect(footer.locator('details#legal')).toHaveJSProperty('open', false);
+  await expect(footer.locator('form')).toHaveCount(0);
 
   // One fixed canvas behind transparent sections: grid + wash + grain.
   const canvas = await page.evaluate(() => {
@@ -261,10 +263,10 @@ test('home exposes the 7 family links and canonical demo cards', async ({ page, 
   for (const [index, family] of FAMILIES.entries()) {
     const pill = pills.nth(index);
     await expect(pill).toHaveText(family.name);
-    await expect(pill).toHaveAttribute('href', `/demos/?rubro=${family.key}#soluciones`);
+    await expect(pill).toHaveAttribute('href', `/soluciones/?rubro=${family.key}#soluciones`);
   }
   await expect(section.getByRole('link', { name: 'Ver todas las demos', exact: true }))
-    .toHaveAttribute('href', '/demos/#soluciones');
+    .toHaveAttribute('href', '/soluciones/#soluciones');
   const todays = section.getByRole('link', { name: 'Ver todas las demos', exact: true });
   await expect(todays).not.toHaveClass(/wm-btn--ghost/);
   const demosNote = section.getByText('Demos interactivas con datos de ejemplo.', { exact: true });
@@ -341,7 +343,7 @@ test('demo carousel pins on desktop and mobile, syncs active card/video and prog
 
   await scrollToProgress(0.5);
   const mid = FAMILIES[3];
-  const midPill = section.locator(`[data-demo-pill][href="/demos/?rubro=${mid.key}#soluciones"]`);
+  const midPill = section.locator(`[data-demo-pill][href="/soluciones/?rubro=${mid.key}#soluciones"]`);
   await expect.poll(() => midPill.getAttribute('aria-current')).toBe('true');
   const midCard = section.locator(`#${mid.panel}`);
   await expect(midCard).toHaveClass(/is-active-card/);
@@ -374,7 +376,7 @@ test('demo carousel pins on desktop and mobile, syncs active card/video and prog
 
   await scrollToProgress(1);
   const last = FAMILIES[6];
-  const lastPill = section.locator(`[data-demo-pill][href="/demos/?rubro=${last.key}#soluciones"]`);
+  const lastPill = section.locator(`[data-demo-pill][href="/soluciones/?rubro=${last.key}#soluciones"]`);
   await expect.poll(() => lastPill.getAttribute('aria-current')).toBe('true');
   await expect(section.locator(`#${last.panel}`)).toHaveClass(/is-active-card/);
   await expect(progress).toHaveAttribute('aria-valuenow', '100');
@@ -455,8 +457,8 @@ test('contacto closes main and the minimal footer shares the section contract', 
   expect(lastSectionId).toBe('contacto');
   const section = page.locator('#contacto');
   await expect(section.getByRole('heading', { name: 'Conversemos sobre tu proyecto', exact: true })).toBeVisible();
-  await expect(section.getByRole('link', { name: 'Solicitar cotización', exact: true })).toHaveAttribute('href', '/demos/#contacto');
-  await expect(section.getByRole('link', { name: 'WhatsApp · +54 342 612-1468', exact: true })).toHaveAttribute('href', '/demos/#contacto');
+  await expect(section.getByRole('link', { name: 'Solicitar cotización', exact: true })).toHaveAttribute('href', '/soluciones/#contacto');
+  await expect(section.getByRole('link', { name: 'WhatsApp · +54 342 612-1468', exact: true })).toHaveAttribute('href', '/soluciones/#contacto');
   await expect(section.locator('.horizon-glow')).toHaveCount(1);
   await expect(section.locator('.echo')).toHaveCount(1);
   expect(await section.evaluate((node) => getComputedStyle(node).minHeight)).not.toBe('0px');
@@ -469,6 +471,44 @@ test('contacto closes main and the minimal footer shares the section contract', 
   // The single canvas grid fades toward the contact close.
   await expect.poll(() => page.locator('.canvas-grid').evaluate((node) => parseFloat(getComputedStyle(node).opacity))).toBeLessThan(0.7);
 });
+
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  test(`home legal opens its own footer from links and direct URLs (${reducedMotion})`, async ({ page }) => {
+    test.skip(!portfolioSelected, 'Portfolio unchanged');
+    await page.emulateMedia({ reducedMotion });
+    if (reducedMotion === 'reduce') await page.setViewportSize({ width: 320, height: 420 });
+    expect((await page.goto('/')).status()).toBe(200);
+    const documents = [];
+    page.on('request', (request) => { if (request.isNavigationRequest()) documents.push(request.url()); });
+    const legal = page.locator('footer details#legal');
+    const summary = legal.locator('summary');
+    const privacy = legal.getByRole('heading', { name: 'Política de privacidad' });
+    const terms = legal.getByRole('heading', { name: 'Términos y condiciones' });
+
+    await expect(legal).toHaveJSProperty('open', false);
+    await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Legal' }).press('Enter');
+    await expect(page).toHaveURL('/#legal');
+    await expect(summary).toBeFocused();
+    await expect(privacy).toBeVisible();
+    await expect(terms).toBeInViewport();
+    await expect.poll(() => summary.evaluate((node) =>
+      node.getBoundingClientRect().top >= document.querySelector('header').getBoundingClientRect().bottom - 1
+    )).toBe(true);
+
+    await summary.press('Space');
+    await expect(legal).toHaveJSProperty('open', false);
+    await page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'Legal' }).click();
+    await expect(page).toHaveURL('/#legal');
+    await expect(legal).toHaveJSProperty('open', true);
+    await expect(terms).toBeInViewport();
+    expect(documents).toEqual([]);
+
+    await page.goto('about:blank');
+    expect((await page.goto('/#legal')).status()).toBe(200);
+    await expect(legal).toHaveJSProperty('open', true);
+    await expect(terms).toBeInViewport();
+  });
+}
 
 test('reveals stay visible with reduced motion, without JS or when GSAP fails', async ({ page }, info) => {
   test.skip(!portfolioSelected, 'Portfolio unchanged');
@@ -539,6 +579,15 @@ test('without JavaScript the complete home remains usable and visible', async ({
     }
     await expect(page.locator('#contacto')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Legal' }).click();
+    await expect(page).toHaveURL('/#legal');
+    const legal = page.locator('footer details#legal');
+    const summary = legal.locator('summary');
+    await expect(summary).toBeInViewport();
+    await summary.press('Enter');
+    await expect(legal.getByRole('heading', { name: 'Términos y condiciones' })).toBeVisible();
+    await summary.press('Enter');
+    await expect(legal).toHaveJSProperty('open', false);
   } finally {
     await context.close();
   }
