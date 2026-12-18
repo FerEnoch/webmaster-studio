@@ -3,6 +3,50 @@ import { inventory } from './inventory.mjs';
 
 const scope = inventory();
 
+for (const short of [false, true]) {
+  test(`studio hero: orbital depth follows scroll (${short ? 'short' : 'regular'})`, async ({ page }, info) => {
+    test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
+    const mobile = info.project.name === 'mobile';
+    await page.setViewportSize(mobile
+      ? (short ? { width: 320, height: 420 } : { width: 390, height: 844 })
+      : (short ? { width: 1280, height: 520 } : { width: 1440, height: 900 }));
+    expect((await page.goto('/')).status()).toBe(200);
+    const hero = page.locator('#hero');
+    const title = hero.getByRole('heading', { level: 1 });
+    await expect(title).toHaveCSS('opacity', '1');
+    const geometry = () => hero.evaluate((node) => {
+      const rect = (selector) => node.querySelector(selector).getBoundingClientRect();
+      const projected = rect('.arc');
+      const dot = rect('.sat');
+      const dx = (dot.x + dot.width / 2 - projected.x - projected.width / 2) / projected.width;
+      const dy = (dot.y + dot.height / 2 - projected.y - projected.height / 2) / projected.height;
+      return { dx, dy, foreshortening: projected.width / projected.height, height: node.offsetHeight,
+        title: rect('h1').toJSON(), mark: rect('.orbit').toJSON() };
+    });
+    const before = await geometry();
+    expect(before.mark.bottom).toBeLessThan(before.title.top);
+    if (short) expect(before.title.bottom, 'short hero shows the entire title on load').toBeLessThanOrEqual(page.viewportSize().height);
+    await page.screenshot({ path: `/tmp/contrapeso-v2/${info.project.name}-${short ? 'short' : 'regular'}-hero-entry.png` });
+    const journey = Math.round(before.height * .55);
+    await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), journey);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(journey);
+    // ScrollTrigger paints on its own tick. Capture the same settled
+    // compositor pose used as visual evidence before comparing geometry.
+    await page.screenshot({ path: `/tmp/contrapeso-v2/${info.project.name}-${short ? 'short' : 'regular'}-hero-scroll.png` });
+    const moving = await geometry();
+    const result = JSON.stringify({ before, moving });
+    const depth = Math.abs(moving.foreshortening - before.foreshortening);
+    const horizontal = Math.abs(moving.dx - before.dx);
+    const vertical = Math.abs(moving.dy - before.dy);
+    console.log(`${info.project.name} ${short ? 'short' : 'regular'} orbit at ${journey}px: depth ${depth.toFixed(3)}, horizontal ${horizontal.toFixed(3)}, vertical ${vertical.toFixed(3)}`);
+    expect(depth, `projected ellipse changes depth: ${result}`).toBeGreaterThan(.12);
+    expect(horizontal, `satellite travels around the rim, not just with tilt: ${result}`).toBeGreaterThan(.35);
+    expect(vertical, `satellite crosses the near and far sides: ${result}`).toBeGreaterThan(.14);
+    expect(moving.mark.bottom).toBeLessThan(moving.title.top);
+    await expect(title).toHaveCSS('opacity', '1');
+  });
+}
+
 for (const width of [320, 390, 1440, 1920, 2560]) {
   test(`studio hero: satellite composition at ${width}px`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'Viewport is set explicitly');

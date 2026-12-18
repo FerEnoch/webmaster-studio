@@ -22,7 +22,7 @@ const FAMILIES = [
     tagline: 'Catálogo de vehículos con fichas y consultas comerciales.',
     demo: '/demos/concesionario/',
     poster: '/media/concesionario-recorrido.webp',
-    video: '/media/concesionario-recorrido.mp4',
+    video: '/media/concesionario-recorrido-mix.mp4',
     caps: 4,
   },
   {

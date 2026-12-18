@@ -441,37 +441,29 @@ import "../styles/mesa-home.css";
       );
     }
 
-    /* 4. Órbita del hero: inclinación de la elipse con el scroll. */
+    /* 4. Órbita: la perspectiva cambia mientras el satélite recorre el
+       aro, en ambos sentidos del scroll. Todo queda detrás del contenido. */
     const hero = document.querySelector(".sec--hero");
-    if (hero) {
-      const orbit = hero.querySelector(".orbit");
-      if (orbit) {
-        gsap.fromTo(
-          orbit,
-          { rotation: -2 },
-          {
-            rotation: 2,
-            ease: "none",
-            transformOrigin: "50% 50%",
-            scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
-          },
-        );
-      }
-      const arc = hero.querySelector(".arc");
-      if (arc) {
-        gsap.fromTo(
-          arc,
-          { rotation: -2, rotationX: 58, rotationY: -14 },
-          {
-            rotation: 2,
-            rotationX: 24,
-            rotationY: 10,
-            ease: "none",
-            transformOrigin: "50% 50%",
-            scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
-          },
-        );
-      }
+    const arc = hero?.querySelector(".arc");
+    if (hero && arc) {
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+        const stage = arc.parentElement;
+        const orbit = hero.querySelector(".orbit");
+        const satelliteOrbit = arc.querySelector(".sat-orbit");
+        const glint = arc.querySelector(".arc-glint");
+        const scene = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true, invalidateOnRefresh: true },
+        });
+        scene.fromTo(arc, { rotation: -10, rotationX: 69, rotationY: -14 },
+          { rotation: 7, rotationX: 14, rotationY: 12 }, 0);
+        // The foreground copy scrolls away normally; the lower rim stays
+        // in view long enough to see the satellite cross it on a phone.
+        if (stage) scene.fromTo(stage, { y: 0 }, { y: () => Math.min(265, innerWidth * 0.55, hero.getBoundingClientRect().height * 0.3) }, 0);
+        if (orbit) scene.fromTo(orbit, { rotation: -2 }, { rotation: 2 }, 0);
+        if (satelliteOrbit) scene.fromTo(satelliteOrbit, { rotation: -32 }, { rotation: 295 }, 0);
+        if (glint) scene.fromTo(glint, { strokeDashoffset: 9 }, { strokeDashoffset: -82 }, 0);
+      });
     }
 
     /* 5. Video del teclado: lo gestiona §0; nada acá lo anima. */
