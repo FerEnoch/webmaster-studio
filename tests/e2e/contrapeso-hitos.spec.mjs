@@ -54,26 +54,24 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
     const sample = (_, frame) => {
       const r = node.getBoundingClientRect();
       const scale = Math.max(r.width / node.videoWidth, r.height / node.videoHeight);
-      // The two narrow patches measure luma; the three disjoint, wider
-      // patches are independent witnesses for identifying the decoded frame.
-      const probes = [{ x: .035, y, w: 24, h: 16 }, { x: .915, y, w: 24, h: 16 },
-        ...[.16, .35, .54].map((x) => ({ x, y: 4, w: r.width * .18, h: y + 12 }))];
-      const patches = probes.map(({ x, y, w, h }) => {
-        ctx.drawImage(node, (r.width * x + (node.videoWidth * scale - r.width) / 2) / scale,
+      const points = [.035, .915].map((x) => ({ x: r.width * x, y, w: 24, h: 16 }));
+      const broad = [.16, .35, .54].map((x) => ({ x: r.width * x, y: 4, w: r.width * .18, h: y + 12 }));
+      // Sample exactly above and below each measurement at the same x, so
+      // the moving edge also crosses independent pixels under the same scrim.
+      const adjacent = points.flatMap((p) => [-p.h, p.h].map((dy) => ({ ...p, y: p.y + dy })));
+      const read = ({ x, y, w, h }) => {
+        ctx.drawImage(node, (x + (node.videoWidth * scale - r.width) / 2) / scale,
           (y + (node.videoHeight * scale - r.height) / 2) / scale, w / scale, h / scale,
           0, 0, canvas.width, canvas.height);
         const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-        const tiles = Array(12).fill(0);
-        for (let i = 0; i < data.length; i += 4) {
-          const pixel = i / 4;
-          tiles[Math.floor(pixel / 96) * 4 + Math.floor(pixel % 24 / 6)] +=
-            (.2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2]) / 24;
-        }
-        return { x: r.x + r.width * x, y: r.y + scrollY + y, w, h, tiles };
-      });
+        const pixels = Array.from({ length: canvas.width * canvas.height }, (_, i) =>
+          .2126 * data[4 * i] + .7152 * data[4 * i + 1] + .0722 * data[4 * i + 2]);
+        return { x: r.x + x, y: r.y + scrollY + y, w, h, pixels };
+      };
       state.references.push({ t: performance.timeOrigin + frame.expectedDisplayTime,
         submitted: performance.timeOrigin + frame.presentationTime, y: scrollY,
-        time: frame.mediaTime, paused: node.paused, presented: frame.presentedFrames, patches });
+        time: frame.mediaTime, paused: node.paused, presented: frame.presentedFrames,
+        patches: points.map(read), broad: broad.map(read), adjacent: adjacent.map(read) });
       state.callback = node.requestVideoFrameCallback(sample);
     };
     for (const type of ['pause', 'waiting', 'stalled', 'seeking', 'ratechange', 'emptied', 'playing', 'ended', 'error']) {
@@ -84,15 +82,27 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
     node.__brightnessProbe = state;
     state.callback = node.requestVideoFrameCallback(sample);
   });
-  compositor.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+  const pendingAcks = new Set();
+  const captureErrors = [];
+  const recordError = (error) => { captureErrors.push(error); };
+  const onFrame = ({ data, metadata, sessionId }) => {
     frames.push({ data, t: metadata.timestamp * 1000, y: metadata.scrollOffsetY });
-    return compositor.send('Page.screencastFrameAck', { sessionId });
-  });
-  const before = await layers();
+    const ack = compositor.send('Page.screencastFrameAck', { sessionId });
+    pendingAcks.add(ack);
+    void ack.then(() => pendingAcks.delete(ack), (error) => {
+      recordError(error);
+      pendingAcks.delete(ack);
+    });
+  };
+  compositor.on('Page.screencastFrame', onFrame);
+  let before;
   let moving;
   let capture;
+  let started = false;
   try {
+    before = await layers();
     await compositor.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
+    started = true;
     phases.push(await stamp());
     await page.waitForTimeout(350);
     phases.push(await stamp());
@@ -106,17 +116,24 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
     // Cover the original report's idle recovery window.
     await page.waitForTimeout(650);
     phases.push(await stamp());
+  } catch (error) {
+    recordError(error);
   } finally {
-    await compositor.send('Page.stopScreencast');
-    await compositor.detach();
+    if (started) await compositor.send('Page.stopScreencast').catch(recordError);
+    // The stop response can arrive before the last frame's ack response.
+    compositor.off('Page.screencastFrame', onFrame);
+    await Promise.allSettled(pendingAcks);
+    await compositor.detach().catch(recordError);
     capture = await video.evaluate((node) => {
       const { callback, listeners, ...samples } = node.__brightnessProbe;
       node.cancelVideoFrameCallback(callback);
       for (const [type, fn] of listeners) node.removeEventListener(type, fn);
       delete node.__brightnessProbe;
       return { ...samples, width: innerWidth, height: innerHeight, header: document.querySelector('.top').getBoundingClientRect().bottom };
-    });
+    }).catch(recordError);
   }
+  if (captureErrors.length > 1) throw new AggregateError(captureErrors, 'Enfoque capture and cleanup failed');
+  if (captureErrors.length) throw captureErrors[0];
   const after = await layers();
   const run = (state) => `${evidence}/${info.project.name}-enfoque-${state}.png`;
   await page.screenshot({ path: run('viewport') });
@@ -125,8 +142,11 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
     if (phase < 0 || Math.abs(frame.t - phases[phase]) < 20) return null;
     const references = capture.references.filter((candidate) =>
       Math.abs(candidate.t - frame.t) <= 95 && Math.abs(candidate.y - frame.y) <= 16);
-    if (!references.length || references[0].patches.some((p) =>
-      p.y - frame.y < capture.header || p.y - frame.y + p.h > capture.height)) return null;
+    if (!references.length) return null;
+    const { patches, broad, adjacent } = references[0];
+    const clipped = (p) => p.y - frame.y < capture.header || p.y - frame.y + p.h > capture.height;
+    if ([...patches, ...broad].some(clipped)) return null;
+    expect(adjacent.some(clipped), 'adjacent video reference strips are unobstructed').toBe(false);
     return { ...frame, phase, references };
   }).filter(Boolean);
   const metrics = [];
@@ -143,10 +163,16 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
       canvas.height = 12;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
-      const signature = (tiles) => {
-        const offset = mean(tiles);
-        const spread = Math.max(3, Math.sqrt(mean(tiles.map((value) => (value - offset) ** 2))));
-        return tiles.map((value) => (value - offset) / spread);
+      const signature = (pixels) => {
+        const offset = mean(pixels);
+        const spread = Math.max(3, Math.sqrt(mean(pixels.map((value) => (value - offset) ** 2))));
+        return pixels.map((value) => (value - offset) / spread);
+      };
+      const witnesses = ({ adjacent, broad }) => [...adjacent, ...broad];
+      const fingerprints = new Map();
+      const fingerprint = (candidate) => {
+        if (!fingerprints.has(candidate)) fingerprints.set(candidate, witnesses(candidate).map(({ pixels }) => signature(pixels)));
+        return fingerprints.get(candidate);
       };
       return Promise.all(selected.map(async ({ data, y, t, references }) => {
         const bitmap = new Image();
@@ -154,32 +180,25 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
         await bitmap.decode();
         const sx = bitmap.width / width;
         const sy = bitmap.height / height;
-        const rendered = references[0].patches.map((patch) => {
-          ctx.drawImage(bitmap, patch.x * sx, (patch.y - y) * sy, patch.w * sx, patch.h * sy, 0, 0, 24, 12);
-          const rgba = ctx.getImageData(0, 0, 24, 12).data;
-          const tiles = Array(12).fill(0);
-          for (let i = 0; i < rgba.length; i += 4) {
-            const pixel = i / 4;
-            tiles[Math.floor(pixel / 96) * 4 + Math.floor(pixel % 24 / 6)] +=
-              (.2126 * rgba[i] + .7152 * rgba[i + 1] + .0722 * rgba[i + 2]) / 24;
-          }
-          return tiles;
-        });
-        // Match nearby decodes by spatial detail in the witnesses only.
-        // Resampling a moving edge inside a narrow luma patch can favor an
-        // adjacent decode and make that patch look dimmer during the wheel.
-        const detail = rendered.slice(2).map(signature);
-        const distance = (candidate) => Math.abs(candidate.t - t) * 0.00025 + mean(candidate.patches.slice(2).map((patch, i) =>
-          mean(signature(patch.tiles).map((tile, j) => (tile - detail[i][j]) ** 2))));
-        // Expected display time is a prediction; actual submission bounds
-        // what the screencast could have seen. Don't let a better-looking
-        // future decode replace a frame that was already on screen.
+        const read = (patch) => {
+          ctx.drawImage(bitmap, patch.x * sx, (patch.y - y) * sy, patch.w * sx, patch.h * sy,
+            0, 0, canvas.width, canvas.height);
+          const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          return Array.from({ length: canvas.width * canvas.height }, (_, i) =>
+            .2126 * rgba[4 * i] + .7152 * rgba[4 * i + 1] + .0722 * rgba[4 * i + 2]);
+        };
+        // Compare full normalized pixel grids, never the luma patches. A
+        // submitted decode can still be one frame ahead of the screencast.
+        const detail = witnesses(references[0]).map((patch) => signature(read(patch)));
+        const distance = (candidate) => Math.abs(candidate.t - t) * 0.00025 + mean(fingerprint(candidate).map((pixels, i) =>
+          mean(pixels.map((value, j) => (value - detail[i][j]) ** 2))));
         const submitted = references.filter((candidate) => candidate.submitted <= t);
-        const reference = (submitted.length ? submitted : references)
-          .reduce((best, candidate) => distance(candidate) < distance(best) ? candidate : best);
-        const samples = reference.patches.slice(0, 2).map(({ tiles }, i) => ({ source: mean(tiles), rendered: mean(rendered[i]) }));
+        const { reference, score } = (submitted.length ? submitted : references)
+          .map((reference) => ({ reference, score: distance(reference) }))
+          .reduce((best, candidate) => candidate.score < best.score ? candidate : best);
+        const samples = reference.patches.map((patch) => ({ source: mean(patch.pixels), rendered: mean(read(patch)) }));
         return { y, time: reference.time, presented: reference.presented, matchMs: reference.t - t,
-          submittedMs: reference.submitted - t, score: distance(reference), samples };
+          submittedMs: reference.submitted - t, score, samples };
       }));
     }, { selected, width: capture.width, height: capture.height }));
   }
