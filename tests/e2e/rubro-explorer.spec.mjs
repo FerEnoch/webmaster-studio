@@ -1,4 +1,4 @@
-import { test, expect, hydrate } from './browser.mjs';
+import { test, expect } from './browser.mjs';
 import { inventory } from './inventory.mjs';
 import { RUBROS, getRubroGroups } from '../../packages/webmaster-kit/rubros.ts';
 
@@ -7,15 +7,15 @@ const portfolioSelected = scope.selected.some((app) => app.name === 'wm-portfoli
 const groups = getRubroGroups();
 
 // Approved Spanish copy from the Soluciones explorer artboard, keyed by the
-// canonical family id (the family keeps id "estetica"; only its label changes).
+// canonical family id (the family keeps id "estetica"; Salud is its public key and label).
 const families = [
-  { id: 'concesionario', nombre: 'Concesionarios', subtitle: 'Gestiona tu salón, agenda test-drives, visitas y muestras.' },
-  { id: 'lavadero', nombre: 'Multiservicios', subtitle: 'Ofrecé tus productos y servicios con valor agregado y un toque distintivo.' },
-  { id: 'estetica', nombre: 'Salud', subtitle: 'Gestiona y automatiza la agenda para tratamientos y sesiones, turnos profesionales y prestaciones de salud' },
-  { id: 'universidad', nombre: 'Institucional y educativo', subtitle: 'Muestra la institución de manera única, presenta tu oferta académica y de servicios, acompaña en el on-boarding online' },
-  { id: 'inmobiliaria', nombre: 'Inmobiliaria', subtitle: 'Publicá tus propiedades con fichas, recorridos fotográficos y asoleamiento 3D.' },
-  { id: 'arquitectura', nombre: 'Estudios profesionales', subtitle: 'Presenta tus proyectos, arma tu portfolio, gestiona y automatiza turnos, consultas y presupuestos.' },
-  { id: 'locales-y-tiendas', nombre: 'Locales y tiendas', subtitle: 'Ofrecé tu catálogo digital y tu tienda online con stock, envío o retiro y checkout.' },
+  { key: 'concesionarios', id: 'concesionario', nombre: 'Concesionarios', subtitle: 'Gestiona tu salón, agenda test-drives, visitas y muestras.' },
+  { key: 'multiservicios', id: 'lavadero', nombre: 'Multiservicios', subtitle: 'Ofrecé tus productos y servicios con valor agregado y un toque distintivo.' },
+  { key: 'salud', id: 'estetica', nombre: 'Salud', subtitle: 'Gestiona y automatiza la agenda para tratamientos y sesiones, turnos profesionales y prestaciones de salud' },
+  { key: 'institucional', id: 'universidad', nombre: 'Institucional y educativo', subtitle: 'Muestra la institución de manera única, presenta tu oferta académica y de servicios, acompaña en el on-boarding online' },
+  { key: 'inmobiliaria', id: 'inmobiliaria', nombre: 'Inmobiliaria', subtitle: 'Publicá tus propiedades con fichas, recorridos fotográficos y asoleamiento 3D.' },
+  { key: 'estudios-profesionales', id: 'arquitectura', nombre: 'Estudios profesionales', subtitle: 'Presenta tus proyectos, arma tu portfolio, gestiona y automatiza turnos, consultas y presupuestos.' },
+  { key: 'locales-y-tiendas', id: 'locales-y-tiendas', nombre: 'Locales y tiendas', subtitle: 'Ofrecé tu catálogo digital y tu tienda online con stock, envío o retiro y checkout.' },
 ];
 
 function alphaOf(color) {
@@ -49,8 +49,9 @@ test('rubro explorer renders one native group per family with subtitles, links a
     const details = explorer.locator(`details[data-wm-rubro-grupo="${family.id}"]`);
     await expect(details).toHaveCount(1);
     await expect(details).toHaveAttribute('data-wm-rubro-grupo-section', family.id);
-    await expect(details).toHaveAttribute('id', `grupo-${family.id}`);
+    await expect(details).toHaveAttribute('id', `grupo-${family.key}`);
 
+    await expect(details).toHaveJSProperty('open', false);
     const summary = details.locator('summary');
     await expect(details.locator('summary > h2'), `${family.id}: valid heading structure`).toHaveCount(1);
     await expect(summary.getByRole('heading', { level: 2, name: family.nombre, exact: true })).toBeVisible();
@@ -63,7 +64,7 @@ test('rubro explorer renders one native group per family with subtitles, links a
       const card = details.locator(`[data-wm-rubro-card="${demo.id}"]`);
       await expect(card, `${family.id}/${demo.id}: card`).toHaveCount(1);
       await expect(card).toHaveAttribute('data-wm-rubro-grupo', demo.rubroId);
-      expect(await card.locator('video[poster], img').count(), `${demo.id}: poster or image`).toBeGreaterThan(0);
+      await expect(card.getByRole('img', { includeHidden: true }), `${demo.id}: preview image`).toHaveCount(1);
       const link = card.locator(`a[href="${demo.demoUrl}"]`);
       await expect(link, `${demo.id}: demo link`).toHaveCount(1);
       await expect(link).toHaveAttribute('href', demo.demoUrl);
@@ -108,6 +109,8 @@ test('rubro explorer renders one native group per family with subtitles, links a
   expect(style.borderTopWidth, 'summary 1px border').toBe(1);
   expect(style.borderTopStyle).toBe('solid');
   expect(style.borderRadius, 'radius from the radius token').not.toBe('0px');
+  const cardRadius = await explorer.locator('[data-wm-rubro-card]').first().evaluate((node) => getComputedStyle(node).borderTopLeftRadius);
+  expect(cardRadius, 'summary and card share a radius').toBe(style.borderRadius);
   if (style.supportsBlur) {
     expect(alphaOf(style.backgroundColor), 'translucent glass surface').toBeLessThan(1);
     expect(alphaOf(style.backgroundColor)).toBeGreaterThan(0);
@@ -212,6 +215,8 @@ test('rubro explorer summaries open by keyboard and rotate the chevron with redu
     }
     await expect(firstCard).toBeHidden();
     const closedTransform = await chevron.evaluate((node) => getComputedStyle(node).transform);
+    await summary.blur();
+    const neutralBorder = await summary.evaluate((node) => getComputedStyle(node).borderTopColor);
 
     await summary.focus();
     await page.keyboard.press('Enter');
@@ -226,6 +231,7 @@ test('rubro explorer summaries open by keyboard and rotate the chevron with redu
     });
     expect(outline.style, `${family.id}: focus outline`).not.toBe('none');
     expect(outline.width).toBeGreaterThan(0);
+    await expect(summary).not.toHaveCSS('border-top-color', neutralBorder);
   }
 });
 
@@ -238,10 +244,8 @@ test('rubro deep link opens the matching family and scrolls it under the site he
   await expect(details).toHaveJSProperty('open', true);
   await expect(details.getByRole('heading', { level: 2, name: 'Salud', exact: true })).toBeVisible();
 
-  const chip = page.getByRole('button', { name: 'Estética', exact: true });
-  await hydrate(chip);
-  await expect(chip).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-wm-rubro-card]').filter({ visible: true })).toHaveCount(1);
+  await expect(explorer.locator('details[open]')).toHaveCount(1);
+  await expect(details.getByRole('link', { name: /Ver demo en vivo: Estética/ })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('rubro')).toBe(target);
 
   await expect.poll(() => details.evaluate((node) => {
@@ -252,54 +256,6 @@ test('rubro deep link opens the matching family and scrolls it under the site he
   }), 'deep link scrolls the group under the header').toBe(true);
   await expect(details.locator('summary')).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-});
-
-test('selecting a filter reopens its family and Todas opens every group while manual toggles still work', async ({ page }) => {
-  test.skip(!portfolioSelected, 'Portfolio unchanged');
-  expect((await page.goto('/demos/')).status()).toBe(200);
-  const filter = page.getByRole('group', { name: 'Filtrar soluciones por industria' });
-  const chip = filter.getByRole('button', { name: 'Estética', exact: true });
-  await hydrate(chip);
-  const explorer = page.locator('[data-wm-rubro-explorer]');
-  const details = explorer.locator('details[data-wm-rubro-grupo="estetica"]');
-  const summary = details.locator('summary');
-  const card = details.locator('[data-wm-rubro-card="estetica"]');
-
-  // Manual real click closes the group; selecting its filter must reopen it.
-  await expect(details).toHaveJSProperty('open', true);
-  await center(summary);
-  await summary.click();
-  await expect(details).toHaveJSProperty('open', false);
-  await expect(card).toBeHidden();
-  await chip.click();
-  await expect(page).toHaveURL(/\?rubro=estetica$/);
-  await expect(page.locator('[data-wm-filter-live]')).toHaveText('Mostrando 1 solución: Estética.');
-  await expect(details).toHaveJSProperty('open', true);
-  await expect(card).toBeVisible();
-
-  // A manual toggle after filtering must stay closed (no forced reopen).
-  await center(summary);
-  await summary.click();
-  await expect(details).toHaveJSProperty('open', false);
-  await page.waitForTimeout(150);
-  await expect(details).toHaveJSProperty('open', false);
-
-  // Todas/reset announces all and opens every group again.
-  await filter.getByRole('button', { name: /^Todas/ }).click();
-  await expect(page.locator('[data-wm-filter-live]')).toHaveText('Mostrando las 11 soluciones por industria.');
-  await expect(explorer.locator('details[data-wm-rubro-grupo][open]')).toHaveCount(families.length);
-  await expect(page.locator('[data-wm-rubro-card]').filter({ visible: true })).toHaveCount(RUBROS.length);
-  expect(new URL(page.url()).searchParams.get('rubro')).toBeNull();
-
-  // Another family follows the same behavior.
-  const other = explorer.locator('details[data-wm-rubro-grupo="arquitectura"]');
-  await center(other.locator('summary'));
-  await other.locator('summary').click();
-  await expect(other).toHaveJSProperty('open', false);
-  await filter.getByRole('button', { name: 'Estudios profesionales', exact: true }).click();
-  await expect(page.locator('[data-wm-filter-live]')).toHaveText('Mostrando 2 soluciones: Estudios profesionales.');
-  await expect(other).toHaveJSProperty('open', true);
-  await expect(page.locator('[data-wm-rubro-card]').filter({ visible: true })).toHaveCount(2);
 });
 
 test('without JavaScript native summaries close and reopen by keyboard and real click at 390px', async ({ browser }) => {
@@ -316,22 +272,22 @@ test('without JavaScript native summaries close and reopen by keyboard and real 
     expect((await page.goto('/demos/')).status()).toBe(200);
     const details = page.locator('details[data-wm-rubro-grupo="concesionario"]');
     const summary = details.locator('summary');
-    await expect(details).toHaveJSProperty('open', true);
+    await expect(details).toHaveJSProperty('open', false);
 
     await center(summary);
     await summary.focus();
     await expect(summary).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(details).toHaveJSProperty('open', false);
-    await page.keyboard.press('Enter');
     await expect(details).toHaveJSProperty('open', true);
+    await page.keyboard.press('Enter');
+    await expect(details).toHaveJSProperty('open', false);
 
     await center(summary);
     await summary.click();
-    await expect(details).toHaveJSProperty('open', false);
+    await expect(details).toHaveJSProperty('open', true);
     await center(summary);
     await summary.click();
-    await expect(details).toHaveJSProperty('open', true);
+    await expect(details).toHaveJSProperty('open', false);
     expect(new URL(page.url()).search).toBe('');
   } finally {
     await context.close();
