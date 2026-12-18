@@ -1,0 +1,104 @@
+---
+import { getRubroGroups } from "@lib/rubros";
+import { appUrl } from "@lib/urls";
+import { CONTRAPESO_FAMILIES } from "@lib/contrapeso";
+import { getSolutionCapabilities, solutions } from "../../content/portfolio";
+
+const groups = getRubroGroups(solutions);
+const groupById = new Map(groups.map((group) => [group.id, group]));
+const cards = CONTRAPESO_FAMILIES.map((family) => {
+  const group = groupById.get(family.groupId);
+  if (!group) throw new Error(`Falta el grupo canónico "${family.groupId}" para la home.`);
+  const demo = group.demos.find((item) => item.id === family.featuredDemoId);
+  if (!demo) throw new Error(`Falta la demo canónica "${family.featuredDemoId}" en "${family.groupId}".`);
+  const copy = solutions.find((item) => item.id === demo.id);
+  if (!copy) throw new Error(`Falta el contenido de la demo "${demo.id}".`);
+  return {
+    ...family,
+    title: copy.panelTitle ?? demo.rubro,
+    tagline: copy.tagline ?? demo.tagline,
+    caps: getSolutionCapabilities(demo.id),
+    demoHref: appUrl(demo.demoUrl),
+    video: appUrl(`/media/${demo.id}-recorrido.mp4`),
+    poster: appUrl(`/media/${family.poster}`),
+    familyHref: appUrl(`/demos/?rubro=${family.key}#soluciones`),
+  };
+});
+---
+
+<section class="sec sec--demos" id="demos" aria-label="Desarrollo aplicado">
+  <div class="wrap">
+    <div data-reveal-group>
+      <p class="kicker" data-reveal>Desarrollo aplicado</p>
+      <h2 class="display" data-reveal>Soluciones a medida</h2>
+      <p class="body" data-reveal>
+        Explorá las posibilidades de tu negocio o empresa a través de demos interactivas. Los ejemplos incluyen solicitudes de turnos, reservas y consultas de presupuesto; las integraciones operativas se definen y desarrollan según cada proyecto.
+      </p>
+      <div class="tabs">
+        {
+          cards.map((card, index) => (
+            <a
+              class:list={["tab", index === 0 && "is-active"]}
+              aria-current={index === 0 ? "true" : undefined}
+              href={card.familyHref}
+              data-demo-pill
+            >
+              {card.label}
+            </a>
+          ))
+        }
+      </div>
+      <p class="scroll-hint">Scrolleá para recorrer los rubros</p>
+    </div>
+    <div class="demo-stage">
+      {
+        cards.map((card, index) => (
+          <figure class:list={["card-demo", index === 0 && "is-active-card"]} id={card.panelId}>
+            <figcaption class="card-head"><span>Demo</span><strong>{card.label}</strong></figcaption>
+            <div class="card-media" data-float>
+              <video
+                muted
+                loop
+                playsinline
+                preload="none"
+                width="1280"
+                height="720"
+                poster={card.poster}
+              >
+                <source src={card.video} type="video/mp4" />
+              </video>
+            </div>
+            <div class="card-info">
+              <h3 class="card-title">{card.title}</h3>
+              <p class="card-tagline">{card.tagline}</p>
+              <ul class="caps">
+                {card.caps.map((capability) => <li>{capability}</li>)}
+              </ul>
+              <a class="ghost-link" href={card.demoHref} data-astro-reload>Ver Demo interactiva</a>
+            </div>
+          </figure>
+        ))
+      }
+    </div>
+    <div class="demos-foot">
+      <div class="demo-progress-wrap">
+        <div
+          class="demo-progress"
+          role="progressbar"
+          aria-label="Avance del carrusel de rubros"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          aria-valuetext="Concesionarios — 0 %"
+        >
+          <span class="demo-progress-fill"></span>
+        </div>
+        <p class="demo-progress-label" aria-hidden="true">
+          <span data-progress-rubro>Concesionarios</span><span data-progress-pct>0 %</span>
+        </p>
+      </div>
+      <a class="btn" href={appUrl("/demos/#soluciones")}>Ver todas las demos</a>
+      <p class="demos-note">Demos interactivas con datos de ejemplo.</p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,215 @@
+/* Shared Contrapeso canvas shell (design/bandas-contrapeso/02 + 04).
+   Tokens follow design/system.md: kit base palette + brand copper (#D08A3E),
+   --wm-radius 0.75rem and the kit deceleration easing. No web fonts or CDN:
+   the shell is self-contained and works from a clean clone. */
+
+:root {
+  --wm-bg: #0e1a1c;
+  --wm-fg: #e9f0ec;
+  --wm-accent: #ff6b4a;
+  --wm-radius: 0.75rem;
+  --wm-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --bg: var(--wm-bg);
+  --fg: var(--wm-fg);
+  --muted: color-mix(in oklab, var(--wm-fg) 62%, var(--wm-bg));
+  --line: color-mix(in oklab, var(--wm-fg) 16%, var(--wm-bg));
+  --accent: var(--wm-accent);
+  --copper: #d08a3e;
+  --scroll-offset: 5rem;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+p, h1, h2, h3, figure { margin: 0; }
+
+/* ---------- Header fino, estático ---------- */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in oklab, #0e1a1c 97%, transparent);
+  border-bottom: 1px solid var(--line);
+}
+.top-inner {
+  max-width: 82rem;
+  margin: auto;
+  padding: 0.9rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.brand { font-weight: 800; letter-spacing: -0.03em; font-size: 1.1rem; }
+.brand span { color: var(--copper); }
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.nav a { padding: 0.3rem 0.1rem; }
+.nav a:hover { color: var(--fg); }
+
+/* ---------- La mesa: UN solo lienzo fijo detrás de todo ---------- */
+main { position: relative; z-index: 1; }
+.sec { position: relative; }
+.wrap {
+  position: relative;
+  z-index: 3;
+  max-width: 82rem;
+  margin: auto;
+  padding-inline: 1.25rem;
+}
+.canvas-grid, .canvas-wash {
+  position: fixed;
+  inset: -4%;
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.canvas-grid {
+  opacity: 0.9;
+  background:
+    repeating-linear-gradient(90deg, color-mix(in oklab, #e9f0ec 11%, transparent) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(0deg, color-mix(in oklab, #e9f0ec 8%, transparent) 0 1px, transparent 1px 96px);
+}
+.canvas-wash { overflow: hidden; }
+.canvas-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(58% 48% at 70% 30%, rgba(208, 138, 62, 0.11), transparent 70%),
+    radial-gradient(42% 42% at 18% 82%, color-mix(in oklab, #ff6b4a 9%, transparent), transparent 75%),
+    radial-gradient(46% 40% at 48% 58%, color-mix(in oklab, #e9f0ec 4%, transparent), transparent 75%);
+  will-change: transform, opacity;
+}
+
+/* ---------- Copy y botones ---------- */
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.kicker:before {
+  content: "";
+  width: 2rem;
+  height: 1px;
+  background: var(--accent);
+}
+.kicker--center { justify-content: center; }
+.display {
+  margin-top: 1.25rem;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.body {
+  max-width: 32rem;
+  margin-top: 1.25rem;
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.8rem 1.6rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: center;
+}
+.btn:hover { filter: brightness(1.06); }
+.btn--ghost {
+  background: transparent;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, #e9f0ec 24%, transparent);
+}
+.btn--ghost:hover {
+  filter: none;
+  background: color-mix(in oklab, #e9f0ec 6%, transparent);
+}
+.btn--copper { background: var(--copper); }
+
+.hline { height: 1px; background: color-mix(in oklab, #e9f0ec 14%, transparent); }
+.hline--copper { background: linear-gradient(90deg, transparent, rgba(208, 138, 62, 0.5), transparent); }
+
+/* ---------- Footer mínimo ---------- */
+.foot {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  border-top: 1px solid var(--line);
+}
+.foot-inner {
+  max-width: 82rem;
+  margin: auto;
+  padding: 1.3rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* ---------- Grano ---------- */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+/* ---------- Puerta anti-destello de los reveals ----------
+   El script inline del <head> agrega .js siempre y .anim solo si hay JS y no
+   hay reduced-motion — sincrónico, antes del primer paint. Sin JS (sin .anim)
+   o con reduced-motion el contenido nace visible; con JS+GSAP el primer frame
+   ya es el estado "desde" de la animación. Solo opacity/transform. */
+.anim [data-reveal] { opacity: 0; transform: translateY(24px); }
+.anim .tabs > * { opacity: 0; transform: translateY(18px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim [data-reveal],
+  .anim .tabs > * { opacity: 1 !important; transform: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}
+
+@media (max-width: 900px) {
+  .display { font-size: clamp(1.6rem, 8vw, 2.4rem); }
+  .nav { gap: 1rem; }
+}
