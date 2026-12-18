@@ -79,7 +79,7 @@ test('checks run the implemented commands in order with one build and explicit E
   assert.doesNotMatch(JSON.stringify(job.env), /runner\./);
   const artifactDir = job.steps.find((s) => typeof s.run === 'string' && /E2E_ARTIFACT_DIR=.*RUNNER_TEMP/.test(s.run));
   assert.ok(artifactDir, 'a step defines E2E_ARTIFACT_DIR from $RUNNER_TEMP');
-  assert.match(artifactDir.run, /GITHUB_ENV/);
+  assert.match(artifactDir.run, /echo "E2E_ARTIFACT_DIR=\$RUNNER_TEMP\/webmaster-e2e" >> "\$GITHUB_ENV"/);
   assert.ok(job.steps.indexOf(artifactDir) < job.steps.indexOf(step(job, 'browsers')));
   assert.match(w.env.PUBLIC_SITE_URL, /vars\.PUBLIC_SITE_URL.*https:\/\/webmaster-studio\.pages\.dev/);
 });
@@ -99,7 +99,18 @@ test('only verified main outputs seed cache; report never restores with outputs'
   assert.ok(job.steps.indexOf(save) > job.steps.indexOf(step(job, 'browsers')));
 });
 
-test('complete tested dist is the sole same-run deployment input; diagnostics survive failure', () => {
+test('failure diagnostics use only the runner temp E2E directory and the checkout build report', () => {
+  const diagnostics = step(workflow().jobs.checks, 'diagnostics');
+  assert.equal(diagnostics.if, 'always()');
+  assert.equal(diagnostics.with['if-no-files-found'], 'warn');
+  assert.equal(diagnostics.with['retention-days'], 14);
+  assert.deepEqual(diagnostics.with.path.trimEnd().split('\n'), [
+    '${{ runner.temp }}/webmaster-e2e/',
+    '${{ github.workspace }}/.build-cache/build-report.json',
+  ], 'diagnostic paths must stay narrow even if audit fails before E2E setup');
+});
+
+test('complete tested dist is the sole same-run deployment input', () => {
   const w = workflow();
   const artifact = step(w.jobs.checks, 'site');
   assert.equal(artifact.with.path, 'dist/');
@@ -107,11 +118,6 @@ test('complete tested dist is the sole same-run deployment input; diagnostics su
   assert.equal(artifact.with['retention-days'], 7);
   assert.match(artifact.with.name, /github\.run_id.*github\.run_attempt/);
   assert.ok(w.jobs.checks.steps.indexOf(artifact) > w.jobs.checks.steps.indexOf(step(w.jobs.checks, 'browsers')));
-  const diagnostics = step(w.jobs.checks, 'diagnostics');
-  assert.equal(diagnostics.if, 'always()');
-  assert.equal(diagnostics.with['retention-days'], 14);
-  assert.match(diagnostics.with.path, /E2E_ARTIFACT_DIR/);
-  assert.match(diagnostics.with.path, /\.build-cache\/build-report\.json/);
   const download = step(w.jobs.deploy, 'download');
   assert.equal(download.with.name, artifact.with.name);
   assert.equal(download.with.path, 'dist/');
