@@ -21,7 +21,7 @@ let server;
 try {
   const args = process.argv.slice(2);
   if (args.length === 1 && args[0] === "--help") {
-    console.log("Usage: node scripts/check-site.mjs [--url <http(s)-origin>] [--help]\nCheck every built route, local link/anchor, canonical, isolated asset and HTTP 404/MIME.\nVerify the /soluciones/ catalogue and the /demos/ compatibility link.\nWithout --url, start a temporary loopback preview. PUBLIC_SITE_URL is the expected canonical origin.");
+    console.log("Usage: node scripts/check-site.mjs [--url <http(s)-origin>] [--help]\nCheck every built route, local link/anchor, canonical, isolated asset and HTTP 404/MIME.\nWithout --url, start a temporary loopback preview. PUBLIC_SITE_URL is the expected canonical origin.");
   } else {
     let origin;
     if (args[0] === "--url" && args[1]) {
