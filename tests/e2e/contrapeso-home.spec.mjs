@@ -22,7 +22,7 @@ const FAMILIES = [
     tagline: 'Catálogo de vehículos con fichas y consultas comerciales.',
     demo: '/demos/concesionario/',
     poster: '/media/concesionario-recorrido.webp',
-    video: '/media/concesionario-recorrido.mp4',
+    video: '/media/concesionario-recorrido-mix.mp4',
     caps: 4,
   },
   {
@@ -529,8 +529,12 @@ test('reveals stay visible with reduced motion, without JS or when GSAP fails', 
   for (const video of await page.locator('video').all()) {
     expect(await video.evaluate((node) => node.paused)).toBe(true);
   }
-  await expect(page.locator('.alcance-timeline')).not.toHaveCSS('position', 'fixed');
-  for (const card of await page.locator('.milestone').all()) await expect(card).toHaveCSS('opacity', '1');
+  const alcance = page.locator('.sec--alcance');
+  await expect(alcance).not.toHaveCSS('position', 'fixed');
+  await expect(alcance.locator('.alcance-timeline')).not.toHaveClass(/is-live/);
+  await expect(alcance.locator('.alcance-timeline')).not.toHaveCSS('position', 'fixed');
+  await expect(alcance.locator('.alcance-intro')).toBeVisible();
+  for (const card of await alcance.locator('.milestone').all()) await expect(card).toHaveCSS('opacity', '1');
   const reducedArc = await page.locator('#hero .arc').evaluate((node) => getComputedStyle(node).transform);
   await page.evaluate(() => window.scrollTo({ top: 420, behavior: 'instant' }));
   expect(await page.locator('#hero .arc').evaluate((node) => getComputedStyle(node).transform)).toBe(reducedArc);
@@ -572,8 +576,11 @@ test('without JavaScript the complete home remains usable and visible', async ({
     for (const card of await page.locator('#demos .card-demo').all()) await expect(card).toBeVisible();
     await expect(page.locator('#demos .demo-progress-wrap')).toBeHidden();
     await expect(page.locator('#demos [data-demo-pill]')).toHaveCount(FAMILIES.length);
-    await expect(page.locator('.milestone')).toHaveCount(6);
-    for (const card of await page.locator('.milestone').all()) {
+    const alcance = page.locator('.sec--alcance');
+    await expect(alcance).not.toHaveCSS('position', 'fixed');
+    await expect(alcance.getByRole('heading', { level: 2 })).toBeVisible();
+    await expect(alcance.locator('.milestone')).toHaveCount(6);
+    for (const card of await alcance.locator('.milestone').all()) {
       await expect(card).toBeVisible();
       await expect(card).toHaveCSS('opacity', '1');
     }

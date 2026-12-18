@@ -14,17 +14,19 @@ const milestones = [
 
 <section class="sec sec--alcance" aria-label="Alcance y seguimiento">
   <div class="wrap">
-    <div data-reveal-group>
-      <p class="kicker" data-reveal>Alcance y seguimiento</p>
-      <h2 class="display" data-reveal>Una propuesta con objetivos y entregables definidos</h2>
-      <p class="body" data-reveal>
+    <div class="alcance-intro">
+      <p class="kicker">Alcance y seguimiento</p>
+      <h2 class="display">Una propuesta con objetivos y entregables definidos</h2>
+      <p class="body">
         Acordamos las funcionalidades, las etapas y las condiciones antes de comenzar. Durante el desarrollo compartimos avances para validar la solución.
       </p>
-      <div class="actions" data-reveal><a class="btn" href="#contacto">Solicitar cotización</a></div>
+      <div class="actions"><a class="btn" href="#contacto">Solicitar cotización</a></div>
     </div>
     <div class="alcance-timeline">
       <div class="balance" aria-hidden="true">
         <div class="balance-line"></div>
+        <div class="balance-trace"></div>
+        <div class="balance-finish"></div>
         {ticks.map((left) => <span class="tick" style={`left:${left}%`}></span>)}
         {
           milestones.map((milestone, i) => (
@@ -35,6 +37,7 @@ const milestones = [
           ))
         }
         <div class="cw-track"><div class="counterweight"></div></div>
+        <div class="balance-legend"><span>Definición</span><span>Desarrollo</span><span>Entrega</span></div>
       </div>
       {
         milestones.map((milestone, i) => (
@@ -47,7 +50,6 @@ const milestones = [
           </article>
         ))
       }
-      <div class="balance-legend" aria-hidden="true"><span>Definición</span><span>Desarrollo</span><span>Entrega</span></div>
     </div>
   </div>
 </section>

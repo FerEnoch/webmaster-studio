@@ -316,62 +316,95 @@ import "../styles/mesa-home.css";
       if (window.scrollY === 0) ScrollTrigger.refresh();
     }
 
-    /* Alcance: el pin agrega recorrido nativo. La bola, las marcas y las
-       tarjetas leen la misma posición; el tramo final sostiene la entrega. */
-    const timeline = document.querySelector<HTMLElement>(".alcance-timeline");
-    if (timeline) {
+    /* Alcance: el pin abarca la sección completa. La barra y las tarjetas
+       comparten un solo progreso; el tramo final sostiene la entrega. */
+    const alcance = document.querySelector<HTMLElement>(".sec--alcance");
+    const timeline = alcance?.querySelector<HTMLElement>(".alcance-timeline");
+    if (alcance && timeline) {
       gsap.matchMedia().add("(prefers-reduced-motion: no-preference) and (min-height: 360px)", () => {
+        const content = alcance.querySelector<HTMLElement>(".wrap")!;
         const balance = timeline.querySelector<HTMLElement>(".balance")!;
         const track = balance.querySelector<HTMLElement>(".cw-track")!;
+        const trace = balance.querySelector<HTMLElement>(".balance-trace")!;
         const dot = track.querySelector<HTMLElement>(".counterweight")!;
         const ticks = [...balance.querySelectorAll<HTMLElement>(".tick")];
         const marks = [...balance.querySelectorAll<HTMLElement>(".milestone-mark")];
+        const labels = [...balance.querySelectorAll<HTMLElement>(".balance-legend span")];
         const cards = [...timeline.querySelectorAll<HTMLElement>(".milestone")];
         const tickXs = ticks.map((tick) => parseFloat(tick.style.left) / 100);
         const markXs = marks.map((mark) => parseFloat(mark.style.left) / 100);
         const header = document.querySelector(".top");
         const headerHeight = () => header?.getBoundingClientRect().height ?? 0;
-        // Antes: «top 85%» → «bottom 35%». El mismo viaje ahora usa 1 / .7 de ese scroll.
+        // Conserva el recorrido de T1: la misma distancia del punto a 70% de velocidad.
         const travel = () => (balance.offsetHeight + innerHeight * 0.5) / 0.7;
         const hold = () => Math.max(160, innerHeight * 0.22);
         let width = 1;
         let dotWidth = 0;
+        let pin: { kill: () => void } | undefined;
 
-        timeline.classList.add("is-live");
         const render = (self: { progress: number; end: number; start: number }) => {
           const progress = Math.min(1, self.progress * (self.end - self.start) / travel());
           track.style.transform = `translateX(${progress * 100}%)`;
           const center = ((width - dotWidth) * progress + dotWidth / 2) / width;
+          trace.style.transform = `scaleX(${progress === 0 || progress === 1 ? progress : center})`;
           ticks.forEach((tick, i) => tick.classList.toggle("is-reached", center >= tickXs[i]));
           marks.forEach((mark, i) => {
             const reached = center >= markXs[i];
             mark.classList.toggle("is-reached", reached);
             cards[i].classList.toggle("is-reached", reached);
           });
+          const phase = Math.min(labels.length - 1, Math.floor(center * labels.length));
+          labels.forEach((label, i) => {
+            label.classList.toggle("is-current", i === phase);
+            label.classList.toggle("is-reached", i < phase || progress === 1);
+          });
           timeline.classList.toggle("is-complete", progress === 1);
         };
-        ScrollTrigger.create({
-          trigger: timeline,
-          start: () => {
-            const headerH = headerHeight();
-            return `top ${Math.max(headerH, (innerHeight + headerH - timeline.offsetHeight) / 2)}px`;
-          },
-          end: () => `+=${travel() + hold()}`,
-          pin: true,
-          pinSpacing: true,
-          pinType: "fixed",
-          onUpdate: render,
-          onRefresh: (self: { progress: number; end: number; start: number }) => {
-            width = balance.clientWidth || 1;
-            dotWidth = dot.offsetWidth;
-            render(self);
-          },
-        });
-
-        return () => {
+        const reset = () => {
+          pin?.kill();
+          pin = undefined;
+          alcance.removeAttribute("data-alcance-live");
           timeline.classList.remove("is-live", "is-complete");
           track.style.removeProperty("transform");
-          [...ticks, ...marks, ...cards].forEach((item) => item.classList.remove("is-reached"));
+          trace.style.removeProperty("transform");
+          [...ticks, ...marks, ...cards, ...labels].forEach((item) => item.classList.remove("is-reached", "is-current"));
+        };
+        const fitAndPin = () => {
+          alcance.setAttribute("data-alcance-live", "");
+          timeline.classList.add("is-live");
+          // At very short heights or with zoomed text, a normal section is
+          // preferable to pinning content behind the header or below the fold.
+          if (content.offsetHeight > innerHeight - headerHeight() + 1) {
+            reset();
+            return;
+          }
+          if (pin) return;
+          pin = ScrollTrigger.create({
+            trigger: alcance,
+            start: () => `top ${headerHeight()}px`,
+            end: () => `+=${travel() + hold()}`,
+            pin: true,
+            pinSpacing: true,
+            pinType: "fixed",
+            onUpdate: render,
+            onRefresh: (self: { progress: number; end: number; start: number }) => {
+              width = balance.clientWidth || 1;
+              dotWidth = dot.offsetWidth;
+              render(self);
+            },
+          });
+        };
+
+        fitAndPin();
+        const refit = () => {
+          const wasPinned = !!pin;
+          fitAndPin();
+          if (wasPinned !== !!pin) ScrollTrigger.refresh();
+        };
+        window.addEventListener("resize", refit, { passive: true });
+        return () => {
+          window.removeEventListener("resize", refit);
+          reset();
         };
       });
     }
@@ -408,37 +441,29 @@ import "../styles/mesa-home.css";
       );
     }
 
-    /* 4. Órbita del hero: inclinación de la elipse con el scroll. */
+    /* 4. Órbita: la perspectiva cambia mientras el satélite recorre el
+       aro, en ambos sentidos del scroll. Todo queda detrás del contenido. */
     const hero = document.querySelector(".sec--hero");
-    if (hero) {
-      const orbit = hero.querySelector(".orbit");
-      if (orbit) {
-        gsap.fromTo(
-          orbit,
-          { rotation: -2 },
-          {
-            rotation: 2,
-            ease: "none",
-            transformOrigin: "50% 50%",
-            scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
-          },
-        );
-      }
-      const arc = hero.querySelector(".arc");
-      if (arc) {
-        gsap.fromTo(
-          arc,
-          { rotation: -2, rotationX: 58, rotationY: -14 },
-          {
-            rotation: 2,
-            rotationX: 24,
-            rotationY: 10,
-            ease: "none",
-            transformOrigin: "50% 50%",
-            scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
-          },
-        );
-      }
+    const arc = hero?.querySelector(".arc");
+    if (hero && arc) {
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+        const stage = arc.parentElement;
+        const orbit = hero.querySelector(".orbit");
+        const satelliteOrbit = arc.querySelector(".sat-orbit");
+        const glint = arc.querySelector(".arc-glint");
+        const scene = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true, invalidateOnRefresh: true },
+        });
+        scene.fromTo(arc, { rotation: -10, rotationX: 69, rotationY: -14 },
+          { rotation: 7, rotationX: 14, rotationY: 12 }, 0);
+        // The foreground copy scrolls away normally; the lower rim stays
+        // in view long enough to see the satellite cross it on a phone.
+        if (stage) scene.fromTo(stage, { y: 0 }, { y: () => Math.min(265, innerWidth * 0.55, hero.getBoundingClientRect().height * 0.3) }, 0);
+        if (orbit) scene.fromTo(orbit, { rotation: -2 }, { rotation: 2 }, 0);
+        if (satelliteOrbit) scene.fromTo(satelliteOrbit, { rotation: -32 }, { rotation: 295 }, 0);
+        if (glint) scene.fromTo(glint, { strokeDashoffset: 9 }, { strokeDashoffset: -82 }, 0);
+      });
     }
 
     /* 5. Video del teclado: lo gestiona §0; nada acá lo anima. */
