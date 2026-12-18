@@ -9,22 +9,71 @@ const scrollTo = (page, top) => page.evaluate((y) => window.scrollTo({ top: y, b
 async function measureBrightness({ selections, width, height, source }) {
   const response = await fetch(source);
   if (!response.ok) throw new Error(`Could not load video reference: HTTP ${response.status}`);
-  // The preview server does not support range requests. A detached blob video
-  // can seek the same asset without touching playback of the captured element.
-  const url = URL.createObjectURL(await response.blob());
-  const decoder = document.createElement('video');
-  decoder.preload = 'auto';
-  const waitFor = (type, action) => new Promise((resolve, reject) => {
-    const remove = () => {
-      decoder.removeEventListener(type, ready);
-      decoder.removeEventListener('error', failed);
-    };
-    const ready = () => { remove(); resolve(); };
-    const failed = () => { remove(); reject(new Error(`Video reference ${type}: ${decoder.error?.message}`)); };
-    decoder.addEventListener(type, ready);
-    decoder.addEventListener('error', failed);
-    action();
-  });
+  const buffer = await response.arrayBuffer();
+  const file = new DataView(buffer);
+  const u32 = (at) => file.getUint32(at);
+  const fourCC = (at) => String.fromCharCode(...new Uint8Array(buffer, at, 4));
+  // The fixture is a single-track, constant-rate AVC MP4 with 32-bit chunk
+  // offsets. Read its sample tables rather than seeking/redecoding each GOP.
+  const box = ({ start, end }, type, skip = 0) => {
+    for (let at = start + skip; at + 8 <= end;) {
+      const size = u32(at);
+      if (size < 8 || at + size > end) throw new Error('Invalid video reference box');
+      if (fourCC(at + 4) === type) return { start: at + 8, end: at + size };
+      at += size;
+    }
+    throw new Error(`Missing video reference box: ${type}`);
+  };
+  const moov = box({ start: 0, end: buffer.byteLength }, 'moov');
+  const media = box(box(moov, 'trak'), 'mdia');
+  const mdhd = box(media, 'mdhd').start;
+  const table = box(box(media, 'minf'), 'stbl');
+  const avcC = box(box(box(table, 'stsd'), 'avc1', 8), 'avcC', 78);
+  const description = new Uint8Array(buffer, avcC.start, avcC.end - avcC.start);
+  const codec = `avc1.${[...description.subarray(1, 4)].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  const sizes = box(table, 'stsz').start;
+  const count = u32(sizes + 8);
+  const timing = box(table, 'stts').start;
+  const ticks = u32(timing + 12);
+  const step = ticks / u32(mdhd + 12);
+  if (file.getUint8(mdhd) !== 0 || u32(timing + 4) !== 1 || u32(timing + 8) !== count || !(step > 0)) {
+    throw new Error('Expected constant-rate video reference');
+  }
+  // The fixture's ctts table stores signed offsets (as described by cslg),
+  // including negative offsets for B-frames even though ctts is version 0.
+  const ctts = box(table, 'ctts').start;
+  const presentation = [];
+  for (let run = 0; run < u32(ctts + 4); run++) {
+    const at = ctts + 8 + run * 8;
+    const offset = file.getInt32(at + 4);
+    for (let i = 0; i < u32(at); i++) presentation.push(presentation.length + offset / ticks);
+  }
+  if (presentation.length !== count || new Set(presentation).size !== count ||
+      presentation.some((index) => !Number.isInteger(index) || index < 0 || index >= count)) {
+    throw new Error('Invalid video reference presentation order');
+  }
+  const sync = box(table, 'stss').start;
+  const keys = new Set(Array.from({ length: u32(sync + 4) }, (_, i) => u32(sync + 8 + i * 4) - 1));
+  const chunks = box(table, 'stco').start;
+  const layout = box(table, 'stsc').start;
+  const indexOf = ({ time }) => Math.round(time / step);
+  const observedAt = ({ references, t }) => {
+    const submitted = references.filter((candidate) => candidate.submitted <= t);
+    return submitted.length ? submitted : references;
+  };
+  const neighbor = (index, offset) => (index + offset + count) % count;
+  const cropKey = ({ crop, patches }) => `${crop.width}:${crop.height}:${patches[0].y - crop.y}`;
+  const required = new Map();
+  for (const sample of selections.flat()) {
+    for (const reference of observedAt(sample)) {
+      const index = indexOf(reference);
+      for (let offset = -4; offset <= 4; offset++) {
+        const candidate = neighbor(index, offset);
+        if (!required.has(candidate)) required.set(candidate, new Map());
+        required.get(candidate).set(cropKey(reference), reference);
+      }
+    }
+  }
   const canvas = document.createElement('canvas');
   canvas.width = 24;
   canvas.height = 12;
@@ -43,78 +92,104 @@ async function measureBrightness({ selections, width, height, source }) {
   };
   const witnesses = ({ adjacent, broad }) => [...adjacent, ...broad];
 
+  const cache = new Map();
+  const raster = document.createElement('canvas');
+  const rasterCtx = raster.getContext('2d', { willReadFrequently: true });
+  let decodeError;
+  const decoder = new VideoDecoder({
+    output(frame) {
+      try {
+        const index = Math.round(frame.timestamp / (step * 1_000_000));
+        const crops = required.get(index);
+        if (!crops) return;
+        if (raster.width !== frame.displayWidth || raster.height !== frame.displayHeight) {
+          raster.width = frame.displayWidth;
+          raster.height = frame.displayHeight;
+        }
+        // Convert the native frame to RGB once, not once per witness/patch.
+        rasterCtx.drawImage(frame, 0, 0);
+        for (const [key, reference] of crops) {
+          const { crop, patches } = reference;
+          const scale = Math.max(crop.width / frame.displayWidth, crop.height / frame.displayHeight);
+          const left = (frame.displayWidth * scale - crop.width) / 2 - crop.x;
+          const top = (frame.displayHeight * scale - crop.height) / 2 - crop.y;
+          const pixels = (p) => read(raster, (p.x + left) / scale, (p.y + top) / scale, p.w / scale, p.h / scale);
+          cache.set(`${index}:${key}`, {
+            detail: witnesses(reference).map((p) => signature(pixels(p))), luma: patches.map((p) => mean(pixels(p))),
+          });
+        }
+      } catch (error) {
+        decodeError ??= error;
+      } finally {
+        frame.close();
+      }
+    },
+    error(error) { decodeError ??= error; },
+  });
   try {
-    await waitFor('loadeddata', () => { decoder.src = url; });
-    // teclado-4907.mp4 has a constant 24000/1001 fps cadence. Seeking to each
-    // frame's midpoint avoids selecting the previous frame at a rounded PTS.
-    const step = 1001 / 24_000;
-    const count = Math.round(decoder.duration / step);
-    const indexOf = ({ time }) => Math.round(time / step);
-    const cache = new Map();
-    let currentIndex;
-    const decode = async (reference, index) => {
-      const { crop, patches } = reference;
-      const key = `${index}:${crop.width}:${crop.height}:${patches[0].y - crop.y}`;
-      if (cache.has(key)) return cache.get(key);
-      if (currentIndex !== index) {
-        await waitFor('seeked', () => { decoder.currentTime = (index + .5) * step; });
-        currentIndex = index;
+    decoder.configure({ codec, description });
+    let sample = 0;
+    let run = 0;
+    for (let chunk = 1; chunk <= u32(chunks + 4); chunk++) {
+      if (run + 1 < u32(layout + 4) && chunk === u32(layout + 8 + (run + 1) * 12)) run++;
+      let at = u32(chunks + 8 + (chunk - 1) * 4);
+      const samplesPerChunk = u32(layout + 12 + run * 12);
+      for (let i = 0; i < samplesPerChunk; i++, sample++) {
+        const size = u32(sizes + 4) || u32(sizes + 12 + sample * 4);
+        decoder.decode(new EncodedVideoChunk({ type: keys.has(sample) ? 'key' : 'delta',
+          timestamp: Math.round(presentation[sample] * step * 1_000_000), data: new Uint8Array(buffer, at, size) }));
+        at += size;
       }
-      const scale = Math.max(crop.width / decoder.videoWidth, crop.height / decoder.videoHeight);
-      const left = (decoder.videoWidth * scale - crop.width) / 2 - crop.x;
-      const top = (decoder.videoHeight * scale - crop.height) / 2 - crop.y;
-      const pixels = (p) => read(decoder, (p.x + left) / scale, (p.y + top) / scale, p.w / scale, p.h / scale);
-      const result = { detail: witnesses(reference).map((p) => signature(pixels(p))), luma: patches.map((p) => mean(pixels(p))) };
-      cache.set(key, result);
-      return result;
-    };
-
-    const metrics = [];
-    for (const selected of selections) {
-      const group = [];
-      for (const { data, y, t, references } of selected) {
-        const bitmap = new Image();
-        bitmap.src = 'data:image/png;base64,' + data;
-        await bitmap.decode();
-        const sx = bitmap.width / width;
-        const sy = bitmap.height / height;
-        const rendered = (p) => read(bitmap, p.x * sx, (p.y - y) * sy, p.w * sx, p.h * sy);
-        const detail = witnesses(references[0]).map((p) => signature(rendered(p)));
-        const distance = (decoded) => mean(decoded.detail.map((pixels, i) =>
-          mean(pixels.map((value, j) => (value - detail[i][j]) ** 2))));
-        const submitted = references.filter((candidate) => candidate.submitted <= t);
-        const observed = submitted.length ? submitted : references;
-        let anchor;
-        for (const reference of observed) {
-          const index = indexOf(reference);
-          const decoded = await decode(reference, index);
-          const cost = distance(decoded) + Math.abs(reference.t - t) * 0.00025;
-          if (!anchor || cost < anchor.cost) anchor = { reference, index, decoded, cost };
-        }
-        // Under CI load, the captured pixels can precede even the oldest
-        // eligible rVFC decode by several clip frames. Search every adjacent
-        // source frame in this neighborhood, not only observed callbacks.
-        const { reference } = anchor;
-        let matched = { ...anchor, score: distance(anchor.decoded) };
-        for (let offset = -4; offset <= 4; offset++) {
-          const index = (anchor.index + offset + count) % count;
-          const decoded = await decode(reference, index);
-          const score = distance(decoded);
-          if (score < matched.score) matched = { index, decoded, score };
-        }
-        const samples = reference.patches.map((patch, i) => ({ source: matched.decoded.luma[i], rendered: mean(rendered(patch)) }));
-        // Progress and continuity still come from live callbacks, not seeks.
-        group.push({ y, time: reference.time, presented: reference.presented, matchMs: reference.t - t,
-          submittedMs: reference.submitted - t, decodedTime: matched.index * step, score: matched.score, samples });
-      }
-      metrics.push(group);
     }
-    return metrics;
+    await decoder.flush();
+    if (decodeError) throw decodeError;
   } finally {
-    decoder.removeAttribute('src');
-    decoder.load();
-    URL.revokeObjectURL(url);
+    if (decoder.state !== 'closed') decoder.close();
   }
+  const decodedAt = (reference, index) => {
+    const decoded = cache.get(`${index}:${cropKey(reference)}`);
+    if (!decoded) throw new Error(`Missing decoded video reference frame ${index}`);
+    return decoded;
+  };
+
+  const metrics = [];
+  for (const selected of selections) {
+    // Decode the PNGs as a batch; canvas reads after bitmap.decode are synchronous.
+    metrics.push(await Promise.all(selected.map(async ({ data, y, t, references }) => {
+      const bitmap = new Image();
+      bitmap.src = 'data:image/png;base64,' + data;
+      await bitmap.decode();
+      const sx = bitmap.width / width;
+      const sy = bitmap.height / height;
+      const rendered = (p) => read(bitmap, p.x * sx, (p.y - y) * sy, p.w * sx, p.h * sy);
+      const detail = witnesses(references[0]).map((p) => signature(rendered(p)));
+      const distance = (decoded) => mean(decoded.detail.map((pixels, i) =>
+        mean(pixels.map((value, j) => (value - detail[i][j]) ** 2))));
+      let anchor;
+      for (const reference of observedAt({ references, t })) {
+        const index = indexOf(reference);
+        const decoded = decodedAt(reference, index);
+        const cost = distance(decoded) + Math.abs(reference.t - t) * 0.00025;
+        if (!anchor || cost < anchor.cost) anchor = { reference, index, decoded, cost };
+      }
+      // Under CI load, the captured pixels can precede even the oldest
+      // eligible rVFC decode by several clip frames. Search every adjacent
+      // source frame in this neighborhood, not only observed callbacks.
+      const { reference } = anchor;
+      let matched = { ...anchor, score: distance(anchor.decoded) };
+      for (let offset = -4; offset <= 4; offset++) {
+        const index = neighbor(anchor.index, offset);
+        const decoded = decodedAt(reference, index);
+        const score = distance(decoded);
+        if (score < matched.score) matched = { index, decoded, score };
+      }
+      const samples = reference.patches.map((patch, i) => ({ source: matched.decoded.luma[i], rendered: mean(rendered(patch)) }));
+      // Progress and continuity still come from live callbacks, not seeks.
+      return { y, time: reference.time, presented: reference.presented, matchMs: reference.t - t,
+        submittedMs: reference.submitted - t, decodedTime: matched.index * step, score: matched.score, samples };
+    })));
+  }
+  return metrics;
 }
 
 test('Enfoque renders the same video brightness while scrolling and after stopping', async ({ page }, info) => {
