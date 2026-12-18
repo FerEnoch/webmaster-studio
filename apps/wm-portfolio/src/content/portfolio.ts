@@ -153,6 +153,45 @@ export function getSolutionCapabilities(id: string): SolutionCopy["capabilities"
   return copy.capabilities;
 }
 
+/** Copia aprobada del explorador por rubro (artboard 04, sección #soluciones). */
+export interface FamilySubtitleCopy {
+  subtitle: string;
+  /** Nombre visible alternativo; no cambia el id del rubro ni del kit. */
+  displayName?: string;
+}
+
+export const familySubtitle: Record<string, FamilySubtitleCopy> = {
+  concesionario: {
+    subtitle: "Gestiona tu salón, agenda test-drives, visitas y muestras.",
+  },
+  lavadero: {
+    subtitle: "Ofrecé tus productos y servicios con valor agregado y un toque distintivo.",
+  },
+  estetica: {
+    // El id canónico sigue siendo "estetica"; solo el explorador muestra "Salud".
+    displayName: "Salud",
+    subtitle: "Gestiona y automatiza la agenda para tratamientos y sesiones, turnos profesionales y prestaciones de salud",
+  },
+  universidad: {
+    subtitle: "Muestra la institución de manera única, presenta tu oferta académica y de servicios, acompaña en el on-boarding online",
+  },
+  inmobiliaria: {
+    subtitle: "Publicá tus propiedades con fichas, recorridos fotográficos y asoleamiento 3D.",
+  },
+  arquitectura: {
+    subtitle: "Presenta tus proyectos, arma tu portfolio, gestiona y automatiza turnos, consultas y presupuestos.",
+  },
+  "locales-y-tiendas": {
+    subtitle: "Ofrecé tu catálogo digital y tu tienda online con stock, envío o retiro y checkout.",
+  },
+};
+
+export function getRubroSubtitle(id: string): string {
+  const copy = Object.hasOwn(familySubtitle, id) ? familySubtitle[id] : undefined;
+  if (!copy) throw new Error(`Falta el subtítulo del rubro "${id}".`);
+  return copy.subtitle;
+}
+
 const servicios: Section = {
   id: "servicios",
   kicker: "Servicios",
