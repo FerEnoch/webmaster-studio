@@ -1,586 +1,515 @@
 ---
-import Base from "../layouts/Base.astro";
-import PageHero from "../components/ui/PageHero.astro";
-import PinnedStory from "../components/PinnedStory.astro";
-import PlanCard from "../components/PlanCard.astro";
-
-import DemoRequest from "../components/DemoRequest.tsx";
-import LazyVideo from "../components/LazyVideo.astro";
-import { demoImages, fotoEstudio, getSolutionCapabilities, portfolio, solutions } from "../content/portfolio";
-import { getRubroGroups } from "@lib/rubros";
-import { poster, video } from "@lib/media";
-import { appUrl } from "@lib/urls";
-
-const servicios = portfolio.sections.find((s) => s.id === "servicios")!;
-const precios = portfolio.sections.find((s) => s.id === "precios")!;
-const proceso = portfolio.sections.find((s) => s.id === "proceso")!;
-const prueba = portfolio.sections.find((s) => s.id === "prueba")!;
-const faq = portfolio.sections.find((s) => s.id === "faq")!;
-const grupos = getRubroGroups(solutions);
+import ContrapesoLayout from "../layouts/ContrapesoLayout.astro";
+import HeroSection from "../components/contrapeso/HeroSection.astro";
+import EnfoqueSection from "../components/contrapeso/EnfoqueSection.astro";
+import DemosSection from "../components/contrapeso/DemosSection.astro";
+import AlcanceSection from "../components/contrapeso/AlcanceSection.astro";
+import ContactoSection from "../components/contrapeso/ContactoSection.astro";
+import { portfolio } from "../content/portfolio";
+import "../styles/mesa-home.css";
 ---
 
-<Base content={portfolio}>
-  <PageHero hero={portfolio.hero} brand={portfolio.brand} />
+<ContrapesoLayout
+  title={`${portfolio.brand} · ${portfolio.rubro}`}
+  description={portfolio.tagline}
+  jsonLd={portfolio.jsonLd}
+  scrollRestoreKey="wm02mesa-scroll-y"
+>
+  <HeroSection />
+  <EnfoqueSection />
+  <DemosSection />
+  <AlcanceSection />
+  <ContactoSection />
+</ContrapesoLayout>
 
-  <!-- 1) Propuesta del estudio: banda compacta, texto y CTA sobre el medio
-       (mismo patron que la banda de video de "Consulta inicial"). -->
-  <section class="relative overflow-hidden border-y border-line">
-    <div class="wm-grade wm-grain wm-vignette absolute inset-0">
-      <img
-        src={fotoEstudio}
-        alt="Equipo de desarrollo trabajando en un prototipo de software (imagen ilustrativa)."
-        loading="lazy"
-        decoding="async"
-        class="h-full w-full object-cover"
-      />
-    </div>
-    <div
-      class="pointer-events-none absolute inset-0"
-      style="background: linear-gradient(to right, var(--wm-bg) 0%, color-mix(in oklab, var(--wm-bg) 72%, transparent) 58%, transparent 100%)"
-    >
-    </div>
-    <div class="wm-container relative py-24 sm:py-32">
-      <p class="wm-kicker">Nuestro enfoque</p>
-      <p class="wm-display mt-5 max-w-2xl text-[clamp(2rem,5vw,3.4rem)]">
-        {portfolio.objeccion}
-      </p>
-      <p class="mt-5 max-w-lg text-muted">
-        En Webmaster Studio definimos cada proyecto a partir de su contexto:
-        quiénes lo van a usar, qué información necesitan y qué procesos debe
-        resolver. Combinamos diseño y desarrollo para construir una solución
-        adecuada a tu actividad.
-      </p>
-      <div class="mt-8 flex flex-wrap gap-4">
-        <a href={appUrl("/demos")} class="wm-btn">Soluciones a medida</a>
-        <a href="#demo" class="wm-btn wm-btn--ghost">Solicitar cotización</a>
-      </div>
-    </div>
-  </section>
+<script>
+  (() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const gsap: any = (window as any).gsap;
+    const ScrollTrigger: any = (window as any).ScrollTrigger;
 
-  <!-- 2) Banda de video: el proceso. -->
-  <section class="relative overflow-hidden border-y border-line">
-    <div class="wm-grade wm-grain wm-vignette absolute inset-0">
-      <LazyVideo
-        src={video(4907)}
-        poster={poster(4907)}
-        alt="Dedos tecleando sobre un teclado (imagen ilustrativa)."
-      />
-    </div>
-    <div
-      class="pointer-events-none absolute inset-0"
-      style="background: linear-gradient(to right, var(--wm-bg) 0%, color-mix(in oklab, var(--wm-bg) 72%, transparent) 58%, transparent 100%)"
-    >
-    </div>
-    <div class="wm-container relative py-24 sm:py-32">
-      <p class="wm-kicker">Consulta inicial</p>
-      <h2 class="wm-display mt-5 max-w-2xl text-[clamp(2rem,5vw,3.4rem)]">
-        Definamos el alcance de tu proyecto
-      </h2>
-      <p class="mt-5 max-w-lg text-muted">
-        Revisamos tus objetivos para preparar una propuesta de desarrollo.
-        Podemos preparar una demo rápida para evaluar una idea antes de avanzar.
-      </p>
-      <a href="#demo" class="wm-btn mt-8">Solicitar cotización</a>
-    </div>
-  </section>
+    /* 0. Videos + pills: una sola fuente de verdad de reproducción.
+       - activeDemoIndex + setActiveDemo() es el único estado; el pin y el
+         scroll en modo estático solo lo actualizan. Las pills son enlaces
+         nativos: este bloque no intercepta clicks ni teclas, solo marca la
+         pill activa (.is-active + aria-current) y deja inertes las cards
+         ocultas en modo pin.
+       - preload="none" y sin autoplay en el markup: ningún mp4 se descarga
+         hasta que su demo está activa y visible.
+       - syncVideos() decide por video: freno en reduced-motion / pestaña
+         oculta; en pin (.is-live) solo el estado activo; en estático el card
+         cuyo centro está más cerca del centro del viewport.
+       - play() con promesa: AbortError de pause() se ignora; un rechazo real
+         (autoplay bloqueado) deja el poster limpio (.is-poster). */
+    const demoSecEl: any = document.querySelector(".sec--demos");
+    const demoPillsEls: any[] = demoSecEl ? Array.from(demoSecEl.querySelectorAll("[data-demo-pill]")) : [];
+    const demoCardsEls: any[] = demoSecEl ? Array.from(demoSecEl.querySelectorAll(".card-demo")) : [];
+    const managedVideos: any[] = Array.from(document.querySelectorAll("video"));
+    let activeDemoIndex = 0;
+    let pinST: any = null;
+    let nearestStaticIndex = -1;
+    const reduceMql = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  <!-- 3) Proceso de trabajo. -->
-  <PinnedStory
-    items={proceso.items ?? []}
-    kicker={proceso.kicker}
-    title={proceso.title}
-    body={proceso.body}
-  />
-
-  <!-- 4) Soluciones a medida por rubro: pinned scrollytelling con tabs sincronizados. -->
-  <section id="demos" class="relative">
-    <div
-      class="demos-track"
-      data-wm-demos-track
-      style={`--demos-scroll: ${(grupos.length - 1) * 80}`}
-    >
-      <div class="demos-sticky">
-        <div class="wm-container py-16 sm:py-20 lg:py-10">
-          <header class="max-w-2xl">
-            <p class="wm-kicker">Desarrollo aplicado</p>
-            <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">
-              Soluciones a medida
-            </h2>
-            <p class="mt-5 text-muted">
-              Explorá las posibilidades de tu negocio o empresa a través de
-              demos interactivas. Los ejemplos incluyen solicitudes de turnos,
-              reservas y consultas de presupuesto; las integraciones operativas
-              se definen y desarrollan según cada proyecto.
-            </p>
-            <div class="wm-pinned-progress mt-6" aria-hidden="true">
-              <span></span>
-            </div>
-            <p class="mt-3 text-xs uppercase tracking-[0.2em] text-muted">
-              Scrolleá para recorrer los rubros
-            </p>
-          </header>
-
-          <div class="mt-8 grid gap-6 lg:grid-cols-[16rem_1fr] lg:gap-x-12">
-          <div class="demos-tabs" role="tablist" aria-label="Rubros">
-            {grupos.map((grupo, i) => (
-              <button
-                type="button"
-                role="tab"
-                id={`tab-${grupo.id}`}
-                aria-selected={i === 0 ? "true" : "false"}
-                aria-controls={`panel-${grupo.id}`}
-                data-grupo={grupo.id}
-                tabindex={i === 0 ? undefined : -1}
-                class="demos-tab"
-              >
-                {grupo.nombre}
-                <span class="demos-tab__sub">
-                  {grupo.demos.map((demo) => demo.nombre).join(" · ")}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <div class="demos-frames">
-            {grupos.map((grupo, i) => {
-          const destacado = grupo.demos[0];
-          const titulo = solutions.find((s) => s.id === destacado.id)?.panelTitle ?? destacado.rubro;
-          return (
-            <article
-              role="tabpanel"
-              id={`panel-${grupo.id}`}
-              aria-labelledby={`tab-${grupo.id}`}
-              inert={i !== 0}
-              data-panel={grupo.id}
-              class:list={["wm-card demos-panel", i === 0 && "is-active"]}
-            >
-              <div class="wm-grade wm-grain wm-vignette overflow-hidden rounded-wm demos-media">
-                <img
-                  src={demoImages[grupo.id] ?? demoImages[destacado.id]}
-                  alt=""
-                  loading={i === 0 ? "eager" : "lazy"}
-                  decoding="async"
-                  class="aspect-[16/8] w-full object-cover"
-                />
-              </div>
-              <div>
-                <p class="wm-kicker">Ejemplo destacado</p>
-                <h3 class="wm-display mt-4 text-2xl leading-tight">{titulo}</h3>
-                <p class="mt-3 text-muted">{destacado.objeccion}</p>
-                <ul class="mt-5 space-y-2 text-sm text-muted">
-                  {getSolutionCapabilities(destacado.id).slice(0, 3).map((capability) => (
-                    <li class="flex gap-2">
-                      <span aria-hidden="true" class="font-semibold text-accent">—</span>
-                      <span>{capability}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div class="mt-6 flex flex-wrap gap-3">
-                  <a href="#demo" class="wm-btn">Solicitar cotización</a>
-                  <a
-                    href={appUrl(`/demos?rubro=${grupo.id}`)}
-                    data-astro-reload
-                    class="wm-btn wm-btn--ghost"
-                  >
-                    Ver este ejemplo
-                  </a>
-                </div>
-              </div>
-            </article>
-          );
-        })}
-          </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div
-      class="wm-container mt-10 flex flex-col gap-3 pb-16 sm:flex-row sm:flex-wrap sm:items-center sm:pb-20"
-    >
-      <a href={appUrl("/demos")} class="wm-btn w-full sm:w-auto">
-        Ver todas las demos
-      </a>
-      <p class="text-sm text-muted">Demos interactivas con datos de ejemplo.</p>
-    </div>
-  </section>
-
-  <style>
-    .demos-tabs {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.5rem;
-    }
-    .demos-tab {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 44px;
-      border-radius: 999px;
-      padding: 0.7rem 1rem;
-      font-size: 0.85rem;
-      font-weight: 700;
-      text-align: center;
-      background: transparent;
-      color: var(--wm-fg);
-      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wm-fg) 20%, transparent);
-      cursor: pointer;
-    }
-    .demos-tab[aria-selected="true"] {
-      background: var(--wm-fg);
-      color: var(--wm-bg);
-      box-shadow: none;
-    }
-    .demos-tab__sub {
-      display: none;
-    }
-    /* Pinned scrollytelling (>=lg): el scroll recorre los rubros y la
-       tarjeta activa se turna con fade. En mobile queda in-flow y el
-       avance se mapea al paso de la sección por el viewport. */
-    @media (min-width: 1024px) {
-      .demos-track {
-        height: calc(100svh + var(--demos-scroll, 400) * 1svh);
-      }
-      .demos-sticky {
-        position: sticky;
-        top: 0;
-        display: flex;
-        height: 100svh;
-        align-items: center;
-        overflow: hidden;
-      }
-    }
-    @media (min-width: 1024px) and (max-height: 560px) {
-      .demos-track {
-        height: auto;
-      }
-      .demos-sticky {
-        position: static;
-        height: auto;
-        overflow: visible;
-      }
-    }
-
-    .demos-frames {
-      display: grid;
-    }
-    .demos-panel {
-      display: grid;
-      gap: 1.5rem;
-      grid-area: 1 / 1;
-      opacity: 0;
-      transform: translate3d(0, 22px, 0);
-      visibility: hidden;
-      pointer-events: none;
-      transition:
-        opacity 520ms var(--wm-ease),
-        transform 520ms var(--wm-ease),
-        visibility 0s 520ms;
-    }
-    .demos-panel.is-active {
-      opacity: 1;
-      transform: translate3d(0, 0, 0);
-      visibility: visible;
-      pointer-events: auto;
-      transition:
-        opacity 520ms var(--wm-ease),
-        transform 520ms var(--wm-ease),
-        visibility 0s;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .demos-panel {
-        transition: none;
-      }
-    }
-    @media (min-width: 1024px) {
-      .demos-panel {
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-      }
-      .demos-media {
-        position: relative;
-      }
-      .demos-media img {
-        position: absolute;
-        inset: 0;
-        height: 100%;
-        width: 100%;
-      }
-    }
-    @media (min-width: 1024px) {
-      .demos-tabs {
-        display: flex;
-        flex-direction: column;
-      }
-      .demos-tab {
-        display: block;
-        text-align: left;
-        border-radius: var(--wm-radius);
-        padding: 0.5rem 0.75rem;
-      }
-      .demos-tab[aria-selected="true"] {
-        background: color-mix(in oklab, var(--wm-fg) 7%, transparent);
-        color: var(--wm-fg);
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wm-fg) 20%, transparent);
-      }
-      .demos-tab__sub {
-        display: block;
-        margin-top: 0.1rem;
-        font-size: 0.7rem;
-        font-weight: 400;
-        color: color-mix(in oklab, var(--wm-fg) 62%, var(--wm-bg));
-      }
-    }
-  </style>
-
-  <script>
-    // El scroll es el dueño del estado (a la manera de PinnedStory): mientras
-    // la sección está pegada (>=lg) o pasa por el viewport (mobile), el avance
-    // decide qué rubro se muestra. Click en un tab: selección inmediata en el
-    // lugar, sin mover el scroll de la página. El override del click vive
-    // hasta que el usuario scrollea fuera de la banda donde se clickeó;
-    // entonces el scroll vuelve a tomar el control.
-    (() => {
-      const section = document.querySelector<HTMLElement>('#demos');
-      if (!section) return;
-      const track = section.querySelector<HTMLElement>('[data-wm-demos-track]');
-      const sticky = section.querySelector<HTMLElement>('.demos-sticky');
-      const tabs = Array.from(section.querySelectorAll<HTMLElement>('[role="tab"]'));
-      const panels = Array.from(section.querySelectorAll<HTMLElement>('[data-panel]'));
-      if (!track || !sticky || !tabs.length || !panels.length) return;
-
-      const isPinned = (): boolean => getComputedStyle(sticky).position === 'sticky';
-
-      const progress = (): number => {
-        const rect = track.getBoundingClientRect();
-        const vh = window.innerHeight;
-        if (isPinned()) {
-          const total = Math.max(1, track.offsetHeight - vh);
-          return Math.min(1, Math.max(0, -rect.top / total));
+    /* S30: restauración de scroll. El head pidió manual y capturó la posición
+       guardada solo para reload/back_forward; acá se conserva y se repone al
+       final del setup (o en la salida sin-GSAP/reduced-motion), nunca antes:
+       el pin y el resto de los ScrollTrigger miden con scrollY=0. Una
+       navegación fresca no restaura nada; con hash manda el ancla. */
+    let restoreY: number | null = typeof (window as any).__wm02RestoreY === "number" ? (window as any).__wm02RestoreY : null;
+    const restoreHash = window.location.hash || "";
+    if (restoreHash) restoreY = null;
+    let restoreApplied = restoreY === null && !restoreHash;
+    let scrollSaveTimer: number | null = null;
+    const saveScrollPos = () => {
+      if (!restoreApplied) return;
+      try {
+        sessionStorage.setItem("wm02mesa-scroll-y", String(Math.round(window.scrollY)));
+      } catch {}
+    };
+    const applyScrollRestore = () => {
+      if (restoreApplied) return;
+      restoreApplied = true;
+      let target: number | null = null;
+      if (restoreHash) {
+        let hashEl: any = null;
+        try {
+          hashEl = document.querySelector(restoreHash);
+        } catch {}
+        if (hashEl) {
+          if (hashEl.id === "demos" && pinST) target = pinST.start;
+          else {
+            const hr = hashEl.getBoundingClientRect();
+            target = hr.top + window.scrollY;
+          }
         }
-        const total = Math.max(1, track.offsetHeight + vh);
-        return Math.min(1, Math.max(0, (vh - rect.top) / total));
-      };
+      } else if (restoreY !== null) target = restoreY;
+      if (target === null || !isFinite(target)) return;
+      target = Math.max(0, Math.round(target));
+      const rootEl = document.documentElement;
+      const prevSB = rootEl.style.scrollBehavior;
+      rootEl.style.scrollBehavior = "auto";
+      window.scrollTo(0, target);
+      if (prevSB) rootEl.style.scrollBehavior = prevSB;
+      else rootEl.style.removeProperty("scrollBehavior");
+    };
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (scrollSaveTimer) return;
+        scrollSaveTimer = window.setTimeout(() => {
+          scrollSaveTimer = null;
+          saveScrollPos();
+        }, 100);
+      },
+      { passive: true },
+    );
+    window.addEventListener("pagehide", saveScrollPos);
 
-      const apply = (index: number, p: number): void => {
-        section.style.setProperty('--wm-pinned-progress', p.toFixed(4));
-        panels.forEach((panel, i) => {
-          const on = i === index;
-          panel.classList.toggle('is-active', on);
-          panel.toggleAttribute('inert', !on);
-        });
-        tabs.forEach((tab, i) => {
-          const on = i === index;
-          tab.setAttribute('aria-selected', on ? 'true' : 'false');
-          tab.tabIndex = on ? 0 : -1;
-        });
-      };
-
-      const bandAt = (p: number): number =>
-        Math.min(panels.length - 1, Math.floor(p * panels.length));
-
-      let overrideIndex = -1;
-      let overrideBand = -1;
-
-      const update = (): void => {
-        ticking = false;
-        const p = progress();
-        const band = bandAt(p);
-        if (overrideIndex >= 0 && band !== overrideBand) overrideIndex = -1;
-        apply(overrideIndex >= 0 ? overrideIndex : band, p);
-      };
-
-      const select = (tab: HTMLElement): void => {
-        const i = tabs.indexOf(tab);
-        if (i < 0) return;
-        overrideIndex = i;
-        overrideBand = bandAt(progress());
-        apply(i, progress());
-      };
-
-      tabs.forEach((tab, i) => {
-        tab.addEventListener('click', () => select(tab));
-        tab.addEventListener('keydown', (e: Event) => {
-          const ke = e as KeyboardEvent;
-          if (ke.key !== 'ArrowRight' && ke.key !== 'ArrowLeft') return;
-          ke.preventDefault();
-          const next = ke.key === 'ArrowRight' ? tabs[(i + 1) % tabs.length] : tabs[(i - 1 + tabs.length) % tabs.length];
-          next.focus();
-          select(next);
-        });
+    const isLive = () => !!(demoSecEl && demoSecEl.classList.contains("is-live"));
+    const setActivePill = (i: number) => {
+      const tabsEl: any = demoSecEl ? demoSecEl.querySelector(".tabs") : null;
+      demoPillsEls.forEach((p: any, j: number) => {
+        p.classList.toggle("is-active", i === j);
+        if (i === j) {
+          p.setAttribute("aria-current", "true");
+          if (tabsEl && isLive() && tabsEl.scrollWidth > tabsEl.clientWidth + 1) {
+            const tr = tabsEl.getBoundingClientRect();
+            const pr = p.getBoundingClientRect();
+            const target = tabsEl.scrollLeft + (pr.left - tr.left) - (tr.width - pr.width) / 2;
+            tabsEl.scrollLeft = Math.max(0, Math.min(tabsEl.scrollWidth - tabsEl.clientWidth, target));
+          }
+        } else p.removeAttribute("aria-current");
       });
-
-      let ticking = false;
-      window.addEventListener(
-        'scroll',
-        () => {
-          if (ticking) return;
-          ticking = true;
-          requestAnimationFrame(update);
-        },
-        { passive: true },
-      );
-
-      document.addEventListener('astro:page-load', update);
-      update();
-    })();
-  </script>
-
-  <!-- 5) Servicios. -->
-  <section class="wm-container py-16 sm:py-20" id="servicios">
-    <header class="max-w-2xl">
-      <p class="wm-kicker">{servicios.kicker}</p>
-      <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">{servicios.title}</h2>
-      <p class="mt-5 text-muted">{servicios.body}</p>
-    </header>
-
-    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      {servicios.items?.map((item, i) => <PlanCard item={item} index={i} />)}
-    </div>
-
-    <div class="mt-12 rounded-wm-lg border border-line p-8 sm:p-10">
-      <p class="wm-kicker">Precios</p>
-      <h3 class="wm-display mt-4 text-[clamp(1.6rem,4vw,2.6rem)]">
-        Valores de referencia para tu proyecto
-      </h3>
-      <dl class="mt-8 divide-y divide-line border-y border-line">
-        {
-          precios.items?.map((item) => (
-            <div class="flex flex-wrap items-baseline justify-between gap-4 py-4">
-              <dt class="font-semibold">{item.title}</dt>
-              <dd class="wm-display text-xl text-accent">{item.price?.amount}</dd>
-              <dd class="w-full text-xs text-muted sm:w-auto">{item.price?.note}</dd>
-            </div>
-          ))
+      const live = isLive();
+      demoCardsEls.forEach((c: any, j: number) => {
+        c.classList.toggle("is-active-card", i === j);
+        const off = live && i !== j;
+        if ("inert" in c) c.inert = off;
+        else if (off) c.setAttribute("inert", "");
+        else c.removeAttribute("inert");
+      });
+    };
+    const videoEligible = (v: any, rect: any) => {
+      if (reduceMql.matches || document.visibilityState !== "visible") return false;
+      if (!rect || rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth) return false;
+      const card = v.closest ? v.closest(".card-demo") : null;
+      if (!card) return true;
+      const idx = demoCardsEls.indexOf(card);
+      if (isLive()) return idx === activeDemoIndex;
+      return idx === nearestStaticIndex;
+    };
+    const computeNearestStatic = (rects: any[]) => {
+      const mid = window.innerHeight / 2;
+      let best = -1;
+      let bestDist = Infinity;
+      rects.forEach((r: any, i: number) => {
+        if (!r || r.bottom <= 0 || r.top >= window.innerHeight) return;
+        const d = Math.abs((r.top + r.bottom) / 2 - mid);
+        if (d < bestDist) {
+          bestDist = d;
+          best = i;
         }
-      </dl>
-      <a href={appUrl("/servicios")} class="wm-btn mt-8">Ver el detalle de los servicios</a>
-    </div>
-  </section>
-
-  <!-- 7) Prueba honesta. -->
-  <section class="wm-container py-16 sm:py-20" id="prueba">
-    <header class="max-w-2xl">
-      <p class="wm-kicker">{prueba.kicker}</p>
-      <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">{prueba.title}</h2>
-    </header>
-
-    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      {prueba.items?.map((item, i) => <PlanCard item={item} index={i} />)}
-    </div>
-  </section>
-
-  <!-- 8) Banda de video: la prueba. -->
-  <section class="relative overflow-hidden border-y border-line">
-    <div class="wm-grade wm-grain wm-vignette absolute inset-0">
-      <LazyVideo
-        src={video(13231)}
-        poster={poster(13231)}
-        alt="Equipo planificando un proyecto web en la oficina (imagen de demostración)."
-      />
-    </div>
-    <div
-      class="pointer-events-none absolute inset-0"
-      style="background: linear-gradient(to right, var(--wm-bg) 0%, color-mix(in oklab, var(--wm-bg) 70%, transparent) 55%, transparent 100%)"
-    >
-    </div>
-    <div class="wm-container relative py-24 sm:py-32">
-      <p class="wm-kicker">Alcance y seguimiento</p>
-      <h2 class="wm-display mt-5 max-w-2xl text-[clamp(2rem,5vw,3.4rem)]">
-        Una propuesta con objetivos y entregables definidos
-      </h2>
-      <p class="mt-5 max-w-lg text-muted">
-        Acordamos las funcionalidades, las etapas y las condiciones antes de
-        comenzar. Durante el desarrollo compartimos avances para validar la solución.
-      </p>
-      <a href="#demo" class="wm-btn mt-8">Solicitar cotización</a>
-    </div>
-  </section>
-
-  <!-- 9) Contacto y cotización. -->
-  <section id="demo" class="wm-container relative py-20 sm:py-28">
-    <div class="max-w-2xl">
-      <p class="wm-kicker">{portfolio.conversion.kicker}</p>
-      <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">
-        {portfolio.conversion.title}
-      </h2>
-      <p class="mt-5 text-muted">{portfolio.conversion.body}</p>
-    </div>
-
-    <ol class="mt-10 grid gap-4 sm:grid-cols-3">
-      {
-        portfolio.conversion.steps.map((step, i) => (
-          <li class="rounded-wm border border-line p-5">
-            <span class="wm-display text-3xl text-accent">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <p class="mt-2 font-semibold">{step}</p>
-            <p class="mt-1 text-sm text-muted">
-              {i === 0 && "Describí tu organización y lo que necesitás desarrollar."}
-              {i === 1 && "Indicá un teléfono o un email."}
-              {i === 2 && "Revisá tu consulta: te respondemos en 24-48 h hábiles."}
-            </p>
-          </li>
-        ))
+      });
+      return best;
+    };
+    const tryPlay = (v: any) => {
+      if (!v.paused) return;
+      if (v._playPending && Date.now() - (v._playPendingSince || 0) < 1500) return;
+      let p: any;
+      try {
+        p = v.play();
+      } catch {
+        v.classList.add("is-poster");
+        return;
       }
-    </ol>
-
-    <div class="mt-12">
-      <DemoRequest
-        client:load
-        brand={portfolio.brand}
-        title={portfolio.conversion.title}
-        kicker={portfolio.conversion.kicker}
-        body={portfolio.conversion.body}
-        options={portfolio.conversion.options}
-        demoNotice={portfolio.conversion.demoNotice}
-        studioWhatsapp={portfolio.contact.whatsapp}
-        endpoint={import.meta.env.PUBLIC_CONTACT_API_URL}
-      />
-    </div>
-  </section>
-
-  <!-- 10) FAQ. -->
-  <section class="wm-container py-16 sm:py-20" id="faq">
-    <header class="max-w-2xl">
-      <p class="wm-kicker">{faq.kicker}</p>
-      <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">{faq.title}</h2>
-    </header>
-
-    <div class="mt-12 divide-y divide-line border-y border-line">
-      {
-        faq.items?.map((item) => (
-          <details class="group py-5">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-6">
-              <span class="wm-display text-xl leading-snug">{item.title}</span>
-              <span
-                aria-hidden="true"
-                class="text-2xl text-accent transition-transform group-open:rotate-45"
-              >
-                +
-              </span>
-            </summary>
-            <p class="mt-4 max-w-3xl text-muted">{item.body}</p>
-          </details>
-        ))
+      if (p && p.then) {
+        v._playPending = true;
+        v._playPendingSince = Date.now();
+        p.then(
+          () => {
+            v._playPending = false;
+            v.classList.remove("is-poster");
+            if (!videoEligible(v, v.getBoundingClientRect())) v.pause();
+          },
+          (err: any) => {
+            v._playPending = false;
+            if (err && err.name === "AbortError") return;
+            if (videoEligible(v, v.getBoundingClientRect())) v.classList.add("is-poster");
+          },
+        );
+      } else {
+        v.classList.remove("is-poster");
       }
-    </div>
-  </section>
+    };
+    const clearPendingPlays = () => {
+      managedVideos.forEach((v: any) => {
+        v._playPending = false;
+      });
+    };
+    const syncVideos = () => {
+      const cardRects = demoCardsEls.map((c: any) => c.getBoundingClientRect());
+      nearestStaticIndex = computeNearestStatic(cardRects);
+      if (!isLive() && nearestStaticIndex >= 0 && nearestStaticIndex !== activeDemoIndex) {
+        activeDemoIndex = nearestStaticIndex;
+        setActivePill(activeDemoIndex);
+      }
+      managedVideos.forEach((v: any) => {
+        const card = v.closest ? v.closest(".card-demo") : null;
+        const ci = card ? demoCardsEls.indexOf(card) : -1;
+        const r = ci >= 0 ? cardRects[ci] : v.getBoundingClientRect();
+        if (videoEligible(v, r)) tryPlay(v);
+        else if (!v.paused) v.pause();
+      });
+    };
+    const setActiveDemo = (i: number) => {
+      activeDemoIndex = i;
+      setActivePill(i);
+      syncVideos();
+    };
 
-  <!-- 11) Cierre. -->
-  <section class="wm-container pb-20 sm:pb-28">
-    <div class="rounded-wm-lg border border-line p-8 sm:p-12">
-      <p class="wm-kicker">Contacto</p>
-      <h2 class="wm-display mt-4 text-[clamp(1.8rem,4.5vw,2.8rem)]">
-        Conversemos sobre las necesidades de tu organización
-      </h2>
-      <p class="mt-4 max-w-xl text-muted">
-        La consulta inicial permite definir el alcance y preparar una cotización.
-        También podemos evaluar una demo rápida para revisar la propuesta.
-      </p>
-      <div class="mt-8 flex flex-wrap gap-4">
-        <a href="#demo" class="wm-btn">Solicitar cotización</a>
-        <a href={appUrl("/contacto")} class="wm-btn wm-btn--ghost">Ver contacto</a>
-      </div>
-    </div>
-  </section>
-</Base>
+    const win: any = window;
+    if ("IntersectionObserver" in win) {
+      const vio = new IntersectionObserver(syncVideos, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] });
+      managedVideos.forEach((v: any) => vio.observe(v));
+      demoCardsEls.forEach((c: any) => vio.observe(c));
+      const enfEl = document.querySelector(".sec--enfoque");
+      if (enfEl) vio.observe(enfEl);
+    } else {
+      win.addEventListener("scroll", syncVideos, { passive: true });
+    }
+    managedVideos.forEach((v: any) => {
+      v.addEventListener("error", () => v.classList.add("is-poster"), true);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") clearPendingPlays();
+      syncVideos();
+    });
+    window.addEventListener("focus", () => {
+      clearPendingPlays();
+      syncVideos();
+    });
+    if ((reduceMql as any).addEventListener) (reduceMql as any).addEventListener("change", syncVideos);
+    else if ((reduceMql as any).addListener) (reduceMql as any).addListener(syncVideos);
+    syncVideos();
+
+    if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined" || reduce.matches) {
+      document.documentElement.classList.remove("anim");
+      applyScrollRestore();
+      return;
+    }
+    gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ ignoreMobileResize: true });
+
+    /* 1. Carrousel de rubros: pin primero (también en móvil) bajo el header
+       medido en --wm-header-h; 7 estados (~850px por estado) + hold final. */
+    const demoSec: any = document.querySelector(".sec--demos");
+    const demoPills: any[] = demoSec ? Array.from(demoSec.querySelectorAll("[data-demo-pill]")) : [];
+    if (demoSec && demoPills.length) {
+      const demoCards: any[] = Array.from(demoSec.querySelectorAll(".card-demo"));
+      const topHeader: any = document.querySelector(".top");
+      let headerH = topHeader ? topHeader.getBoundingClientRect().height : 64;
+      if (!isFinite(headerH) || headerH <= 0) headerH = 64;
+      document.documentElement.style.setProperty("--wm-header-h", headerH + "px");
+      const pinStartY = demoSec.getBoundingClientRect().top + window.scrollY - headerH;
+      const progressEl: any = demoSec.querySelector("[role='progressbar']");
+      const progressFill: any = demoSec.querySelector(".demo-progress-fill");
+      const progressRubro: any = demoSec.querySelector("[data-progress-rubro]");
+      const progressPct: any = demoSec.querySelector("[data-progress-pct]");
+      const updateDemoProgress = (progress: number) => {
+        const p = Math.max(0, Math.min(1, progress));
+        const pct = Math.round(p * 100);
+        const pill = demoPills[activeDemoIndex];
+        const name = pill ? pill.textContent.trim() : "";
+        if (progressFill) progressFill.style.transform = "scaleX(" + p + ")";
+        if (progressEl) {
+          progressEl.setAttribute("aria-valuenow", String(pct));
+          progressEl.setAttribute("aria-valuetext", name + " — " + pct + " %");
+        }
+        if (progressRubro) progressRubro.textContent = name;
+        if (progressPct) progressPct.textContent = pct + " %";
+      };
+      demoSec.classList.add("is-live");
+      demoCards.forEach((card: any, i: number) => {
+        if (i > 0) gsap.set(card, { x: 170, y: -26, opacity: 0 });
+      });
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: demoSec,
+          start: pinStartY,
+          end: pinStartY + 5950,
+          pin: true,
+          pinSpacing: true,
+          pinType: "fixed",
+          scrub: true,
+          anticipatePin: 0,
+          onUpdate: (self: any) => {
+            const idx = Math.min(demoCards.length - 1, Math.floor(self.progress * demoCards.length + 0.25));
+            if (idx !== activeDemoIndex) setActiveDemo(idx);
+            updateDemoProgress(self.progress);
+          },
+        },
+      });
+      demoCards.forEach((card: any, i: number) => {
+        if (i > 0) {
+          tl.fromTo(card, { x: 170, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, i - 0.5);
+          tl.fromTo(card, { y: -26 }, { y: 26, duration: 0.5, ease: "sine.inOut" }, i - 0.5);
+        }
+        if (i < demoCards.length - 1) {
+          tl.to(card, { x: -170, opacity: 0, duration: 0.5, ease: "power2.out" }, i + 0.5);
+          tl.to(card, { y: -26, duration: 0.5, ease: "sine.inOut" }, i + 0.5);
+        }
+      });
+      tl.to({}, { duration: 1 }, demoCards.length - 1);
+      pinST = tl.scrollTrigger;
+      setActiveDemo(activeDemoIndex);
+      updateDemoProgress(0);
+      if (window.scrollY === 0) ScrollTrigger.refresh();
+    }
+
+    /* 2. Lienzo único: un solo ScrollTrigger (body, 0 → max) mueve las dos
+       capas fijas. Solo transform. */
+    const canvasTl = gsap.timeline({
+      scrollTrigger: { trigger: document.body, start: 0, end: "max", scrub: true },
+    });
+    canvasTl.fromTo(".canvas-grid", { yPercent: -3, xPercent: -1.5 }, { yPercent: 3, xPercent: 1.5, ease: "none" }, 0);
+    canvasTl.fromTo(".canvas-wash", { yPercent: -2.5, xPercent: -1, scale: 1 }, { yPercent: 2.5, xPercent: 1, scale: 1.03, ease: "none" }, 0);
+
+    /* 2b. Contacto: la grilla del lienzo se apaga suavemente hacia el cierre. */
+    const contactoSec = document.querySelector(".sec--contacto");
+    if (contactoSec) {
+      gsap.fromTo(
+        ".canvas-grid",
+        { opacity: 0.9 },
+        {
+          opacity: 0.55,
+          ease: "none",
+          scrollTrigger: { trigger: contactoSec, start: "top bottom", end: "center center", scrub: true },
+        },
+      );
+    }
+
+    /* 3. Brillo ambiente: deriva larga yoyo sobre el glow interno del wash fijo. */
+    const canvasGlow = document.querySelector(".canvas-glow");
+    if (canvasGlow) {
+      gsap.fromTo(
+        canvasGlow,
+        { xPercent: -3, yPercent: 2, opacity: 0.85 },
+        { xPercent: 3, yPercent: -2, opacity: 1, duration: 16, ease: "sine.inOut", yoyo: true, repeat: -1 },
+      );
+    }
+
+    /* 4. Órbita del hero: inclinación de la elipse con el scroll. */
+    const hero = document.querySelector(".sec--hero");
+    if (hero) {
+      const orbit = hero.querySelector(".orbit");
+      if (orbit) {
+        gsap.fromTo(
+          orbit,
+          { rotation: -2 },
+          {
+            rotation: 2,
+            ease: "none",
+            transformOrigin: "50% 50%",
+            scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
+          },
+        );
+      }
+      const arc = hero.querySelector(".arc");
+      if (arc) {
+        gsap.fromTo(
+          arc,
+          { rotation: -2, rotationX: 58, rotationY: -14 },
+          {
+            rotation: 2,
+            rotationX: 24,
+            rotationY: 10,
+            ease: "none",
+            transformOrigin: "50% 50%",
+            scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
+          },
+        );
+      }
+    }
+
+    /* 5. Video del teclado: lo gestiona §0; nada acá lo anima. */
+
+    /* 6. Reveals: kicker → display → body → acciones. fromTo con estado
+       final explícito para no mostrar un frame estático antes de la entrada. */
+    document.querySelectorAll("[data-reveal-group]").forEach((group: any) => {
+      const items = group.querySelectorAll("[data-reveal]");
+      if (!items.length) return;
+      gsap.fromTo(
+        items,
+        { y: 24, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.7,
+          ease: "power2.out",
+          stagger: 0.08,
+          immediateRender: true,
+          scrollTrigger: { trigger: group, start: "top 80%", once: true },
+        },
+      );
+    });
+
+    /* 7. Pills: stagger al entrar (mismo patrón que §6). */
+    const tabsStagger = document.querySelectorAll(".tabs > *");
+    if (tabsStagger.length) {
+      gsap.fromTo(
+        tabsStagger,
+        { y: 18, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.6,
+          ease: "power2.out",
+          stagger: 0.07,
+          immediateRender: true,
+          scrollTrigger: { trigger: ".tabs", start: "top 85%", once: true },
+        },
+      );
+    }
+    document.documentElement.classList.remove("anim");
+
+    /* 8. Línea de balance: contrapeso scrubbed + pulso de «Entrega». */
+    const balance: any = document.querySelector(".balance");
+    if (balance) {
+      const track: any = balance.querySelector(".cw-track");
+      const line: any = balance.querySelector(".balance-line");
+      const ticksArr: any[] = Array.from(balance.querySelectorAll(".tick"));
+      const tickXs = ticksArr.map((t: any) => parseFloat(t.style.left));
+      const pulses = balance.querySelectorAll(".entrega-pulse");
+      const entregaGlow: any = balance.querySelector(".entrega-glow");
+      const entregaCard: any = document.querySelector(".milestone--entrega");
+      const entregaAt = tickXs[tickXs.length - 1] / 100;
+      let entregaLive = false;
+      const entregaTl = gsap.timeline({ paused: true });
+      entregaTl.fromTo(
+        pulses,
+        { scale: 0.5, opacity: 0.9 },
+        { scale: 16, opacity: 0, duration: 1.2, ease: "power2.out", stagger: 0.12, immediateRender: false },
+        0,
+      );
+      if (entregaGlow) {
+        entregaTl.fromTo(
+          entregaGlow,
+          { scale: 0.65, opacity: 0 },
+          { scale: 1.08, opacity: 0.75, duration: 1.2, ease: "power2.out", immediateRender: false },
+          0,
+        );
+      }
+      entregaTl.call(
+        () => {
+          if (line) line.classList.remove("is-entrega");
+        },
+        null,
+        1.05,
+      );
+      const fireEntrega = () => {
+        if (line) line.classList.add("is-entrega");
+        if (entregaCard) entregaCard.classList.add("is-entrega");
+        entregaTl.restart();
+      };
+      const resetEntrega = () => {
+        entregaTl.pause(0);
+        gsap.set(pulses, { scale: 0.5, opacity: 0 });
+        if (entregaGlow) gsap.set(entregaGlow, { scale: 0.65, opacity: 0 });
+        if (entregaCard) entregaCard.classList.remove("is-entrega");
+        if (line) line.classList.remove("is-entrega");
+      };
+      if (track) {
+        gsap.fromTo(
+          track,
+          { xPercent: 0 },
+          {
+            xPercent: 100,
+            ease: "none",
+            scrollTrigger: {
+              trigger: balance,
+              start: "top 85%",
+              end: "bottom 35%",
+              scrub: true,
+              onUpdate: (self: any) => {
+                const w = balance.clientWidth || 1;
+                const dotCenter = ((self.progress * (w - 13)) + 6.5) / w * 100;
+                ticksArr.forEach((t: any, i: number) => {
+                  gsap.set(t, { opacity: tickXs[i] <= dotCenter ? 0.8 : 0.25 });
+                });
+                if (self.progress >= entregaAt && !entregaLive) {
+                  entregaLive = true;
+                  fireEntrega();
+                } else if (self.progress < entregaAt && entregaLive) {
+                  entregaLive = false;
+                  resetEntrega();
+                }
+              },
+            },
+          },
+        );
+      }
+    }
+
+    /* 9. Re-sync sin refresh: ante refocus/visibilidad solo se re-sincroniza
+       el estado activo desde el progreso actual del pin. */
+    const resyncCarousel = () => {
+      if (pinST) {
+        const idx = Math.min(demoCardsEls.length - 1, Math.floor(pinST.progress * demoCardsEls.length + 0.25));
+        setActiveDemo(idx);
+      } else {
+        syncVideos();
+      }
+    };
+    let resizeTimer: number | null = null;
+    window.addEventListener("resize", () => {
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(syncVideos, 150);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") resyncCarousel();
+    });
+    window.addEventListener("focus", resyncCarousel);
+    if (document.readyState === "complete") applyScrollRestore();
+    else window.addEventListener("load", applyScrollRestore);
+  })();
+</script>

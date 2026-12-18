@@ -1,60 +1,33 @@
 ---
-import Base from "../layouts/Base.astro";
-import PageHead from "../components/PageHead.astro";
+import ContrapesoLayout from "../layouts/ContrapesoLayout.astro";
 import RubroExplorer from "../components/RubroExplorer.astro";
-import RubroFilter from "../components/RubroFilter.tsx";
-import { portfolio, demoImages, familySubtitle, solutions } from "../content/portfolio";
-import { getRubroGroups } from "@lib/rubros";
+import ServicesSection from "../components/contrapeso/ServicesSection.astro";
+import InquirySection from "../components/contrapeso/InquirySection.astro";
+import LegalDisclosure from "../components/contrapeso/LegalDisclosure.astro";
+import { portfolio } from "../content/portfolio";
+import "../styles/contrapeso-secondary.css";
 
-const groups = getRubroGroups(solutions);
-const chips = groups.map(({ id, nombre, accent }) => ({ id, nombre, accent }));
+const description = "Explorá las posibilidades de tu negocio o empresa a través de demos interactivas. Los ejemplos incluyen solicitudes de turnos, reservas y consultas de presupuesto; las integraciones operativas se definen y desarrollan según cada proyecto.";
 ---
 
-<Base content={portfolio} title={`Soluciones por industria · ${portfolio.brand}`}>
-  <PageHead
-    kicker="Desarrollo aplicado"
-    title="Soluciones por industria"
-    subtitle="Explorá ejemplos de sitios y aplicaciones adaptados a distintas actividades. Filtrá por industria para conocer sus funcionalidades y recorridos."
-  />
-
-  <p class="wm-container mb-10 text-muted">
-    Vamos a sumar demos a cada categoría para mostrar las opciones estándar y
-    premium del servicio de Webmaster Studio.
-  </p>
-
-  <div class="wm-demos-block">
-    <div class="wm-filter-bar">
-      <div class="wm-container">
-        <RubroFilter client:load rubros={chips} total={solutions.length} />
+<ContrapesoLayout title={`Demos por rubro · ${portfolio.brand}`} description={description} jsonLd={portfolio.jsonLd}>
+  <section class="sec secondary-solutions" id="soluciones" aria-label="Soluciones a medida">
+    <div class="wrap">
+      <div data-reveal-group>
+        <p class="kicker" data-reveal>Soluciones a medida</p>
+        <h1 class="display" data-reveal>Demos por rubro</h1>
+        <p class="body" data-reveal>{description}</p>
+        <p class="catalog-meta" data-reveal>aplicaciones y páginas web de muestra para recorrer en vivo</p>
       </div>
-    </div>
-
-    <section class="wm-container pb-20 sm:pb-28" id="catalogue" aria-label="Galería de demos por familia">
-      <RubroExplorer
-        groups={groups}
-        images={demoImages}
-        subtitles={familySubtitle}
-        defaultOpen
-      />
-
-      <p class="mt-10 text-sm text-muted">
-        Ejemplos ilustrativos: las marcas, los precios y los teléfonos de las demos son datos de ejemplo.
-        Las integraciones operativas se definen según cada proyecto.
-      </p>
-    </section>
-  </div>
-
-  <section class="wm-container pb-24">
-    <div class="rounded-wm-lg border border-line p-8 sm:p-12">
-      <p class="wm-kicker">Tu proyecto</p>
-      <h2 class="wm-display mt-4 text-[clamp(1.8rem,4.5vw,2.8rem)]">
-        Una solución para tu organización
-      </h2>
-      <p class="mt-4 max-w-xl text-muted">
-        Contanos qué necesitás para definir una cotización. Podemos preparar
-        una demo rápida que ayude a evaluar el enfoque y las funcionalidades.
-      </p>
-      <a href="/#demo" class="wm-btn mt-8">Solicitar cotización</a>
+      <RubroExplorer />
     </div>
   </section>
-</Base>
+  <ServicesSection />
+  <InquirySection />
+  <LegalDisclosure slot="footer" />
+</ContrapesoLayout>
+
+<script>
+  import { setupSecondaryPage } from "../lib/contrapeso-secondary";
+  setupSecondaryPage();
+</script>

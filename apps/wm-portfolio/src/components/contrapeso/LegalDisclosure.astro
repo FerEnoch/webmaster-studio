@@ -1,0 +1,25 @@
+---
+import { portfolio } from "../../content/portfolio";
+const { legal } = portfolio;
+---
+
+<div class="wrap legal-wrap">
+  <details class="secondary-legal" id="legal">
+    <summary>Legal — Términos, privacidad y precios</summary>
+    <div class="legal-prose">
+      <article id="terminos">
+        <h3>Términos y condiciones</h3>
+        <p>{legal.terms?.slice(0, 2).join(" ")}</p>
+      </article>
+      <article id="privacidad">
+        <h3>Política de privacidad</h3>
+        <p>{legal.privacy?.slice(0, 2).join(" ")}</p>
+      </article>
+      <article id="precios">
+        <h3>Información sobre precios</h3>
+        <p>{legal.taxNote}</p>
+      </article>
+      <p id="defensa"><a href={legal.consumerDefense.url} target="_blank" rel="noopener noreferrer">{legal.consumerDefense.label}</a></p>
+    </div>
+  </details>
+</div>
