@@ -13,8 +13,11 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
   const video = section.locator('video');
   const top = await section.evaluate((node) => node.getBoundingClientRect().top + scrollY - document.querySelector('.top').getBoundingClientRect().height);
   await scrollTo(page, top - 103);
-  await expect.poll(() => video.evaluate((node) => !node.paused && node.currentTime > 0 && node.readyState >= 2)).toBe(true);
   await expect(section.getByRole('heading')).toHaveCSS('opacity', '1');
+  // HAVE_CURRENT_DATA can be true for a single frame while playback is still
+  // buffering. Require continuous-playback readiness before measuring it.
+  await expect.poll(() => video.evaluate((node) =>
+    !node.paused && node.currentTime > 0 && node.readyState === HTMLMediaElement.HAVE_ENOUGH_DATA)).toBe(true);
 
   // Read the actual compositor output, not a screenshot that stops/moves the scroll.
   // Independently sample the same playing decode at two fixed points in the clip's
@@ -51,8 +54,8 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
     const sample = (_, frame) => {
       const r = node.getBoundingClientRect();
       const scale = Math.max(r.width / node.videoWidth, r.height / node.videoHeight);
-      // The narrow patches measure luma. The three wider witnesses help
-      // identify the frame independently when a hand enters one patch.
+      // The two narrow patches measure luma; the three disjoint, wider
+      // patches are independent witnesses for identifying the decoded frame.
       const probes = [{ x: .035, y, w: 24, h: 16 }, { x: .915, y, w: 24, h: 16 },
         ...[.16, .35, .54].map((x) => ({ x, y: 4, w: r.width * .18, h: y + 12 }))];
       const patches = probes.map(({ x, y, w, h }) => {
@@ -68,7 +71,8 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
         }
         return { x: r.x + r.width * x, y: r.y + scrollY + y, w, h, tiles };
       });
-      state.references.push({ t: performance.timeOrigin + frame.expectedDisplayTime, y: scrollY,
+      state.references.push({ t: performance.timeOrigin + frame.expectedDisplayTime,
+        submitted: performance.timeOrigin + frame.presentationTime, y: scrollY,
         time: frame.mediaTime, paused: node.paused, presented: frame.presentedFrames, patches });
       state.callback = node.requestVideoFrameCallback(sample);
     };
@@ -161,15 +165,21 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
           }
           return tiles;
         });
-        // Browser and compositor clocks describe different stages of the frame.
-        // Match nearby decodes by spatial detail (not mean brightness), so a
-        // frame crossing a moving hand isn't mistaken for a change in opacity.
-        const detail = rendered.map(signature);
-        const distance = (candidate) => Math.abs(candidate.t - t) * 0.00025 + mean(candidate.patches.map((patch, i) =>
+        // Match nearby decodes by spatial detail in the witnesses only.
+        // Resampling a moving edge inside a narrow luma patch can favor an
+        // adjacent decode and make that patch look dimmer during the wheel.
+        const detail = rendered.slice(2).map(signature);
+        const distance = (candidate) => Math.abs(candidate.t - t) * 0.00025 + mean(candidate.patches.slice(2).map((patch, i) =>
           mean(signature(patch.tiles).map((tile, j) => (tile - detail[i][j]) ** 2))));
-        const reference = references.reduce((best, candidate) => distance(candidate) < distance(best) ? candidate : best);
+        // Expected display time is a prediction; actual submission bounds
+        // what the screencast could have seen. Don't let a better-looking
+        // future decode replace a frame that was already on screen.
+        const submitted = references.filter((candidate) => candidate.submitted <= t);
+        const reference = (submitted.length ? submitted : references)
+          .reduce((best, candidate) => distance(candidate) < distance(best) ? candidate : best);
         const samples = reference.patches.slice(0, 2).map(({ tiles }, i) => ({ source: mean(tiles), rendered: mean(rendered[i]) }));
-        return { y, time: reference.time, presented: reference.presented, matchMs: reference.t - t, score: distance(reference), samples };
+        return { y, time: reference.time, presented: reference.presented, matchMs: reference.t - t,
+          submittedMs: reference.submitted - t, score: distance(reference), samples };
       }));
     }, { selected, width: capture.width, height: capture.height }));
   }
@@ -378,6 +388,17 @@ test('Alcance remains fully in view on a short narrow viewport', async ({ page }
   test.skip(!portfolioSelected || info.project.name !== 'mobile', 'Short mobile variant');
   await page.setViewportSize({ width: 320, height: 420 });
   await checkTimeline(page, 'mobile-short');
+});
+
+test('Alcance fits on a short narrow viewport with wider system font metrics', async ({ page, baseURL }, info) => {
+  test.skip(!portfolioSelected || info.project.name !== 'mobile', 'Short mobile variant');
+  await page.setViewportSize({ width: 320, height: 420 });
+  // Apply the Linux fallback before the homepage measures whether to pin.
+  await page.route((url) => url.origin === new URL(baseURL).origin && url.pathname.endsWith('.css'), async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: `${await response.text()}\nhtml body { font-family: "DejaVu Sans", system-ui, sans-serif; }` });
+  });
+  await checkTimeline(page, 'mobile-short-wide-font');
 });
 
 test('Alcance remains fully in view on a short wide viewport', async ({ page }, info) => {
