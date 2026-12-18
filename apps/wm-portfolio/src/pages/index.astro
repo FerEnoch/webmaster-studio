@@ -306,6 +306,66 @@ import "../styles/mesa-home.css";
       if (window.scrollY === 0) ScrollTrigger.refresh();
     }
 
+    /* Alcance: el pin agrega recorrido nativo. La bola, las marcas y las
+       tarjetas leen la misma posición; el tramo final sostiene la entrega. */
+    const timeline = document.querySelector<HTMLElement>(".alcance-timeline");
+    if (timeline) {
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference) and (min-height: 360px)", () => {
+        const balance = timeline.querySelector<HTMLElement>(".balance")!;
+        const track = balance.querySelector<HTMLElement>(".cw-track")!;
+        const dot = track.querySelector<HTMLElement>(".counterweight")!;
+        const ticks = [...balance.querySelectorAll<HTMLElement>(".tick")];
+        const marks = [...balance.querySelectorAll<HTMLElement>(".milestone-mark")];
+        const cards = [...timeline.querySelectorAll<HTMLElement>(".milestone")];
+        const tickXs = ticks.map((tick) => parseFloat(tick.style.left) / 100);
+        const markXs = marks.map((mark) => parseFloat(mark.style.left) / 100);
+        const header = document.querySelector(".top");
+        const headerHeight = () => header?.getBoundingClientRect().height ?? 0;
+        // Antes: «top 85%» → «bottom 35%». El mismo viaje ahora usa 1 / .7 de ese scroll.
+        const travel = () => (balance.offsetHeight + innerHeight * 0.5) / 0.7;
+        const hold = () => Math.max(160, innerHeight * 0.22);
+        let width = 1;
+        let dotWidth = 0;
+
+        timeline.classList.add("is-live");
+        const render = (self: { progress: number; end: number; start: number }) => {
+          const progress = Math.min(1, self.progress * (self.end - self.start) / travel());
+          track.style.transform = `translateX(${progress * 100}%)`;
+          const center = ((width - dotWidth) * progress + dotWidth / 2) / width;
+          ticks.forEach((tick, i) => tick.classList.toggle("is-reached", center >= tickXs[i]));
+          marks.forEach((mark, i) => {
+            const reached = center >= markXs[i];
+            mark.classList.toggle("is-reached", reached);
+            cards[i].classList.toggle("is-reached", reached);
+          });
+          timeline.classList.toggle("is-complete", progress === 1);
+        };
+        ScrollTrigger.create({
+          trigger: timeline,
+          start: () => {
+            const headerH = headerHeight();
+            return `top ${Math.max(headerH, (innerHeight + headerH - timeline.offsetHeight) / 2)}px`;
+          },
+          end: () => `+=${travel() + hold()}`,
+          pin: true,
+          pinSpacing: true,
+          pinType: "fixed",
+          onUpdate: render,
+          onRefresh: (self: { progress: number; end: number; start: number }) => {
+            width = balance.clientWidth || 1;
+            dotWidth = dot.offsetWidth;
+            render(self);
+          },
+        });
+
+        return () => {
+          timeline.classList.remove("is-live", "is-complete");
+          track.style.removeProperty("transform");
+          [...ticks, ...marks, ...cards].forEach((item) => item.classList.remove("is-reached"));
+        };
+      });
+    }
+
     /* 2. Lienzo único: un solo ScrollTrigger (body, 0 → max) mueve las dos
        capas fijas. Solo transform. */
     const canvasTl = gsap.timeline({
@@ -411,84 +471,6 @@ import "../styles/mesa-home.css";
       );
     }
     document.documentElement.classList.remove("anim");
-
-    /* 8. Línea de balance: contrapeso scrubbed + pulso de «Entrega». */
-    const balance: any = document.querySelector(".balance");
-    if (balance) {
-      const track: any = balance.querySelector(".cw-track");
-      const line: any = balance.querySelector(".balance-line");
-      const ticksArr: any[] = Array.from(balance.querySelectorAll(".tick"));
-      const tickXs = ticksArr.map((t: any) => parseFloat(t.style.left));
-      const pulses = balance.querySelectorAll(".entrega-pulse");
-      const entregaGlow: any = balance.querySelector(".entrega-glow");
-      const entregaCard: any = document.querySelector(".milestone--entrega");
-      const entregaAt = tickXs[tickXs.length - 1] / 100;
-      let entregaLive = false;
-      const entregaTl = gsap.timeline({ paused: true });
-      entregaTl.fromTo(
-        pulses,
-        { scale: 0.5, opacity: 0.9 },
-        { scale: 16, opacity: 0, duration: 1.2, ease: "power2.out", stagger: 0.12, immediateRender: false },
-        0,
-      );
-      if (entregaGlow) {
-        entregaTl.fromTo(
-          entregaGlow,
-          { scale: 0.65, opacity: 0 },
-          { scale: 1.08, opacity: 0.75, duration: 1.2, ease: "power2.out", immediateRender: false },
-          0,
-        );
-      }
-      entregaTl.call(
-        () => {
-          if (line) line.classList.remove("is-entrega");
-        },
-        null,
-        1.05,
-      );
-      const fireEntrega = () => {
-        if (line) line.classList.add("is-entrega");
-        if (entregaCard) entregaCard.classList.add("is-entrega");
-        entregaTl.restart();
-      };
-      const resetEntrega = () => {
-        entregaTl.pause(0);
-        gsap.set(pulses, { scale: 0.5, opacity: 0 });
-        if (entregaGlow) gsap.set(entregaGlow, { scale: 0.65, opacity: 0 });
-        if (entregaCard) entregaCard.classList.remove("is-entrega");
-        if (line) line.classList.remove("is-entrega");
-      };
-      if (track) {
-        gsap.fromTo(
-          track,
-          { xPercent: 0 },
-          {
-            xPercent: 100,
-            ease: "none",
-            scrollTrigger: {
-              trigger: balance,
-              start: "top 85%",
-              end: "bottom 35%",
-              scrub: true,
-              onUpdate: (self: any) => {
-                const w = balance.clientWidth || 1;
-                const dotCenter = ((self.progress * (w - 13)) + 6.5) / w * 100;
-                ticksArr.forEach((t: any, i: number) => {
-                  gsap.set(t, { opacity: tickXs[i] <= dotCenter ? 0.8 : 0.25 });
-                });
-                if (self.progress >= entregaAt && !entregaLive) {
-                  entregaLive = true;
-                  fireEntrega();
-                } else if (self.progress < entregaAt && entregaLive) {
-                  entregaLive = false;
-                  resetEntrega();
-                }
-              },
-            },
-          },
-        );
-      }
-    }
 
     /* 9. Re-sync sin refresh: ante refocus/visibilidad solo se re-sincroniza
        el estado activo desde el progreso actual del pin. */

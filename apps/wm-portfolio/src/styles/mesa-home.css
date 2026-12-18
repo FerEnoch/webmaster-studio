@@ -114,7 +114,16 @@ html { scroll-behavior: smooth; }
   text-shadow: 0 1px 16px rgba(7, 13, 14, 0.92), 0 0 4px rgba(7, 13, 14, 0.85);
 }
 .sec--enfoque .body { color: color-mix(in oklab, #e9f0ec 84%, transparent); }
-.video-band { position: absolute; inset: 0; z-index: 0; }
+/* Keep the clip and its fixed shade on an opaque, isolated surface.
+   The scrolling canvas and text reveals must not become its backdrop. */
+.video-band {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  isolation: isolate;
+  overflow: clip;
+  background: var(--bg);
+}
 .video-band video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .video-band video.is-poster,
 .card-media video.is-poster { background: transparent; }
@@ -320,19 +329,29 @@ html { scroll-behavior: smooth; }
 /* ---------- S5 · Alcance y seguimiento ---------- */
 .sec--alcance { min-height: 700px; display: flex; align-items: center; }
 .sec--alcance .wrap { padding-block: 7rem 6rem; width: 100%; }
-.balance { position: relative; margin-top: 5rem; height: 40px; }
+.alcance-timeline {
+  --rail-dot: 13px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.65rem;
+  margin-top: clamp(2.5rem, 7vw, 5rem);
+}
+.alcance-timeline.is-live {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: auto 40px auto auto;
+  column-gap: 0;
+}
+.balance { position: relative; grid-column: 1 / -1; height: 40px; }
+.is-live > .balance { grid-row: 2; }
 .balance-line {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 19px;
+  inset: 19px 0 auto;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(208, 138, 62, 0.55) 12%, rgba(208, 138, 62, 0.55) 88%, transparent);
-  transition: background-color 0.35s ease, box-shadow 0.35s ease;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--copper) 60%, transparent) 12% 88%, transparent);
 }
-.balance-line.is-entrega {
-  background: rgba(208, 138, 62, 0.95);
-  box-shadow: 0 0 12px rgba(208, 138, 62, 0.55);
+.is-complete .balance-line {
+  background: var(--copper);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--copper) 55%, transparent);
 }
 .tick {
   position: absolute;
@@ -342,56 +361,30 @@ html { scroll-behavior: smooth; }
   background: var(--copper);
   opacity: 0.25;
 }
+.tick.is-reached { opacity: 0.8; }
 .cw-track {
+  display: none;
   position: absolute;
   left: 0;
-  top: 13px;
-  width: calc(100% - 13px);
-  height: 13px;
+  top: calc(19.5px - var(--rail-dot) / 2);
+  width: calc(100% - var(--rail-dot));
   pointer-events: none;
 }
+.is-live .cw-track { display: block; }
 .counterweight {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 13px;
-  height: 13px;
+  width: var(--rail-dot);
+  height: var(--rail-dot);
   border-radius: 50%;
   background: var(--copper);
-  box-shadow: 0 0 0 5px rgba(208, 138, 62, 0.15), 0 0 22px rgba(208, 138, 62, 0.3);
-}
-.entrega-pulse {
-  position: absolute;
-  left: 92%;
-  top: 19px;
-  width: 13px;
-  height: 13px;
-  margin: -6px 0 0 -6px;
-  border: 1px solid rgba(208, 138, 62, 0.9);
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-}
-.entrega-glow {
-  position: absolute;
-  left: 92%;
-  top: 19px;
-  width: 420px;
-  height: 420px;
-  margin: -210px 0 0 -210px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(208, 138, 62, 0.32), rgba(208, 138, 62, 0.08) 45%, transparent 72%);
-  opacity: 0;
-  z-index: -1;
-  pointer-events: none;
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--copper) 16%, transparent), 0 0 18px color-mix(in oklab, var(--copper) 32%, transparent);
 }
 .balance-legend {
   display: flex;
+  grid-column: 1 / -1;
   justify-content: space-between;
-  margin-top: 1.1rem;
-  max-width: 82rem;
+  margin-top: 0.65rem;
   font-size: 0.62rem;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -400,96 +393,108 @@ html { scroll-behavior: smooth; }
   top: 16px;
   width: 7px;
   height: 7px;
-  margin-left: -3px;
+  translate: -50% 0;
   border-radius: 50%;
-  border: 1px solid rgba(208, 138, 62, 0.65);
-  background: color-mix(in oklab, var(--bg) 55%, transparent);
+  border: 1px solid var(--copper);
+  background: var(--bg);
 }
-.milestone-mark--entrega {
-  background: var(--copper);
-  box-shadow: 0 0 10px rgba(208, 138, 62, 0.55);
-}
-.milestones {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.85rem;
-  margin-top: 2.4rem;
-}
-.milestone {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  min-width: 0;
-  padding: 0.8rem 0.85rem 0.95rem;
-  border: 1px solid color-mix(in oklab, #e9f0ec 15%, transparent);
-  border-radius: var(--wm-radius);
-  background: color-mix(in oklab, #e9f0ec 3%, #0e1a1c);
-  overflow: hidden;
-}
-.milestone:before {
+.is-live .milestone-mark::before {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(208, 138, 62, 0.45), transparent);
+  left: 2px;
+  bottom: 100%;
+  width: 1px;
+  height: 1.65rem;
+  background: color-mix(in oklab, var(--copper) 35%, transparent);
+}
+.is-live .milestone-mark--below::before { bottom: auto; top: 100%; }
+.milestone-mark.is-reached { background: var(--copper); }
+.milestone-mark.is-reached::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1px solid var(--copper);
+  animation: milestone-ring 420ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+.milestone-mark--entrega.is-reached { box-shadow: 0 0 12px var(--copper); }
+.milestone-mark--entrega.is-reached::after {
+  inset: -7px;
+  animation-duration: 650ms;
+}
+@keyframes milestone-ring {
+  from { transform: scale(0.65); opacity: 0.9; }
+  to { transform: scale(2.25); opacity: 0; }
+}
+.milestone {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: clamp(0.32rem, 1vw, 0.7rem);
+  border: 1px solid color-mix(in oklab, var(--fg) 15%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--fg) 3%, var(--bg));
+}
+.is-live > .milestone {
+  opacity: 0;
+  grid-column: var(--column);
+  grid-row: 1;
+  align-self: end;
+  justify-self: center;
+  width: min(calc(100% - 0.5rem), 9rem);
+}
+.is-live > .milestone:nth-of-type(even) { grid-row: 3; align-self: start; }
+.is-live > .milestone.is-reached {
+  opacity: 1;
+  border-color: color-mix(in oklab, var(--copper) 45%, transparent);
+  animation: milestone-land 320ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+.is-live > .milestone--entrega.is-reached {
+  background: color-mix(in oklab, var(--copper) 12%, var(--bg));
+  box-shadow: 0 0 24px -7px color-mix(in oklab, var(--copper) 55%, transparent);
+}
+@keyframes milestone-land {
+  from { transform: scale(0.96) translateY(3px); }
+  to { transform: none; }
 }
 .milestone-art {
-  position: relative;
-  margin: 0.1rem 0 0.5rem;
-  border: 1px solid color-mix(in oklab, #e9f0ec 11%, transparent);
-  border-radius: 0.5rem;
-  background-color: color-mix(in oklab, #0e1a1c 55%, transparent);
-  background-image:
-    radial-gradient(70% 80% at 78% 18%, rgba(208, 138, 62, 0.07), transparent 70%),
-    repeating-linear-gradient(90deg, color-mix(in oklab, #e9f0ec 7%, transparent) 0 1px, transparent 1px 18px),
-    repeating-linear-gradient(0deg, color-mix(in oklab, #e9f0ec 6%, transparent) 0 1px, transparent 1px 18px);
-  overflow: hidden;
+  width: min(100%, 4.5rem);
+  border-radius: 0.3rem;
+  background: repeating-linear-gradient(90deg, color-mix(in oklab, var(--fg) 6%, transparent) 0 1px, transparent 1px 12px);
 }
 .milestone-art svg { display: block; width: 100%; height: auto; }
-.milestone-step {
-  margin: 0;
-  font-size: 0.56rem;
-  font-weight: 650;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
 .milestone-title {
   margin: 0;
-  font-size: 1.02rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size: clamp(0.75rem, 1.6vw, 1rem);
   line-height: 1.15;
 }
 .milestone-note {
   margin: 0;
-  font-size: 0.78rem;
-  line-height: 1.4;
+  font-size: clamp(0.72rem, 1.25vw, 0.82rem);
+  line-height: 1.3;
   color: var(--muted);
-  text-wrap: pretty;
 }
 .milestone-title,
-.milestone-note { min-width: 0; overflow-wrap: anywhere; }
-.milestone--entrega {
-  border-color: rgba(208, 138, 62, 0.45);
-  background: linear-gradient(180deg, color-mix(in oklab, #d08a3e 9%, #0e1a1c), color-mix(in oklab, #e9f0ec 3%, #0e1a1c));
-  box-shadow: 0 0 0 1px rgba(208, 138, 62, 0.14), 0 18px 42px -26px rgba(208, 138, 62, 0.55);
+.milestone-note { overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .is-live > .milestone {
+    grid-column: var(--pair) / span 2;
+    justify-self: stretch;
+    margin-inline: 0.2rem;
+    width: auto;
+  }
+  .is-live .milestone-title { font-size: clamp(0.75rem, 2.1vw, 0.94rem); }
 }
-.milestone--entrega .milestone-step { color: var(--copper); }
-.milestone--entrega .milestone-art {
-  border-color: rgba(208, 138, 62, 0.35);
-  background-image:
-    radial-gradient(70% 80% at 78% 18%, rgba(208, 138, 62, 0.18), transparent 70%),
-    repeating-linear-gradient(90deg, color-mix(in oklab, #e9f0ec 7%, transparent) 0 1px, transparent 1px 18px),
-    repeating-linear-gradient(0deg, color-mix(in oklab, #e9f0ec 6%, transparent) 0 1px, transparent 1px 18px);
-}
-.milestone--entrega .milestone-art svg { filter: drop-shadow(0 0 8px rgba(208, 138, 62, 0.35)); }
-.milestone--entrega.is-entrega {
-  box-shadow: 0 0 0 1px rgba(208, 138, 62, 0.45), 0 0 34px rgba(208, 138, 62, 0.38), 0 18px 42px -26px rgba(208, 138, 62, 0.6);
+
+@media (max-height: 490px) {
+  /* Reserve the space below the wrapped header for the alternating cards and their copy. */
+  .alcance-timeline.is-live { grid-template-rows: auto 40px auto; row-gap: 0.2rem; }
+  .is-live > .milestone { padding: 0.25rem; gap: 0.15rem; }
+  .is-live .milestone-art,
+  .is-live .balance-legend { display: none; }
+  .is-live .milestone-mark::before { height: 1.1rem; }
 }
 
 /* ---------- S6 · Contacto ---------- */
@@ -660,25 +665,4 @@ html { scroll-behavior: smooth; }
   .sec--demos.is-live [data-reveal-group] .body { -webkit-line-clamp: 2; }
   .sec--demos.is-live .caps { display: none; }
   .sec--demos.is-live .card-tagline { -webkit-line-clamp: 1; }
-}
-
-@media (max-width: 1080px) {
-  .milestones { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-@media (max-width: 620px) {
-  .milestones { grid-template-columns: 1fr; gap: 0.75rem; margin-top: 1.8rem; }
-  .milestone {
-    display: grid;
-    grid-template-columns: 5.6rem minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-    column-gap: 0.85rem;
-    align-items: start;
-    padding: 0.75rem;
-  }
-  .milestone-art { grid-column: 1; grid-row: 1 / 4; margin: 0; }
-  .milestone-step,
-  .milestone-title,
-  .milestone-note { grid-column: 2; }
-  .milestone-step { margin-top: 0.15rem; }
 }
