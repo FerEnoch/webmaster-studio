@@ -6,6 +6,8 @@ const scope = inventory();
 const groups = getRubroGroups();
 const selected = (id) => scope.selected.some((app) => app.name === `wm-${id}`);
 
+const studioAliases = { '/servicios/': 'servicios', '/contacto/': 'contacto', '/legal/': 'legal' };
+
 // Always runs, even when a valid warm no-op explicitly skips all app tests.
 test('scope inventory is explicit', async ({}, info) => {
   const summary = { mode: process.env.E2E_SCOPE ?? 'all', reason: scope.reason,
@@ -21,11 +23,13 @@ for (const route of scope.routes) {
   const app = owner(route);
   test(`render and reload ${app.name} ${route}`, async ({ page }) => {
     test.skip(!scope.selected.includes(app), `Unchanged ${app.name}: ${scope.reason}`);
+    const section = studioAliases[route];
     for (const navigate of [() => page.goto(route), () => page.reload()]) {
       const response = await navigate();
       expect(response.status(), route).toBe(200);
       expect(response.headers()['content-type']).toContain('text/html');
-      expect(new URL(page.url()).pathname).toBe(route);
+      if (section) await expect(page).toHaveURL(`/demos/#${section}`);
+      else expect(new URL(page.url()).pathname).toBe(route);
       await expect(page.getByRole('main')).toBeVisible();
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
       await expect(page.getByRole('heading', { level: 1 }).first()).toContainText(/\S/);
@@ -63,73 +67,24 @@ for (const app of scope.apps) {
   });
 }
 
-async function catalogue(page, query = '') {
-  expect((await page.goto('/demos/' + query)).status()).toBe(200);
-  const group = page.getByRole('group', { name: 'Filtrar soluciones por industria' });
-  await hydrate(group.getByRole('button').first());
-  await expect(page.locator('[data-wm-filter-live]')).not.toBeEmpty();
-  return group;
-}
-
-async function results(page, demos, filter = 'todos', name) {
-  const ids = demos.map((demo) => demo.id);
-  const cards = page.locator('[data-wm-rubro-card]');
-  await expect(cards.filter({ visible: true })).toHaveCount(ids.length);
-  for (const demo of RUBROS) {
-    const card = page.locator(`[data-wm-rubro-card="${demo.id}"]`);
-    await expect(card).toHaveAttribute('aria-hidden', String(!ids.includes(demo.id)));
-    if (ids.includes(demo.id)) {
-      await expect(card).toBeVisible();
-      await expect(card.locator(`a[href="${demo.demoUrl}"]`).first()).toHaveAttribute('data-astro-reload', '');
-    } else await expect(card).toBeHidden();
-  }
-  const count = ids.length;
-  const announcement = filter === 'todos' ? `Mostrando las ${count} soluciones por industria.`
-    : `Mostrando ${count} ${count === 1 ? 'solución' : 'soluciones'}: ${name}.`;
-  await expect(page.locator('[data-wm-filter-live]')).toHaveText(announcement);
-  await expect.poll(() => new URL(page.url()).searchParams.get('rubro')).toBe(filter === 'todos' ? null : filter);
-}
-
-test('hydrated family chips, counts, and all-results reset', async ({ page }) => {
-  test.skip(!selected('portfolio'), 'Portfolio unchanged');
-  const chips = await catalogue(page, '?source=e2e#catalogue');
-  await expect(chips.getByRole('button')).toHaveCount(groups.length + 1);
-  for (const name of ['Concesionarios', 'Multiservicios', 'Estética', 'Institucional y educativo', 'Inmobiliaria', 'Estudios profesionales']) {
-    await expect(chips.getByRole('button', { name, exact: true })).toBeVisible();
-  }
-  await results(page, RUBROS);
-  for (const group of groups) {
-    const chip = chips.getByRole('button', { name: group.nombre, exact: true });
-    await chip.click();
-    await expect(chip).toHaveAttribute('aria-pressed', 'true');
-    await expect(chips.locator('[aria-pressed="true"]')).toHaveCount(1);
-    await results(page, group.demos, group.id, group.nombre);
-  }
-  await chips.getByRole('button', { name: /^Todas/ }).click();
-  await results(page, RUBROS);
-  expect(new URL(page.url()).search).toBe('?source=e2e');
-  expect(new URL(page.url()).hash).toBe('#catalogue');
-});
-
 for (const group of groups.filter((group) => ['lavadero', 'arquitectura'].includes(group.id))) {
-  test(`family and premium deep links ${group.id}`, async ({ page }) => {
+  test(`legacy family and premium deep links ${group.id} reach their original demos`, async ({ page }) => {
     test.skip(!selected('portfolio'), 'Portfolio unchanged');
-    await catalogue(page, `?rubro=${group.id}`);
-    await results(page, group.demos, group.id, group.nombre);
+    const family = page.locator(`details[data-wm-rubro-grupo="${group.id}"]`);
+    await page.goto(`/demos/?rubro=${group.id}`);
+    await expect(family).toHaveJSProperty('open', true);
     for (const demo of group.demos.filter((demo) => demo.id !== group.id)) {
-      const chips = await catalogue(page, `?rubro=${demo.id}&source=e2e#catalogue`);
-      const family = chips.getByRole('button', { name: group.nombre, exact: true });
-      await expect(family).toHaveAttribute('aria-pressed', 'true');
-      await results(page, [demo], demo.id, demo.nombre);
-      await page.reload();
-      await hydrate(family);
-      await results(page, [demo], demo.id, demo.nombre);
-      await family.click();
-      await results(page, group.demos, group.id, group.nombre);
-      expect(new URL(page.url()).searchParams.get('source')).toBe('e2e');
-      expect(new URL(page.url()).hash).toBe('#catalogue');
-      await page.locator(`[data-wm-rubro-card="${demo.id}"] a[href="${demo.demoUrl}"]`).first().click();
-      await expect(page).toHaveURL(new RegExp(`${demo.demoUrl}$`));
+      const address = `/demos/?rubro=${demo.id}&source=e2e#catalogue`;
+      const card = family.locator(`[data-wm-rubro-card="${demo.id}"]`);
+      await page.goto(address);
+      for (const navigate of [async () => {}, () => page.reload()]) {
+        await navigate();
+        await expect(page).toHaveURL(address);
+        await expect(family).toHaveJSProperty('open', true);
+        await expect(card.getByRole('heading')).toBeInViewport();
+      }
+      await card.getByRole('link', { name: /^Ver demo en vivo/ }).click();
+      await expect(page).toHaveURL(demo.demoUrl);
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
     }
   });
@@ -246,71 +201,20 @@ test('studio shows washing and the bar in the standard car wash cover', async ({
   expect((await page.goto('/')).status()).toBe(200);
   await expect(page.locator('#demos #panel-multiservicios video')).toHaveAttribute('poster', '/media/portada-lavadero.webp');
   expect((await page.goto('/demos/?rubro=lavadero')).status()).toBe(200);
-  // Las cards del catálogo muestran el recorrido en video: el póster
-  // distingue cada demo (la foto de pool vive solo en el panel del home).
-  await expect(page.locator('[data-wm-rubro-card="lavadero"] video')).toHaveAttribute('poster', '/media/lavadero-recorrido.webp');
-  await expect(page.locator('[data-wm-rubro-card="lavadero-premium"] video')).toHaveAttribute('poster', '/media/lavadero-premium-recorrido.webp');
+  // 04 usa las capturas de cada demo, sin reproducir recorridos en el catálogo.
+  await expect(page.locator('[data-wm-rubro-card="lavadero"] img')).toHaveAttribute('src', '/media/lavadero-recorrido.webp');
+  await expect(page.locator('[data-wm-rubro-card="lavadero-premium"] img')).toHaveAttribute('src', '/media/lavadero-premium-recorrido.webp');
   const image = await page.request.get('/media/portada-lavadero.webp');
   expect(image.status()).toBe(200);
   expect(image.headers()['content-type']).toBe('image/webp');
 });
 
-test('studio catalogue explains future growth with standard and premium service demos', async ({ page }) => {
+test('unknown legacy catalogue query falls back without losing other URL state', async ({ page }) => {
   test.skip(!selected('portfolio'), 'Portfolio unchanged');
-  await catalogue(page);
-  await expect(page.getByText('Explorá ejemplos de sitios y aplicaciones adaptados a distintas actividades. Filtrá por industria para conocer sus funcionalidades y recorridos.', { exact: true })).toBeVisible();
-  const note = page.getByText('Vamos a sumar demos a cada categoría para mostrar las opciones estándar y premium del servicio de Webmaster Studio.', { exact: true });
-  await expect(note).toBeVisible();
-  await expect(page.locator('[data-wm-rubro-card]')).toHaveCount(RUBROS.length);
-});
-
-test('studio services introduces the service cards only once', async ({ page }) => {
-  test.skip(!selected('portfolio'), 'Portfolio unchanged');
-  expect((await page.goto('/servicios/')).status()).toBe(200);
-  const main = page.getByRole('main');
-  await expect(main.getByRole('heading', { name: 'Servicios de desarrollo de software', level: 1 })).toBeVisible();
-  await expect(main.getByRole('heading', { name: 'Desarrollo de software para tu organización', exact: true })).toHaveCount(0);
-  const cards = main.locator('section').first().getByRole('article');
-  await expect(cards.getByRole('heading')).toHaveText([
-    'Análisis y cotización', 'Sitios web por industria', 'Aplicaciones e integraciones', 'Mantenimiento y soporte',
-  ]);
-});
-
-test('studio contact reuses the home inquiry form and keeps the contact details', async ({ page }) => {
-  test.skip(!selected('portfolio'), 'Portfolio unchanged');
-  expect((await page.goto('/contacto/')).status()).toBe(200);
-  const main = page.getByRole('main');
-  await expect(main.getByText('Evaluación inicial', { exact: true })).toHaveCount(0);
-  await expect(main.getByText('Datos de contacto', { exact: true })).toBeVisible();
-  await expect(main.getByRole('link', { name: 'ferenoch.dev@gmail.com', exact: true })).toHaveAttribute('href', 'mailto:ferenoch.dev@gmail.com');
-  const name = main.getByRole('textbox', { name: 'Tu nombre u organización', exact: true });
-  await hydrate(name);
-  await expect(main.getByRole('combobox', { name: 'Industria (opcional)', exact: true })).toBeVisible();
-  const submit = main.getByRole('button', { name: 'Revisar y enviar por WhatsApp', exact: true });
-  await name.fill('Organización de ejemplo');
-  await submit.click();
-  await expect(main.getByRole('alert')).toHaveText('Ingresá un teléfono o un email de contacto.');
-  // S7: WhatsApp mode has no status row; it only applies to the form/worker path.
-  await expect(main.getByText('Estado', { exact: true })).toHaveCount(0);
-  await expect(main.getByText('Sin enviar', { exact: true })).toHaveCount(0);
-  await expect(main.getByRole('status')).toHaveCount(0);
-  await main.getByRole('textbox', { name: 'Email', exact: true }).fill('demo@example.com');
-  await submit.click();
-  await expect(main.getByRole('status')).toContainText('Tu consulta está lista');
-  await expect(main.getByText('Estado', { exact: true })).toHaveCount(0);
-  await expect(main.getByText('Lista para enviar por WhatsApp', { exact: true })).toHaveCount(0);
-  await expect(main.getByRole('link', { name: 'Enviar por WhatsApp', exact: true })).toHaveAttribute('href', /wa\.me\/5493426121468/);
-  await main.getByRole('button', { name: 'Revisar datos', exact: true }).click();
-  await expect(name).toHaveValue('Organización de ejemplo');
-});
-
-test('unknown query falls back without losing other URL state', async ({ page }) => {
-  test.skip(!selected('portfolio'), 'Portfolio unchanged');
-  const chips = await catalogue(page, '?rubro=__unknown__&source=e2e#catalogue');
-  await results(page, RUBROS);
-  await expect(chips.getByRole('button', { name: /^Todas/ })).toHaveAttribute('aria-pressed', 'true');
-  expect(new URL(page.url()).search).toBe('?source=e2e');
-  expect(new URL(page.url()).hash).toBe('#catalogue');
+  await page.goto('/demos/?rubro=__unknown__&source=e2e#catalogue');
+  await expect(page).toHaveURL('/demos/?source=e2e#catalogue');
+  await expect(page.locator('#catalogue details[open]')).toHaveCount(0);
+  await expect(page.locator('#catalogue details')).toHaveCount(groups.length);
 });
 
 test('hydrated demo financing calculator updates and restores published payments', async ({ page }) => {

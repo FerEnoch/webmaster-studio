@@ -1,4 +1,4 @@
-import { test, expect, hydrate } from './browser.mjs';
+import { test, expect } from './browser.mjs';
 import { inventory } from './inventory.mjs';
 import { readFile } from 'node:fs/promises';
 
@@ -36,25 +36,25 @@ function onlyLocalGets(page, baseURL) {
   return unexpected;
 }
 
-test('Locales y tiendas shows one family chip, with distinct covers and real links to both demos', async ({ page }, info) => {
+test('Locales y tiendas shows one native family, with distinct covers and real links to both demos', async ({ page }, info) => {
   test.skip(!selected('wm-portfolio'), 'Portfolio unchanged');
   expect((await page.goto('/demos/')).status()).toBe(200);
-  const chip = page.getByRole('button', { name: /^Locales y tiendas\b/ });
-  await hydrate(chip);
-  await expect(chip).toHaveCount(1);
-  await chip.click();
-  await expect(chip).toHaveAttribute('aria-pressed', 'true');
-  await expect(page).toHaveURL(new RegExp(`\\?rubro=${family}$`));
+  const group = page.locator('#grupo-locales-y-tiendas');
+  const summary = group.locator('summary');
+  await expect(summary.getByRole('heading', { name: 'Locales y tiendas', exact: true })).toHaveCount(1);
+  await summary.click();
+  await expect(group).toHaveJSProperty('open', true);
+  await expect(page).toHaveURL(`/demos/?rubro=${family}#soluciones`);
   const cards = page.locator('[data-wm-rubro-card]:visible');
   await expect(cards).toHaveCount(2);
-  const telarCard = cards.filter({ has: page.getByText('Catalogo online', { exact: true }) });
-  const tramaCard = cards.filter({ has: page.getByText('Ecommerce', { exact: true }) });
-  // Real, distinct, locally hosted video posters (no SVG data URIs).
+  const telarCard = cards.filter({ has: page.getByRole('heading', { name: 'Catálogo online', exact: true }) });
+  const tramaCard = cards.filter({ has: page.getByRole('heading', { name: 'Ecommerce', exact: true }) });
+  // Distinct, locally hosted previews without video.
   const coverSrcs = [];
   for (const [card, file] of [[telarCard, 'locales-catalogo-recorrido'], [tramaCard, 'tiendas-ecommerce-recorrido']]) {
-    const player = card.locator('video');
-    await player.scrollIntoViewIfNeeded();
-    const poster = await player.getAttribute('poster');
+    const image = card.getByRole('img');
+    await image.scrollIntoViewIfNeeded();
+    const poster = await image.getAttribute('src');
     expect(poster).toBe(`/media/${file}.webp`);
     const response = await page.request.get(poster);
     expect(response.status()).toBe(200);
@@ -65,7 +65,7 @@ test('Locales y tiendas shows one family chip, with distinct covers and real lin
   await page.screenshot({ path: info.outputPath('locales-y-tiendas-cards.png'), fullPage: true, animations: 'disabled' });
 
   for (const [card, base, title] of [[telarCard, telar, /^Telar ·/], [tramaCard, trama, /^Trama ·/]]) {
-    const cta = card.getByRole('link', { name: 'Explorar solución' });
+    const cta = card.getByRole('link', { name: /^Ver demo en vivo:/ });
     await expect(cta).toHaveAttribute('href', base);
     await expect(cta).toHaveAttribute('data-astro-reload', '');
     await cta.click();

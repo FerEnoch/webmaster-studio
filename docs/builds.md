@@ -7,13 +7,21 @@ output. `PUBLIC_SITE_URL` selects the canonical HTTP(S) origin (default:
 `https://webmaster-studio.pages.dev`); paths, credentials, queries and fragments
 are rejected before any build/cache writes.
 
-`/demos/` renders the shared `RubroExplorer.astro`: one native `<details>` group per
-industry family with its approved subtitle, demo cards and deep links. The component
-defaults groups closed for reuse; `/demos/` opts into `defaultOpen` to preserve the
-all-visible catalogue. `?rubro=<family id>` still filters through `RubroFilter`, opens
-and scrolls that family under the site header; selecting a filter chip reopens its
-group, and `Todas` opens every group. `#grupo-<id>` opens its group. Without
-JavaScript the groups toggle natively.
+`/demos/` is the canonical Contrapeso 04 surface. It renders
+`RubroExplorer.astro` with seven native `<details>` groups, closed by default,
+and eleven demo cards with local static previews. The explorer opens and positions
+the requested group below the site header and synchronizes manual toggles with
+browser history. Both `?rubro=<key>#soluciones` and `#grupo-<key>` open a group.
+Published links using `#catalogue`, older family/variant keys, or older
+`#grupo-<id>` anchors still resolve without the previous filter bar. JavaScript
+enhances links and motion; group and legal disclosures also toggle natively.
+
+The previous `/servicios/`, `/contacto/` and `/legal/` routes load a small
+compatibility page that forwards to the corresponding `/demos/#…` destination
+(and preserves known legal subanchors), with ordinary links when JavaScript is off.
+Contact prepares a WhatsApp draft and a mail draft; it sends a JSON request only
+when `PUBLIC_CONTACT_API_URL` is configured. The default deployment leaves that
+variable unset. Do not test submissions against a live endpoint.
 
 ## Commands
 

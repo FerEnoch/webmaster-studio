@@ -167,7 +167,9 @@ test('studio home and its existing navigation have no self-return action', async
   await services.click();
   await expect(page).toHaveURL('/demos/#servicios');
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
-  await page.locator('[data-wm-header]').locator('a.wm-display').click();
-  await expect(page).toHaveURL('/');
+  const secondaryBrand = header.getByRole('link', { name: 'Webmaster Studio.', exact: true });
+  await expect(secondaryBrand).toHaveAttribute('href', '/#hero');
+  await secondaryBrand.click();
+  await expect(page).toHaveURL('/#hero');
   await expect(studioHeading(page)).toBeVisible();
 });
