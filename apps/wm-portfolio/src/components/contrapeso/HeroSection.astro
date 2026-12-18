@@ -1,0 +1,34 @@
+---
+import { portfolio } from "../../content/portfolio";
+
+const hero = portfolio.hero;
+---
+
+<section class="sec sec--hero" id="hero" data-wm-hero aria-label="Inicio">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="arc-stage" aria-hidden="true">
+    <div class="arc-shadow"></div>
+    <div class="arc"><div class="arc-inner"></div><div class="sat"></div></div>
+  </div>
+  <div class="wrap">
+    <div data-reveal-group>
+      <div class="orbit" data-reveal aria-hidden="true">
+        <svg viewBox="0 0 104 104" fill="none" aria-hidden="true">
+          <path d="M35.5 23.42A33 33 0 1 0 68.5 23.42" stroke="currentColor" stroke-width="9"></path>
+          <path d="M14.5 52C14.5 77 30 94 52 94S89.5 77 89.5 52H80.5C78 68 67 75 52 75S26 68 23.5 52Z" fill="#D08A3E"></path>
+          <circle cx="52" cy="52" r="10" fill="currentColor"></circle>
+          <circle cx="52" cy="18" r="6.5" fill="currentColor"></circle>
+        </svg>
+      </div>
+      <p class="kicker" data-reveal>{hero.kicker}</p>
+      <h1 class="display display--hero" data-reveal>
+        {hero.title[0]}<br />{" "}{hero.title[1]}<br />{" "}<span>{hero.title[2]}</span>
+      </h1>
+      <p class="body hero-sub" data-reveal>{hero.subtitle}</p>
+      <div class="actions" data-reveal>
+        <a class="btn" href="#contacto">{hero.cta.label}</a>
+        <a class="btn btn--ghost" href="#demos">{hero.secondaryCta?.label ?? "Soluciones a medida"}</a>
+      </div>
+    </div>
+  </div>
+</section>
