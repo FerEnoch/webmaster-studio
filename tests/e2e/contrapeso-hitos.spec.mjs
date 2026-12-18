@@ -72,27 +72,40 @@ async function checkTimeline(page, screenshotName) {
   }));
   console.log(`${screenshotName} Alcance travel reference: ${JSON.stringify(travel)}`);
   await expect(timeline).toHaveCount(1);
-  const top = await timeline.evaluate((node) => node.getBoundingClientRect().top + scrollY);
-  await scrollTo(page, top + 28);
-  await expect(timeline).toHaveCSS('position', 'fixed');
-  const pinned = await timeline.evaluate((node) => {
-    const stage = node.getBoundingClientRect();
-    const rail = node.querySelector('.balance').getBoundingClientRect();
-    const dot = node.querySelector('.counterweight').getBoundingClientRect();
+  const geometry = () => section.evaluate((node) => {
+    const box = (selector) => node.querySelector(selector).getBoundingClientRect().toJSON();
+    const rail = box('.balance');
+    const dot = box('.counterweight');
+    const left = rail.left + dot.width / 2;
+    const width = rail.width - dot.width;
     const marks = [...node.querySelectorAll('.milestone-mark')].map((el) => {
-      const { left, width } = el.getBoundingClientRect();
-      return (left + width / 2 - rail.left - dot.width / 2) / (rail.width - dot.width);
+      const mark = el.getBoundingClientRect();
+      return (mark.left + mark.width / 2 - left) / width;
     });
-    return {
-      top: stage.top, bottom: stage.bottom, marks, left: rail.left + dot.width / 2, width: rail.width - dot.width,
-      rows: getComputedStyle(node).gridTemplateRows,
-    };
+    return { y: scrollY, section: node.getBoundingClientRect().toJSON(), rail,
+      header: document.querySelector('.top').getBoundingClientRect().bottom,
+      heading: box('h2'), intro: box('.body'), cta: box('.actions'), stage: box('.alcance-timeline'),
+      top: rail.top, left, width, marks, progress: (dot.left + dot.width / 2 - left) / width };
   });
   const viewport = page.viewportSize();
-  expect(pinned.top).toBeGreaterThanOrEqual((await page.locator('.top').boundingBox()).height - 1);
-  expect(pinned.bottom, `${screenshotName} pinned panel at ${pinned.top}px (grid rows: ${pinned.rows})`).toBeLessThanOrEqual(viewport.height + 1);
-  const start = Math.round(top - pinned.top);
+  const initial = await geometry();
+  const entry = Math.round(initial.section.top + initial.y - initial.header);
+  let pinned;
+  // Discover progress via the rendered dot, without assuming which DOM node pins.
+  for (let y = entry - 4; y <= entry + initial.section.height; y += 16) {
+    await scrollTo(page, y);
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    const view = await geometry();
+    if (view.progress > .018) {
+      pinned = view;
+      break;
+    }
+  }
+  expect(pinned, 'dot starts moving in Alcance').toBeTruthy();
   const movement = travel.initialDistance / 0.7;
+  const start = Math.round(pinned.y - pinned.progress * movement);
+  expect(pinned.stage.top).toBeGreaterThanOrEqual(pinned.header - 1);
+  expect(pinned.stage.bottom, `${screenshotName}: timeline fits below the header`).toBeLessThanOrEqual(viewport.height + 1);
   const dotX = () => section.locator('.counterweight').evaluate((node) => {
     const { left, width } = node.getBoundingClientRect();
     return left + width / 2;
@@ -101,9 +114,33 @@ async function checkTimeline(page, screenshotName) {
     await expect.poll(async () => Math.abs((await dotX()) - (pinned.left + pinned.width * progress))).toBeLessThan(2);
   };
   const stillPinned = async () => {
-    await expect.poll(async () => Math.abs((await timeline.boundingBox()).y - pinned.top)).toBeLessThan(2);
-    await expect(timeline).toHaveCSS('position', 'fixed');
+    await expect.poll(async () => Math.abs((await geometry()).rail.top - pinned.rail.top)).toBeLessThan(2);
+    const view = await geometry();
+    console.log(`${screenshotName} Alcance at native scroll ${view.y}: ${JSON.stringify(Object.fromEntries(['heading', 'intro', 'cta', 'rail'].map((key) => [key, view[key].top - pinned[key].top])))}`);
+    for (const key of ['heading', 'intro', 'cta']) {
+      expect.soft(Math.abs(view[key].top - pinned[key].top), `${screenshotName}: pinned ${key} at scroll ${view.y}; was ${pinned[key].top}, got ${view[key].top}`).toBeLessThan(2);
+    }
+    expect.soft(view.heading.top, 'heading clears sticky header').toBeGreaterThanOrEqual(view.header - 1);
+    expect.soft(view.intro.bottom, 'introduction clears alternating cards').toBeLessThanOrEqual(view.stage.top);
+    expect(view.stage.bottom, 'whole timeline fits beneath header').toBeLessThanOrEqual(viewport.height + 1);
   };
+  await scrollTo(page, start - 4);
+  const approach = await geometry();
+  await scrollTo(page, start + 4);
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  const entered = await geometry();
+  for (const key of ['heading', 'intro', 'rail']) {
+    expect.soft(Math.abs(entered[key].top - approach[key].top), `${key} has no jump entering pin`).toBeLessThanOrEqual(9);
+  }
+  const labels = section.locator('.balance-legend span');
+  await expect(labels).toHaveText(['Definición', 'Desarrollo', 'Entrega']);
+  for (const label of await labels.all()) {
+    const style = await label.evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { visible: el.getBoundingClientRect().height > 0, weight: Number(css.fontWeight), size: parseFloat(css.fontSize) };
+    });
+    expect.soft(style.visible && style.weight >= 650 && style.size >= 10, 'prominent stage caption').toBe(true);
+  }
   await scrollTo(page, start);
   const ticks = section.locator('.tick');
   await closeTo(0);
@@ -120,11 +157,21 @@ async function checkTimeline(page, screenshotName) {
     await expect.poll(dotX).toBeGreaterThan(markX);
     await closeTo((markY + 3 - start) / movement);
     await expect(cards.nth(i)).toHaveCSS('animation-name', 'milestone-land');
+    const style = await cards.nth(i).evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { tilt: parseFloat(css.rotate) || 0, width: parseFloat(css.width) };
+    });
+    expect.soft(Math.abs(style.tilt), `card ${i + 1} has a visible resting tilt`).toBeGreaterThanOrEqual(2);
+    const maxWidth = viewport.width > 760 ? 134 : pinned.rail.width / 3 * .93;
+    expect.soft(style.width, `card ${i + 1} is compact`).toBeLessThanOrEqual(maxWidth);
     const card = await cards.nth(i).boundingBox();
     const line = await section.locator('.balance-line').boundingBox();
     if (i % 2 === 0) expect(card.y + card.height).toBeLessThan(line.y);
     else expect(card.y).toBeGreaterThan(line.y);
-    if (i === 2) await page.screenshot({ path: `${evidence}/${screenshotName}-alcance-mid.png` });
+    if (i === 2) {
+      await stillPinned();
+      await page.screenshot({ path: `${evidence}/${screenshotName}-alcance-mid.png` });
+    }
   }
   await expect(section.locator('.milestone-step')).toHaveCount(0);
   await scrollTo(page, Math.ceil(start + movement + 120));
@@ -132,6 +179,19 @@ async function checkTimeline(page, screenshotName) {
   await closeTo(1);
   await expect.poll(visibleCount).toBe(6);
   await expect(ticks.last()).toHaveCSS('opacity', '0.8');
+  const finish = await section.locator('.balance').evaluate((node) => ({
+    trace: node.querySelector('.balance-trace') ? getComputedStyle(node.querySelector('.balance-trace')).transform : 'none',
+    halo: getComputedStyle(node, '::after').opacity,
+  }));
+  expect.soft(finish.trace).not.toBe('none');
+  expect.soft(Number(finish.halo)).toBeGreaterThan(0);
+  const overlap = await timeline.evaluate((node) => {
+    const items = [...node.querySelectorAll('.milestone, .balance-legend span')].map((el) => el.getBoundingClientRect());
+    return items.some((a, i) => items.slice(i + 1).some((b) =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1));
+  });
+  expect.soft(overlap, 'cards and legible labels do not overlap').toBe(false);
   for (const note of await section.locator('.milestone-note').all()) {
     const textInsideCardAndViewport = await note.evaluate((node) => {
       const range = document.createRange();
@@ -147,12 +207,18 @@ async function checkTimeline(page, screenshotName) {
   await page.screenshot({ path: `${evidence}/${screenshotName}-alcance-complete.png` });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
   await scrollTo(page, Math.ceil(start + movement + viewport.height));
-  await expect(timeline).not.toHaveCSS('position', 'fixed');
+  await expect.poll(async () => Math.abs((await geometry()).rail.top - pinned.rail.top), { message: 'pin releases into native scroll' }).toBeGreaterThan(20);
   await expect.poll(visibleCount).toBe(6);
   await scrollTo(page, Math.round(start + movement * 0.5));
   await stillPinned();
   await closeTo(0.5);
   await expect.poll(visibleCount).toBe(3);
+  const beforeWheel = (await geometry()).y;
+  await page.mouse.move(viewport.width / 2, Math.floor(viewport.height * .65));
+  await page.mouse.wheel(0, 42);
+  await expect.poll(async () => (await geometry()).y - beforeWheel).toBe(42);
+  await stillPinned();
+  await closeTo((beforeWheel + 42 - start) / movement);
   await scrollTo(page, start - 10);
   await expect.poll(visibleCount).toBe(0);
   await expect(ticks.last()).toHaveCSS('opacity', '0.25');
@@ -160,6 +226,7 @@ async function checkTimeline(page, screenshotName) {
 
 test('Alcance pins, crosses six alternating cards at 70% speed, holds and reverses', async ({ page }, info) => {
   test.skip(!portfolioSelected, 'Portfolio unchanged');
+  if (info.project.name === 'desktop') await page.setViewportSize({ width: 1440, height: 900 });
   await checkTimeline(page, info.project.name);
 });
 
@@ -167,4 +234,10 @@ test('Alcance remains fully in view on a short narrow viewport', async ({ page }
   test.skip(!portfolioSelected || info.project.name !== 'mobile', 'Short mobile variant');
   await page.setViewportSize({ width: 320, height: 420 });
   await checkTimeline(page, 'mobile-short');
+});
+
+test('Alcance remains fully in view on a short wide viewport', async ({ page }, info) => {
+  test.skip(!portfolioSelected || info.project.name !== 'desktop', 'Short desktop variant');
+  await page.setViewportSize({ width: 1280, height: 520 });
+  await checkTimeline(page, 'desktop-short');
 });
