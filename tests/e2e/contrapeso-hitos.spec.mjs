@@ -6,6 +6,117 @@ const portfolioSelected = inventory().selected.some((app) => app.name === 'wm-po
 const evidence = '/tmp/contrapeso-v2';
 const scrollTo = (page, top) => page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
 
+async function measureBrightness({ selections, width, height, source }) {
+  const response = await fetch(source);
+  if (!response.ok) throw new Error(`Could not load video reference: HTTP ${response.status}`);
+  // The preview server does not support range requests. A detached blob video
+  // can seek the same asset without touching playback of the captured element.
+  const url = URL.createObjectURL(await response.blob());
+  const decoder = document.createElement('video');
+  decoder.preload = 'auto';
+  const waitFor = (type, action) => new Promise((resolve, reject) => {
+    const remove = () => {
+      decoder.removeEventListener(type, ready);
+      decoder.removeEventListener('error', failed);
+    };
+    const ready = () => { remove(); resolve(); };
+    const failed = () => { remove(); reject(new Error(`Video reference ${type}: ${decoder.error?.message}`)); };
+    decoder.addEventListener(type, ready);
+    decoder.addEventListener('error', failed);
+    action();
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = 24;
+  canvas.height = 12;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const read = (image, x, y, w, h) => {
+    ctx.drawImage(image, x, y, w, h, 0, 0, canvas.width, canvas.height);
+    const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    return Array.from({ length: canvas.width * canvas.height }, (_, i) =>
+      .2126 * rgba[4 * i] + .7152 * rgba[4 * i + 1] + .0722 * rgba[4 * i + 2]);
+  };
+  const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const signature = (pixels) => {
+    const offset = mean(pixels);
+    const spread = Math.max(3, Math.sqrt(mean(pixels.map((value) => (value - offset) ** 2))));
+    return pixels.map((value) => (value - offset) / spread);
+  };
+  const witnesses = ({ adjacent, broad }) => [...adjacent, ...broad];
+
+  try {
+    await waitFor('loadeddata', () => { decoder.src = url; });
+    // teclado-4907.mp4 has a constant 24000/1001 fps cadence. Seeking to each
+    // frame's midpoint avoids selecting the previous frame at a rounded PTS.
+    const step = 1001 / 24_000;
+    const count = Math.round(decoder.duration / step);
+    const indexOf = ({ time }) => Math.round(time / step);
+    const cache = new Map();
+    let currentIndex;
+    const decode = async (reference, index) => {
+      const { crop, patches } = reference;
+      const key = `${index}:${crop.width}:${crop.height}:${patches[0].y - crop.y}`;
+      if (cache.has(key)) return cache.get(key);
+      if (currentIndex !== index) {
+        await waitFor('seeked', () => { decoder.currentTime = (index + .5) * step; });
+        currentIndex = index;
+      }
+      const scale = Math.max(crop.width / decoder.videoWidth, crop.height / decoder.videoHeight);
+      const left = (decoder.videoWidth * scale - crop.width) / 2 - crop.x;
+      const top = (decoder.videoHeight * scale - crop.height) / 2 - crop.y;
+      const pixels = (p) => read(decoder, (p.x + left) / scale, (p.y + top) / scale, p.w / scale, p.h / scale);
+      const result = { detail: witnesses(reference).map((p) => signature(pixels(p))), luma: patches.map((p) => mean(pixels(p))) };
+      cache.set(key, result);
+      return result;
+    };
+
+    const metrics = [];
+    for (const selected of selections) {
+      const group = [];
+      for (const { data, y, t, references } of selected) {
+        const bitmap = new Image();
+        bitmap.src = 'data:image/png;base64,' + data;
+        await bitmap.decode();
+        const sx = bitmap.width / width;
+        const sy = bitmap.height / height;
+        const rendered = (p) => read(bitmap, p.x * sx, (p.y - y) * sy, p.w * sx, p.h * sy);
+        const detail = witnesses(references[0]).map((p) => signature(rendered(p)));
+        const distance = (decoded) => mean(decoded.detail.map((pixels, i) =>
+          mean(pixels.map((value, j) => (value - detail[i][j]) ** 2))));
+        const submitted = references.filter((candidate) => candidate.submitted <= t);
+        const observed = submitted.length ? submitted : references;
+        let anchor;
+        for (const reference of observed) {
+          const index = indexOf(reference);
+          const decoded = await decode(reference, index);
+          const cost = distance(decoded) + Math.abs(reference.t - t) * 0.00025;
+          if (!anchor || cost < anchor.cost) anchor = { reference, index, decoded, cost };
+        }
+        // Under CI load, the captured pixels can precede even the oldest
+        // eligible rVFC decode by several clip frames. Search every adjacent
+        // source frame in this neighborhood, not only observed callbacks.
+        const { reference } = anchor;
+        let matched = { ...anchor, score: distance(anchor.decoded) };
+        for (let offset = -4; offset <= 4; offset++) {
+          const index = (anchor.index + offset + count) % count;
+          const decoded = await decode(reference, index);
+          const score = distance(decoded);
+          if (score < matched.score) matched = { index, decoded, score };
+        }
+        const samples = reference.patches.map((patch, i) => ({ source: matched.decoded.luma[i], rendered: mean(rendered(patch)) }));
+        // Progress and continuity still come from live callbacks, not seeks.
+        group.push({ y, time: reference.time, presented: reference.presented, matchMs: reference.t - t,
+          submittedMs: reference.submitted - t, decodedTime: matched.index * step, score: matched.score, samples });
+      }
+      metrics.push(group);
+    }
+    return metrics;
+  } finally {
+    decoder.removeAttribute('src');
+    decoder.load();
+    URL.revokeObjectURL(url);
+  }
+}
+
 test('Enfoque renders the same video brightness while scrolling and after stopping', async ({ page }, info) => {
   test.skip(!portfolioSelected, 'Portfolio unchanged');
   expect((await page.goto('/')).status()).toBe(200);
@@ -43,35 +154,21 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
     }));
   });
   await video.evaluate((node) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 24;
-    canvas.height = 12;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const state = { references: [], media: [], callback: 0, listeners: [] };
     const r0 = node.getBoundingClientRect();
     // Stay above the kicker and its shadow; text pixels are not video dimming.
     const y = Math.max(4, Math.floor(node.closest('section').querySelector('.kicker').getBoundingClientRect().top - r0.top - 40));
     const sample = (_, frame) => {
       const r = node.getBoundingClientRect();
-      const scale = Math.max(r.width / node.videoWidth, r.height / node.videoHeight);
-      const points = [.035, .915].map((x) => ({ x: r.width * x, y, w: 24, h: 16 }));
-      const broad = [.16, .35, .54].map((x) => ({ x: r.width * x, y: 4, w: r.width * .18, h: y + 12 }));
-      // Sample exactly above and below each measurement at the same x, so
-      // the moving edge also crosses independent pixels under the same scrim.
-      const adjacent = points.flatMap((p) => [-p.h, p.h].map((dy) => ({ ...p, y: p.y + dy })));
-      const read = ({ x, y, w, h }) => {
-        ctx.drawImage(node, (x + (node.videoWidth * scale - r.width) / 2) / scale,
-          (y + (node.videoHeight * scale - r.height) / 2) / scale, w / scale, h / scale,
-          0, 0, canvas.width, canvas.height);
-        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-        const pixels = Array.from({ length: canvas.width * canvas.height }, (_, i) =>
-          .2126 * data[4 * i] + .7152 * data[4 * i + 1] + .0722 * data[4 * i + 2]);
-        return { x: r.x + x, y: r.y + scrollY + y, w, h, pixels };
-      };
+      const crop = { x: r.x, y: r.y + scrollY, width: r.width, height: r.height };
+      const patch = (x, y, w, h) => ({ x: crop.x + r.width * x, y: crop.y + y, w, h });
+      const patches = [.035, .915].map((x) => patch(x, y, 24, 16));
+      const broad = [.16, .35, .54].map((x) => patch(x, 4, r.width * .18, y + 12));
+      // Disjoint strips above/below each measurement cross the same moving edge.
+      const adjacent = patches.flatMap((p) => [-p.h, p.h].map((dy) => ({ ...p, y: p.y + dy })));
       state.references.push({ t: performance.timeOrigin + frame.expectedDisplayTime,
         submitted: performance.timeOrigin + frame.presentationTime, y: scrollY,
-        time: frame.mediaTime, paused: node.paused, presented: frame.presentedFrames,
-        patches: points.map(read), broad: broad.map(read), adjacent: adjacent.map(read) });
+        time: frame.mediaTime, paused: node.paused, presented: frame.presentedFrames, crop, patches, broad, adjacent });
       state.callback = node.requestVideoFrameCallback(sample);
     };
     for (const type of ['pause', 'waiting', 'stalled', 'seeking', 'ratechange', 'emptied', 'playing', 'ended', 'error']) {
@@ -129,7 +226,8 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
       node.cancelVideoFrameCallback(callback);
       for (const [type, fn] of listeners) node.removeEventListener(type, fn);
       delete node.__brightnessProbe;
-      return { ...samples, width: innerWidth, height: innerHeight, header: document.querySelector('.top').getBoundingClientRect().bottom };
+      return { ...samples, source: node.currentSrc, width: innerWidth, height: innerHeight,
+        header: document.querySelector('.top').getBoundingClientRect().bottom };
     }).catch(recordError);
   }
   if (captureErrors.length > 1) throw new AggregateError(captureErrors, 'Enfoque capture and cleanup failed');
@@ -149,7 +247,7 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
     expect(adjacent.some(clipped), 'adjacent video reference strips are unobstructed').toBe(false);
     return { ...frame, phase, references };
   }).filter(Boolean);
-  const metrics = [];
+  const selections = [];
   for (const phase of [0, 1, 2]) {
     const group = usable.filter((frame) => frame.phase === phase);
     expect(group.length, `composited frames in phase ${phase}`).toBeGreaterThanOrEqual(3);
@@ -157,51 +255,10 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
     // Preserve actual screencast frames while the wheel is active, as well as idle.
     await mkdir(evidence, { recursive: true });
     await writeFile(run(['before', 'wheel', 'after'][phase]), Buffer.from(selected[Math.floor(selected.length / 2)].data, 'base64'));
-    metrics.push(await page.evaluate(async ({ selected, width, height }) => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 24;
-      canvas.height = 12;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
-      const signature = (pixels) => {
-        const offset = mean(pixels);
-        const spread = Math.max(3, Math.sqrt(mean(pixels.map((value) => (value - offset) ** 2))));
-        return pixels.map((value) => (value - offset) / spread);
-      };
-      const witnesses = ({ adjacent, broad }) => [...adjacent, ...broad];
-      const fingerprints = new Map();
-      const fingerprint = (candidate) => {
-        if (!fingerprints.has(candidate)) fingerprints.set(candidate, witnesses(candidate).map(({ pixels }) => signature(pixels)));
-        return fingerprints.get(candidate);
-      };
-      return Promise.all(selected.map(async ({ data, y, t, references }) => {
-        const bitmap = new Image();
-        bitmap.src = 'data:image/png;base64,' + data;
-        await bitmap.decode();
-        const sx = bitmap.width / width;
-        const sy = bitmap.height / height;
-        const read = (patch) => {
-          ctx.drawImage(bitmap, patch.x * sx, (patch.y - y) * sy, patch.w * sx, patch.h * sy,
-            0, 0, canvas.width, canvas.height);
-          const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-          return Array.from({ length: canvas.width * canvas.height }, (_, i) =>
-            .2126 * rgba[4 * i] + .7152 * rgba[4 * i + 1] + .0722 * rgba[4 * i + 2]);
-        };
-        // Compare full normalized pixel grids, never the luma patches. A
-        // submitted decode can still be one frame ahead of the screencast.
-        const detail = witnesses(references[0]).map((patch) => signature(read(patch)));
-        const distance = (candidate) => Math.abs(candidate.t - t) * 0.00025 + mean(fingerprint(candidate).map((pixels, i) =>
-          mean(pixels.map((value, j) => (value - detail[i][j]) ** 2))));
-        const submitted = references.filter((candidate) => candidate.submitted <= t);
-        const { reference, score } = (submitted.length ? submitted : references)
-          .map((reference) => ({ reference, score: distance(reference) }))
-          .reduce((best, candidate) => candidate.score < best.score ? candidate : best);
-        const samples = reference.patches.map((patch) => ({ source: mean(patch.pixels), rendered: mean(read(patch)) }));
-        return { y, time: reference.time, presented: reference.presented, matchMs: reference.t - t,
-          submittedMs: reference.submitted - t, score, samples };
-      }));
-    }, { selected, width: capture.width, height: capture.height }));
+    selections.push(selected);
   }
+  const { width, height, source } = capture;
+  const metrics = await page.evaluate(measureBrightness, { selections, width, height, source });
   const [idle, wheel, settled] = metrics;
   console.log(`${info.project.name} Enfoque compositor: ${JSON.stringify({ metrics, media: capture.media, layers: { before, moving, after } })}`);
   expect(capture.references.every((r) => !r.paused)).toBe(true);
