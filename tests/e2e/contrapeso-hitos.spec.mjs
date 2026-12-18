@@ -1,62 +1,206 @@
+import { mkdir, writeFile } from 'node:fs/promises';
 import { test, expect } from './browser.mjs';
 import { inventory } from './inventory.mjs';
 
 const portfolioSelected = inventory().selected.some((app) => app.name === 'wm-portfolio');
-const evidence = '/tmp/contrapeso-hitos';
+const evidence = '/tmp/contrapeso-v2';
 const scrollTo = (page, top) => page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
-
-async function sampleVideo(page, video, screenshotPath) {
-  const clip = await video.evaluate((node) => {
-    const r = node.getBoundingClientRect();
-    return { x: Math.floor(r.right - r.width * 0.16), y: Math.floor(r.top + r.height * 0.17), width: 32, height: 20 };
-  });
-  const png = await page.screenshot({ clip, path: screenshotPath });
-  return page.evaluate(async (base64) => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${base64}`;
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = image.width;
-    canvas.height = image.height;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(image, 0, 0);
-    const { data } = ctx.getImageData(0, 0, image.width, image.height);
-    let sum = 0;
-    for (let i = 0; i < data.length; i += 4) sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
-    return sum / (data.length / 4);
-  }, png.toString('base64'));
-}
 
 test('Enfoque renders the same video brightness while scrolling and after stopping', async ({ page }, info) => {
   test.skip(!portfolioSelected, 'Portfolio unchanged');
   expect((await page.goto('/')).status()).toBe(200);
   const section = page.locator('#enfoque');
   const video = section.locator('video');
-  const top = await section.evaluate((node) => node.getBoundingClientRect().top + scrollY);
-  await scrollTo(page, top - 80);
-  await expect.poll(() => video.evaluate((node) => !node.paused && node.currentTime > 0)).toBe(true);
-  const frame = await video.evaluate((node) => {
-    // Freeze the current decoded frame; do not depend on seek support in the preview server.
-    node.pause();
-    node.play = async () => {};
-    return node.currentTime;
-  });
+  const top = await section.evaluate((node) => node.getBoundingClientRect().top + scrollY - document.querySelector('.top').getBoundingClientRect().height);
+  await scrollTo(page, top - 103);
+  await expect.poll(() => video.evaluate((node) => !node.paused && node.currentTime > 0 && node.readyState >= 2)).toBe(true);
   await expect(section.getByRole('heading')).toHaveCSS('opacity', '1');
-  const run = (state) => `${evidence}/${info.project.name}-enfoque-stable-${state}.png`;
-  const idleBefore = await sampleVideo(page, video, run('before'));
-  const moving = [];
-  for (let offset = 1; offset <= 4; offset++) {
-    await scrollTo(page, top - 80 + 8 * offset);
-    moving.push(await sampleVideo(page, video, run(`scroll-${offset}`)));
+
+  // Read the actual compositor output, not a screenshot that stops/moves the scroll.
+  // Independently sample the same playing decode at two fixed points in the clip's
+  // cover crop: one under the text scrim, and one in the exposed right-hand image.
+  const compositor = await page.context().newCDPSession(page);
+  const frames = [];
+  const phases = [];
+  const stamp = () => page.evaluate(() => Date.now());
+  const layers = () => section.evaluate((node) => {
+    const selectors = ['video', '.video-band', '.video-shade', '.enfoque-copy, [data-reveal-group]', '.wrap'];
+    const nodes = [
+      ...selectors.map((selector) => node.querySelector(selector)),
+      node, node.parentElement, document.body, document.documentElement,
+      ...document.querySelectorAll('.canvas-grid, .canvas-wash, .canvas-glow, .grain, .grain rect, .top'),
+    ];
+    return Object.fromEntries(nodes.filter(Boolean).map((el) => {
+      const s = getComputedStyle(el);
+      return [`${el.tagName}.${el.className.baseVal ?? el.className}`, {
+        opacity: s.opacity, filter: s.filter, backdrop: s.backdropFilter, blend: s.mixBlendMode,
+        isolation: s.isolation, transform: s.transform, mask: s.maskImage, background: s.backgroundImage,
+        clip: s.overflow, z: s.zIndex, visibility: s.visibility, display: s.display,
+      }];
+    }));
+  });
+  await video.evaluate((node) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 24;
+    canvas.height = 12;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const state = { references: [], media: [], callback: 0, listeners: [] };
+    const r0 = node.getBoundingClientRect();
+    // Stay above the kicker and its shadow; text pixels are not video dimming.
+    const y = Math.max(4, Math.floor(node.closest('section').querySelector('.kicker').getBoundingClientRect().top - r0.top - 40));
+    const sample = (_, frame) => {
+      const r = node.getBoundingClientRect();
+      const scale = Math.max(r.width / node.videoWidth, r.height / node.videoHeight);
+      // The narrow patches measure luma. The three wider witnesses help
+      // identify the frame independently when a hand enters one patch.
+      const probes = [{ x: .035, y, w: 24, h: 16 }, { x: .915, y, w: 24, h: 16 },
+        ...[.16, .35, .54].map((x) => ({ x, y: 4, w: r.width * .18, h: y + 12 }))];
+      const patches = probes.map(({ x, y, w, h }) => {
+        ctx.drawImage(node, (r.width * x + (node.videoWidth * scale - r.width) / 2) / scale,
+          (y + (node.videoHeight * scale - r.height) / 2) / scale, w / scale, h / scale,
+          0, 0, canvas.width, canvas.height);
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        const tiles = Array(12).fill(0);
+        for (let i = 0; i < data.length; i += 4) {
+          const pixel = i / 4;
+          tiles[Math.floor(pixel / 96) * 4 + Math.floor(pixel % 24 / 6)] +=
+            (.2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2]) / 24;
+        }
+        return { x: r.x + r.width * x, y: r.y + scrollY + y, w, h, tiles };
+      });
+      state.references.push({ t: performance.timeOrigin + frame.expectedDisplayTime, y: scrollY,
+        time: frame.mediaTime, paused: node.paused, presented: frame.presentedFrames, patches });
+      state.callback = node.requestVideoFrameCallback(sample);
+    };
+    for (const type of ['pause', 'waiting', 'stalled', 'seeking', 'ratechange', 'emptied', 'playing', 'ended', 'error']) {
+      const fn = () => state.media.push({ type, time: node.currentTime, scroll: scrollY });
+      node.addEventListener(type, fn);
+      state.listeners.push([type, fn]);
+    }
+    node.__brightnessProbe = state;
+    state.callback = node.requestVideoFrameCallback(sample);
+  });
+  compositor.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+    frames.push({ data, t: metadata.timestamp * 1000, y: metadata.scrollOffsetY });
+    return compositor.send('Page.screencastFrameAck', { sessionId });
+  });
+  const before = await layers();
+  let moving;
+  let capture;
+  try {
+    await compositor.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
+    phases.push(await stamp());
+    await page.waitForTimeout(350);
+    phases.push(await stamp());
+    await page.mouse.move(page.viewportSize().width / 2, Math.floor(page.viewportSize().height * .75));
+    for (let i = 0; i < 22; i++) {
+      await page.mouse.wheel(0, 4);
+      if (i === 10) moving = await layers();
+      await page.waitForTimeout(18);
+    }
+    phases.push(await stamp());
+    // Cover the original report's idle recovery window.
+    await page.waitForTimeout(650);
+    phases.push(await stamp());
+  } finally {
+    await compositor.send('Page.stopScreencast');
+    await compositor.detach();
+    capture = await video.evaluate((node) => {
+      const { callback, listeners, ...samples } = node.__brightnessProbe;
+      node.cancelVideoFrameCallback(callback);
+      for (const [type, fn] of listeners) node.removeEventListener(type, fn);
+      delete node.__brightnessProbe;
+      return { ...samples, width: innerWidth, height: innerHeight, header: document.querySelector('.top').getBoundingClientRect().bottom };
+    });
   }
-  expect(await video.evaluate((node) => node.currentTime)).toBe(frame);
-  // Cover the original report's idle recovery window, including scrub or delayed compositing.
-  await page.waitForTimeout(650);
-  const idleAfter = await sampleVideo(page, video, run('after'));
-  console.log(`${info.project.name} Enfoque luma: ${JSON.stringify({ idleBefore, moving, idleAfter })}`);
-  expect(idleBefore).toBeGreaterThan(5);
-  expect(Math.max(...moving.map((value) => Math.abs(value - idleAfter)), Math.abs(idleBefore - idleAfter))).toBeLessThan(2);
+  const after = await layers();
+  const run = (state) => `${evidence}/${info.project.name}-enfoque-${state}.png`;
   await page.screenshot({ path: run('viewport') });
+  const usable = frames.map((frame) => {
+    const phase = phases.findIndex((t) => t > frame.t) - 1;
+    if (phase < 0 || Math.abs(frame.t - phases[phase]) < 20) return null;
+    const references = capture.references.filter((candidate) =>
+      Math.abs(candidate.t - frame.t) <= 95 && Math.abs(candidate.y - frame.y) <= 16);
+    if (!references.length || references[0].patches.some((p) =>
+      p.y - frame.y < capture.header || p.y - frame.y + p.h > capture.height)) return null;
+    return { ...frame, phase, references };
+  }).filter(Boolean);
+  const metrics = [];
+  for (const phase of [0, 1, 2]) {
+    const group = usable.filter((frame) => frame.phase === phase);
+    expect(group.length, `composited frames in phase ${phase}`).toBeGreaterThanOrEqual(3);
+    const selected = group.filter((_, i) => i % Math.max(1, Math.floor(group.length / 8)) === 0).slice(0, 12);
+    // Preserve actual screencast frames while the wheel is active, as well as idle.
+    await mkdir(evidence, { recursive: true });
+    await writeFile(run(['before', 'wheel', 'after'][phase]), Buffer.from(selected[Math.floor(selected.length / 2)].data, 'base64'));
+    metrics.push(await page.evaluate(async ({ selected, width, height }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 24;
+      canvas.height = 12;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+      const signature = (tiles) => {
+        const offset = mean(tiles);
+        const spread = Math.max(3, Math.sqrt(mean(tiles.map((value) => (value - offset) ** 2))));
+        return tiles.map((value) => (value - offset) / spread);
+      };
+      return Promise.all(selected.map(async ({ data, y, t, references }) => {
+        const bitmap = new Image();
+        bitmap.src = 'data:image/png;base64,' + data;
+        await bitmap.decode();
+        const sx = bitmap.width / width;
+        const sy = bitmap.height / height;
+        const rendered = references[0].patches.map((patch) => {
+          ctx.drawImage(bitmap, patch.x * sx, (patch.y - y) * sy, patch.w * sx, patch.h * sy, 0, 0, 24, 12);
+          const rgba = ctx.getImageData(0, 0, 24, 12).data;
+          const tiles = Array(12).fill(0);
+          for (let i = 0; i < rgba.length; i += 4) {
+            const pixel = i / 4;
+            tiles[Math.floor(pixel / 96) * 4 + Math.floor(pixel % 24 / 6)] +=
+              (.2126 * rgba[i] + .7152 * rgba[i + 1] + .0722 * rgba[i + 2]) / 24;
+          }
+          return tiles;
+        });
+        // Browser and compositor clocks describe different stages of the frame.
+        // Match nearby decodes by spatial detail (not mean brightness), so a
+        // frame crossing a moving hand isn't mistaken for a change in opacity.
+        const detail = rendered.map(signature);
+        const distance = (candidate) => Math.abs(candidate.t - t) * 0.00025 + mean(candidate.patches.map((patch, i) =>
+          mean(signature(patch.tiles).map((tile, j) => (tile - detail[i][j]) ** 2))));
+        const reference = references.reduce((best, candidate) => distance(candidate) < distance(best) ? candidate : best);
+        const samples = reference.patches.slice(0, 2).map(({ tiles }, i) => ({ source: mean(tiles), rendered: mean(rendered[i]) }));
+        return { y, time: reference.time, presented: reference.presented, matchMs: reference.t - t, score: distance(reference), samples };
+      }));
+    }, { selected, width: capture.width, height: capture.height }));
+  }
+  const [idle, wheel, settled] = metrics;
+  console.log(`${info.project.name} Enfoque compositor: ${JSON.stringify({ metrics, media: capture.media, layers: { before, moving, after } })}`);
+  expect(capture.references.every((r) => !r.paused)).toBe(true);
+  expect(capture.media).toEqual([]);
+  expect(wheel.at(-1).y - wheel[0].y).toBeGreaterThan(35);
+  expect(wheel.at(-1).time).toBeGreaterThan(wheel[0].time);
+  expect(wheel.at(-1).presented - wheel[0].presented).toBeGreaterThan(2);
+  expect(settled.at(-1).presented).toBeGreaterThan(wheel.at(-1).presented);
+  const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+  for (const [patch, label] of ['under scrim', 'exposed'].entries()) {
+    // Estimate the fixed shade's mixing from idle frames at the same point,
+    // then subtract it from wheel and settled frames before comparing.
+    const background = 23.4; // sRGB luma of --bg (#0e1a1c).
+    const baseline = idle.map(({ samples }) => samples[patch]);
+    const weights = baseline.filter(({ source }) => Math.abs(source - background) > 8);
+    const alpha = weights.length ? median(weights.map(({ source, rendered }) => (rendered - source) / (background - source))) : 0;
+    const residual = ({ samples }) => {
+      const { source, rendered } = samples[patch];
+      return rendered - (source * (1 - alpha) + background * alpha);
+    };
+    expect(median(baseline.map(({ rendered }) => rendered)), label).toBeGreaterThan(5);
+    const recovery = median(settled.map(residual));
+    const idleDrift = Math.abs(median(idle.map(residual)) - recovery);
+    const wheelDrift = Math.max(...wheel.map((sample) => Math.abs(residual(sample) - recovery)));
+    console.log(`${info.project.name} Enfoque ${label}: idle delta ${idleDrift.toFixed(3)}, peak wheel delta ${wheelDrift.toFixed(3)}, wheel excursion ${wheel.at(-1).y - wheel[0].y}px`);
+    expect(idleDrift, `${label}: idle recovery`).toBeLessThan(3);
+    expect(wheelDrift, `${label}: drift during wheel`).toBeLessThan(4);
+  }
 });
 
 async function checkTimeline(page, screenshotName) {
