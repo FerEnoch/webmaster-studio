@@ -1,0 +1,27 @@
+---
+import { portfolio } from "../../content/portfolio";
+
+const planIds = ["plan-home", "plan-conversion", "plan-mantenimiento"];
+const plans = portfolio.sections.find((section) => section.id === "precios")?.items?.filter((plan) => planIds.includes(plan.id));
+---
+
+<section class="sec secondary-services" id="servicios" aria-label="Servicios">
+  <div class="wrap">
+    <div data-reveal-group>
+      <p class="kicker" data-reveal>Servicios</p>
+      <h2 class="display" data-reveal>Desarrollo de software para tu organización</h2>
+      <p class="body" data-reveal>Diseñamos y desarrollamos sitios web y aplicaciones según las necesidades de cada proyecto. Definimos el alcance, las integraciones y el mantenimiento junto con tu equipo.</p>
+    </div>
+    <div class="secondary-plans" data-reveal-group>
+      {plans?.map((plan) => (
+        <article class="secondary-plan" data-reveal>
+          <h3>{plan.title}</h3>
+          <p class="price">{plan.price?.amount} <small>{plan.price?.note}</small></p>
+          <p class="plan-body">{plan.body}</p>
+          <ul class="copper-points" role="list">{plan.points?.map((point) => <li>{point}</li>)}</ul>
+          {plan.meta?.map(({ label, value }) => <p class="plan-meta">{label} <strong>{value}</strong></p>)}
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
