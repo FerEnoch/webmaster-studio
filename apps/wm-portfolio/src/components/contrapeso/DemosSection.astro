@@ -19,7 +19,7 @@ const cards = CONTRAPESO_FAMILIES.map((family) => {
     tagline: copy.tagline ?? demo.tagline,
     caps: getSolutionCapabilities(demo.id),
     demoHref: appUrl(demo.demoUrl),
-    video: appUrl(`/media/${demo.id}-recorrido.mp4`),
+    video: appUrl(demo.id === "concesionario" ? "/media/concesionario-recorrido-mix.mp4" : `/media/${demo.id}-recorrido.mp4`),
     poster: appUrl(`/media/${family.poster}`),
     familyHref: appUrl(`/soluciones/?rubro=${family.key}#soluciones`),
   };
