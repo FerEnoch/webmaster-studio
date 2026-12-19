@@ -34,7 +34,7 @@ async function center(element) {
 
 test('rubro explorer renders one native group per family with subtitles, links and glass summaries', async ({ page }) => {
   test.skip(!portfolioSelected, 'Portfolio unchanged');
-  expect((await page.goto('/demos/')).status()).toBe(200);
+  expect((await page.goto('/soluciones/')).status()).toBe(200);
 
   expect(groups.map((group) => group.id)).toEqual(families.map((family) => family.id));
   const explorer = page.locator('[data-wm-rubro-explorer]');
@@ -197,7 +197,7 @@ test('rubro explorer renders one native group per family with subtitles, links a
 test('rubro explorer summaries open by keyboard and rotate the chevron with reduced motion', async ({ page }) => {
   test.skip(!portfolioSelected, 'Portfolio unchanged');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect((await page.goto('/demos/')).status()).toBe(200);
+  expect((await page.goto('/soluciones/')).status()).toBe(200);
   const explorer = page.locator('[data-wm-rubro-explorer]');
   await expect(explorer).toHaveCount(1);
 
@@ -238,7 +238,7 @@ test('rubro explorer summaries open by keyboard and rotate the chevron with redu
 test('rubro deep link opens the matching family and scrolls it under the site header', async ({ page }) => {
   test.skip(!portfolioSelected, 'Portfolio unchanged');
   const target = 'estetica';
-  expect((await page.goto(`/demos/?rubro=${target}`)).status()).toBe(200);
+  expect((await page.goto(`/soluciones/?rubro=${target}`)).status()).toBe(200);
   const explorer = page.locator('[data-wm-rubro-explorer]');
   const details = explorer.locator(`details[data-wm-rubro-grupo="${target}"]`);
   await expect(details).toHaveJSProperty('open', true);
@@ -269,7 +269,7 @@ test('without JavaScript native summaries close and reopen by keyboard and real 
   });
   const page = await context.newPage();
   try {
-    expect((await page.goto('/demos/')).status()).toBe(200);
+    expect((await page.goto('/soluciones/')).status()).toBe(200);
     const details = page.locator('details[data-wm-rubro-grupo="concesionario"]');
     const summary = details.locator('summary');
     await expect(details).toHaveJSProperty('open', false);
@@ -296,7 +296,7 @@ test('without JavaScript native summaries close and reopen by keyboard and real 
 
 test('targeting a group anchor opens it and scrolls it under the header', async ({ page }) => {
   test.skip(!portfolioSelected, 'Portfolio unchanged');
-  expect((await page.goto('/demos/')).status()).toBe(200);
+  expect((await page.goto('/soluciones/')).status()).toBe(200);
   const explorer = page.locator('[data-wm-rubro-explorer]');
   const target = 'arquitectura';
   const details = explorer.locator(`details[data-wm-rubro-grupo="${target}"]`);

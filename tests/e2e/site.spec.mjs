@@ -6,7 +6,12 @@ const scope = inventory();
 const groups = getRubroGroups();
 const selected = (id) => scope.selected.some((app) => app.name === `wm-${id}`);
 
-const studioAliases = { '/servicios/': 'servicios', '/contacto/': 'contacto', '/legal/': 'legal' };
+const studioAliases = {
+  '/demos/': '/soluciones/',
+  '/servicios/': '/soluciones/#servicios',
+  '/contacto/': '/soluciones/#contacto',
+  '/legal/': '/soluciones/#legal',
+};
 
 // Always runs, even when a valid warm no-op explicitly skips all app tests.
 test('scope inventory is explicit', async ({}, info) => {
@@ -23,12 +28,12 @@ for (const route of scope.routes) {
   const app = owner(route);
   test(`render and reload ${app.name} ${route}`, async ({ page }) => {
     test.skip(!scope.selected.includes(app), `Unchanged ${app.name}: ${scope.reason}`);
-    const section = studioAliases[route];
+    const destination = studioAliases[route];
     for (const navigate of [() => page.goto(route), () => page.reload()]) {
       const response = await navigate();
       expect(response.status(), route).toBe(200);
       expect(response.headers()['content-type']).toContain('text/html');
-      if (section) await expect(page).toHaveURL(`/demos/#${section}`);
+      if (destination) await expect(page).toHaveURL(destination);
       else expect(new URL(page.url()).pathname).toBe(route);
       await expect(page.getByRole('main')).toBeVisible();
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
@@ -72,11 +77,13 @@ for (const group of groups.filter((group) => ['lavadero', 'arquitectura'].includ
     test.skip(!selected('portfolio'), 'Portfolio unchanged');
     const family = page.locator(`details[data-wm-rubro-grupo="${group.id}"]`);
     await page.goto(`/demos/?rubro=${group.id}`);
+    await expect(page).toHaveURL(`/soluciones/?rubro=${group.id}`);
     await expect(family).toHaveJSProperty('open', true);
     for (const demo of group.demos.filter((demo) => demo.id !== group.id)) {
-      const address = `/demos/?rubro=${demo.id}&source=e2e#catalogue`;
+      const deepLink = `?rubro=${demo.id}&source=e2e#catalogue`;
+      const address = '/soluciones/' + deepLink;
       const card = family.locator(`[data-wm-rubro-card="${demo.id}"]`);
-      await page.goto(address);
+      await page.goto('/demos/' + deepLink);
       for (const navigate of [async () => {}, () => page.reload()]) {
         await navigate();
         await expect(page).toHaveURL(address);
@@ -97,10 +104,10 @@ test('studio home links target slash-terminated demo and section destinations', 
   const navHrefs = await page.getByRole('navigation', { name: 'Secciones', exact: true })
     .getByRole('link').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
   expect(navHrefs).toEqual([
-    '/#hero', '/demos/#soluciones', '/demos/#servicios', '/demos/#contacto', '/demos/#legal',
+    '/#hero', '/soluciones/#soluciones', '/soluciones/#servicios', '/soluciones/#contacto', '#legal',
   ]);
   await expect(main.getByRole('link', { name: 'Ver todas las demos', exact: true }))
-    .toHaveAttribute('href', '/demos/#soluciones');
+    .toHaveAttribute('href', '/soluciones/#soluciones');
   const demoHrefs = await main.locator('#demos .card-demo a.ghost-link')
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
   expect(demoHrefs).toEqual([
@@ -111,7 +118,7 @@ test('studio home links target slash-terminated demo and section destinations', 
   // una sola vez, en el intro de "Desarrollo aplicado".
   await expect(main.getByRole('heading', { name: 'Recorridos adaptados a cada actividad' })).toHaveCount(0);
   await expect(page.getByText('solicitudes de turnos, reservas y consultas de presupuesto')).toHaveCount(1);
-  for (const href of ['/demos/', ...demoHrefs]) {
+  for (const href of ['/soluciones/', ...demoHrefs]) {
     const path = new URL(href, 'http://local').pathname;
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(200);
@@ -128,13 +135,13 @@ test('studio home shows the seven family links and featured demo cards', async (
   const tabs = section.locator('[data-demo-pill]');
   await expect(tabs).toHaveCount(groups.length);
   const expected = [
-    ['Concesionarios', '/demos/?rubro=concesionarios#soluciones'],
-    ['Multiservicios', '/demos/?rubro=multiservicios#soluciones'],
-    ['Salud', '/demos/?rubro=salud#soluciones'],
-    ['Institucional y educativo', '/demos/?rubro=institucional#soluciones'],
-    ['Inmobiliaria', '/demos/?rubro=inmobiliaria#soluciones'],
-    ['Estudios profesionales', '/demos/?rubro=estudios-profesionales#soluciones'],
-    ['Locales y tiendas', '/demos/?rubro=locales-y-tiendas#soluciones'],
+    ['Concesionarios', '/soluciones/?rubro=concesionarios#soluciones'],
+    ['Multiservicios', '/soluciones/?rubro=multiservicios#soluciones'],
+    ['Salud', '/soluciones/?rubro=salud#soluciones'],
+    ['Institucional y educativo', '/soluciones/?rubro=institucional#soluciones'],
+    ['Inmobiliaria', '/soluciones/?rubro=inmobiliaria#soluciones'],
+    ['Estudios profesionales', '/soluciones/?rubro=estudios-profesionales#soluciones'],
+    ['Locales y tiendas', '/soluciones/?rubro=locales-y-tiendas#soluciones'],
   ];
   for (const [index, [name, href]] of expected.entries()) {
     await expect(tabs.nth(index)).toHaveText(name);
@@ -152,7 +159,7 @@ test('studio home shows the seven family links and featured demo cards', async (
   await expect(visible.getByRole('link', { name: 'Ver Demo interactiva', exact: true }))
     .toHaveAttribute('href', '/demos/concesionario/');
   await expect(section.getByRole('link', { name: 'Ver todas las demos', exact: true }))
-    .toHaveAttribute('href', '/demos/#soluciones');
+    .toHaveAttribute('href', '/soluciones/#soluciones');
   // S5: "Ver todas las demos" se lee como botón primario, no como link ghost.
   const todas = section.getByRole('link', { name: 'Ver todas las demos', exact: true });
   await expect(todas).not.toHaveClass(/wm-btn--ghost/);
@@ -200,7 +207,7 @@ test('studio shows washing and the bar in the standard car wash cover', async ({
   test.skip(!selected('portfolio'), 'Portfolio unchanged');
   expect((await page.goto('/')).status()).toBe(200);
   await expect(page.locator('#demos #panel-multiservicios video')).toHaveAttribute('poster', '/media/portada-lavadero.webp');
-  expect((await page.goto('/demos/?rubro=lavadero')).status()).toBe(200);
+  expect((await page.goto('/soluciones/?rubro=lavadero')).status()).toBe(200);
   // 04 usa las capturas de cada demo, sin reproducir recorridos en el catálogo.
   await expect(page.locator('[data-wm-rubro-card="lavadero"] img')).toHaveAttribute('src', '/media/lavadero-recorrido.webp');
   await expect(page.locator('[data-wm-rubro-card="lavadero-premium"] img')).toHaveAttribute('src', '/media/lavadero-premium-recorrido.webp');
@@ -211,8 +218,8 @@ test('studio shows washing and the bar in the standard car wash cover', async ({
 
 test('unknown legacy catalogue query falls back without losing other URL state', async ({ page }) => {
   test.skip(!selected('portfolio'), 'Portfolio unchanged');
-  await page.goto('/demos/?rubro=__unknown__&source=e2e#catalogue');
-  await expect(page).toHaveURL('/demos/?source=e2e#catalogue');
+  await page.goto('/soluciones/?rubro=__unknown__&source=e2e#catalogue');
+  await expect(page).toHaveURL('/soluciones/?source=e2e#catalogue');
   await expect(page.locator('#catalogue details[open]')).toHaveCount(0);
   await expect(page.locator('#catalogue details')).toHaveCount(groups.length);
 });

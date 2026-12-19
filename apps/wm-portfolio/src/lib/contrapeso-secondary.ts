@@ -1,16 +1,15 @@
+import { openLegalFragment, scrollToFragment } from "./legal-navigation";
+
 /** 04: el link es la fuente de verdad del grupo y del destino del scroll. */
 export function setupSecondaryPage() {
   const groups = [...document.querySelectorAll<HTMLDetailsElement>("#catalogue > details[data-rubro]")];
-  const legal = document.querySelector<HTMLDetailsElement>("#legal");
   const byKey = new Map(groups.map((group) => [group.dataset.rubro, group]));
   const byOldKey = new Map(groups.map((group) => [group.dataset.wmRubroGrupo, group]));
   const cards = new Map([...document.querySelectorAll<HTMLElement>("[data-wm-rubro-card]")]
     .map((card) => [card.dataset.wmRubroCard, card]));
-  const legalIds = new Set(["legal", "terminos", "privacidad", "precios", "defensa"]);
   const select = (selected?: HTMLDetailsElement | null) => {
     for (const group of groups) group.open = group === selected;
   };
-  const scrollTo = (target?: Element | null) => target?.scrollIntoView({ block: "start", behavior: "instant" });
 
   const applyURL = () => {
     const url = new URL(location.href);
@@ -25,9 +24,9 @@ export function setupSecondaryPage() {
       history.replaceState(history.state, "", url);
     }
     select(target);
-    if (legalIds.has(id) && legal) legal.open = true;
+    const legalTarget = openLegalFragment(id);
     const legacyVariant = oldCard && !byOldKey.has(requested) && !byKey.has(requested);
-    scrollTo(legacyVariant ? oldCard : target ?? document.getElementById(id));
+    scrollToFragment(legacyVariant ? oldCard : target ?? legalTarget ?? document.getElementById(id));
   };
 
   for (const group of groups) {
@@ -49,12 +48,6 @@ export function setupSecondaryPage() {
   window.addEventListener("popstate", applyURL);
   window.addEventListener("hashchange", applyURL);
   window.addEventListener("pageshow", (event) => { if (event.persisted) applyURL(); });
-  // Un segundo clic en el mismo enlace también debe abrir Legal si el usuario lo cerró.
-  document.addEventListener("click", (event) => {
-    if (!(event.target instanceof Element) || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = event.target.closest("a[href]");
-    if (link instanceof HTMLAnchorElement && link.href === location.href && legalIds.has(location.hash.slice(1))) applyURL();
-  });
 
   applyURL();
   if (document.readyState !== "complete") {

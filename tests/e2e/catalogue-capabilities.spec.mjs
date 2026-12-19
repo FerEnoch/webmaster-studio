@@ -25,7 +25,7 @@ async function openCard(card) {
 
 test('all 11 local board previews load with their original alt text and no video', async ({ page, request }) => {
   test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
-  expect((await page.goto('/demos/')).status()).toBe(200);
+  expect((await page.goto('/soluciones/')).status()).toBe(200);
   await expect(page.locator('video')).toHaveCount(0);
   for (const [id, alt] of previews) {
     const card = page.locator(`[data-wm-rubro-card="${id}"]`);
@@ -57,7 +57,7 @@ const capabilities = [
 
 test('every solution explains what to try before its usable demo CTA, including premium differences', async ({ page, request }) => {
   test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
-  expect((await page.goto('/demos/')).status()).toBe(200);
+  expect((await page.goto('/soluciones/')).status()).toBe(200);
   await expect(page.locator('[data-wm-rubro-card]')).toHaveCount(capabilities.length);
 
   for (const { id, highlights } of capabilities) {

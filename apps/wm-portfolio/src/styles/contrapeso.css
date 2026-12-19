@@ -210,6 +210,11 @@ main { position: relative; z-index: 1; }
 }
 
 @media (max-width: 900px) {
+  :root { --scroll-offset: 9.5rem; }
   .display { font-size: clamp(1.6rem, 8vw, 2.4rem); }
   .nav { gap: 1rem; }
+}
+
+@media (max-width: 560px) {
+  :root { --scroll-offset: 11rem; }
 }

@@ -38,13 +38,13 @@ function onlyLocalGets(page, baseURL) {
 
 test('Locales y tiendas shows one native family, with distinct covers and real links to both demos', async ({ page }, info) => {
   test.skip(!selected('wm-portfolio'), 'Portfolio unchanged');
-  expect((await page.goto('/demos/')).status()).toBe(200);
+  expect((await page.goto('/soluciones/')).status()).toBe(200);
   const group = page.locator('#grupo-locales-y-tiendas');
   const summary = group.locator('summary');
   await expect(summary.getByRole('heading', { name: 'Locales y tiendas', exact: true })).toHaveCount(1);
   await summary.click();
   await expect(group).toHaveJSProperty('open', true);
-  await expect(page).toHaveURL(`/demos/?rubro=${family}#soluciones`);
+  await expect(page).toHaveURL(`/soluciones/?rubro=${family}#soluciones`);
   const cards = page.locator('[data-wm-rubro-card]:visible');
   await expect(cards).toHaveCount(2);
   const telarCard = cards.filter({ has: page.getByRole('heading', { name: 'Catálogo online', exact: true }) });
@@ -74,7 +74,7 @@ test('Locales y tiendas shows one native family, with distinct covers and real l
     await expect(studioLink(page)).toHaveCount(1);
     await studioLink(page).click();
     await expect(page).toHaveURL(new URL('/', page.url()).href);
-    await page.goto(`/demos/?rubro=${family}`);
+    await page.goto(`/soluciones/?rubro=${family}`);
   }
 });
 
