@@ -5,6 +5,7 @@ import EnfoqueSection from "../components/contrapeso/EnfoqueSection.astro";
 import DemosSection from "../components/contrapeso/DemosSection.astro";
 import AlcanceSection from "../components/contrapeso/AlcanceSection.astro";
 import ContactoSection from "../components/contrapeso/ContactoSection.astro";
+import LegalDisclosure from "../components/contrapeso/LegalDisclosure.astro";
 import { portfolio } from "../content/portfolio";
 import "../styles/mesa-home.css";
 ---
@@ -20,9 +21,12 @@ import "../styles/mesa-home.css";
   <DemosSection />
   <AlcanceSection />
   <ContactoSection />
+  <LegalDisclosure slot="footer" />
 </ContrapesoLayout>
 
 <script>
+  import { openLegalFragment, scrollToFragment } from "../lib/legal-navigation";
+
   (() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const gsap: any = (window as any).gsap;
@@ -71,6 +75,11 @@ import "../styles/mesa-home.css";
       restoreApplied = true;
       let target: number | null = null;
       if (restoreHash) {
+        const legal = openLegalFragment(restoreHash.slice(1));
+        if (legal) {
+          scrollToFragment(legal);
+          return;
+        }
         let hashEl: any = null;
         try {
           hashEl = document.querySelector(restoreHash);
@@ -104,6 +113,7 @@ import "../styles/mesa-home.css";
       { passive: true },
     );
     window.addEventListener("pagehide", saveScrollPos);
+    window.addEventListener("hashchange", () => scrollToFragment(openLegalFragment(location.hash.slice(1))));
 
     const isLive = () => !!(demoSecEl && demoSecEl.classList.contains("is-live"));
     const setActivePill = (i: number) => {
@@ -306,6 +316,99 @@ import "../styles/mesa-home.css";
       if (window.scrollY === 0) ScrollTrigger.refresh();
     }
 
+    /* Alcance: el pin abarca la sección completa. La barra y las tarjetas
+       comparten un solo progreso; el tramo final sostiene la entrega. */
+    const alcance = document.querySelector<HTMLElement>(".sec--alcance");
+    const timeline = alcance?.querySelector<HTMLElement>(".alcance-timeline");
+    if (alcance && timeline) {
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference) and (min-height: 360px)", () => {
+        const content = alcance.querySelector<HTMLElement>(".wrap")!;
+        const balance = timeline.querySelector<HTMLElement>(".balance")!;
+        const track = balance.querySelector<HTMLElement>(".cw-track")!;
+        const trace = balance.querySelector<HTMLElement>(".balance-trace")!;
+        const dot = track.querySelector<HTMLElement>(".counterweight")!;
+        const ticks = [...balance.querySelectorAll<HTMLElement>(".tick")];
+        const marks = [...balance.querySelectorAll<HTMLElement>(".milestone-mark")];
+        const labels = [...balance.querySelectorAll<HTMLElement>(".balance-legend span")];
+        const cards = [...timeline.querySelectorAll<HTMLElement>(".milestone")];
+        const tickXs = ticks.map((tick) => parseFloat(tick.style.left) / 100);
+        const markXs = marks.map((mark) => parseFloat(mark.style.left) / 100);
+        const header = document.querySelector(".top");
+        const headerHeight = () => header?.getBoundingClientRect().height ?? 0;
+        // Conserva el recorrido de T1: la misma distancia del punto a 70% de velocidad.
+        const travel = () => (balance.offsetHeight + innerHeight * 0.5) / 0.7;
+        const hold = () => Math.max(160, innerHeight * 0.22);
+        let width = 1;
+        let dotWidth = 0;
+        let pin: { kill: () => void } | undefined;
+
+        const render = (self: { progress: number; end: number; start: number }) => {
+          const progress = Math.min(1, self.progress * (self.end - self.start) / travel());
+          track.style.transform = `translateX(${progress * 100}%)`;
+          const center = ((width - dotWidth) * progress + dotWidth / 2) / width;
+          trace.style.transform = `scaleX(${progress === 0 || progress === 1 ? progress : center})`;
+          ticks.forEach((tick, i) => tick.classList.toggle("is-reached", center >= tickXs[i]));
+          marks.forEach((mark, i) => {
+            const reached = center >= markXs[i];
+            mark.classList.toggle("is-reached", reached);
+            cards[i].classList.toggle("is-reached", reached);
+          });
+          const phase = Math.min(labels.length - 1, Math.floor(center * labels.length));
+          labels.forEach((label, i) => {
+            label.classList.toggle("is-current", i === phase);
+            label.classList.toggle("is-reached", i < phase || progress === 1);
+          });
+          timeline.classList.toggle("is-complete", progress === 1);
+        };
+        const reset = () => {
+          pin?.kill();
+          pin = undefined;
+          alcance.removeAttribute("data-alcance-live");
+          timeline.classList.remove("is-live", "is-complete");
+          track.style.removeProperty("transform");
+          trace.style.removeProperty("transform");
+          [...ticks, ...marks, ...cards, ...labels].forEach((item) => item.classList.remove("is-reached", "is-current"));
+        };
+        const fitAndPin = () => {
+          alcance.setAttribute("data-alcance-live", "");
+          timeline.classList.add("is-live");
+          // At very short heights or with zoomed text, a normal section is
+          // preferable to pinning content behind the header or below the fold.
+          if (content.offsetHeight > innerHeight - headerHeight() + 1) {
+            reset();
+            return;
+          }
+          if (pin) return;
+          pin = ScrollTrigger.create({
+            trigger: alcance,
+            start: () => `top ${headerHeight()}px`,
+            end: () => `+=${travel() + hold()}`,
+            pin: true,
+            pinSpacing: true,
+            pinType: "fixed",
+            onUpdate: render,
+            onRefresh: (self: { progress: number; end: number; start: number }) => {
+              width = balance.clientWidth || 1;
+              dotWidth = dot.offsetWidth;
+              render(self);
+            },
+          });
+        };
+
+        fitAndPin();
+        const refit = () => {
+          const wasPinned = !!pin;
+          fitAndPin();
+          if (wasPinned !== !!pin) ScrollTrigger.refresh();
+        };
+        window.addEventListener("resize", refit, { passive: true });
+        return () => {
+          window.removeEventListener("resize", refit);
+          reset();
+        };
+      });
+    }
+
     /* 2. Lienzo único: un solo ScrollTrigger (body, 0 → max) mueve las dos
        capas fijas. Solo transform. */
     const canvasTl = gsap.timeline({
@@ -338,37 +441,29 @@ import "../styles/mesa-home.css";
       );
     }
 
-    /* 4. Órbita del hero: inclinación de la elipse con el scroll. */
+    /* 4. Órbita: la perspectiva cambia mientras el satélite recorre el
+       aro, en ambos sentidos del scroll. Todo queda detrás del contenido. */
     const hero = document.querySelector(".sec--hero");
-    if (hero) {
-      const orbit = hero.querySelector(".orbit");
-      if (orbit) {
-        gsap.fromTo(
-          orbit,
-          { rotation: -2 },
-          {
-            rotation: 2,
-            ease: "none",
-            transformOrigin: "50% 50%",
-            scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
-          },
-        );
-      }
-      const arc = hero.querySelector(".arc");
-      if (arc) {
-        gsap.fromTo(
-          arc,
-          { rotation: -2, rotationX: 58, rotationY: -14 },
-          {
-            rotation: 2,
-            rotationX: 24,
-            rotationY: 10,
-            ease: "none",
-            transformOrigin: "50% 50%",
-            scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true },
-          },
-        );
-      }
+    const arc = hero?.querySelector(".arc");
+    if (hero && arc) {
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+        const stage = arc.parentElement;
+        const orbit = hero.querySelector(".orbit");
+        const satelliteOrbit = arc.querySelector(".sat-orbit");
+        const glint = arc.querySelector(".arc-glint");
+        const scene = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true, invalidateOnRefresh: true },
+        });
+        scene.fromTo(arc, { rotation: -10, rotationX: 69, rotationY: -14 },
+          { rotation: 7, rotationX: 14, rotationY: 12 }, 0);
+        // The foreground copy scrolls away normally; the lower rim stays
+        // in view long enough to see the satellite cross it on a phone.
+        if (stage) scene.fromTo(stage, { y: 0 }, { y: () => Math.min(265, innerWidth * 0.55, hero.getBoundingClientRect().height * 0.3) }, 0);
+        if (orbit) scene.fromTo(orbit, { rotation: -2 }, { rotation: 2 }, 0);
+        if (satelliteOrbit) scene.fromTo(satelliteOrbit, { rotation: -32 }, { rotation: 295 }, 0);
+        if (glint) scene.fromTo(glint, { strokeDashoffset: 9 }, { strokeDashoffset: -82 }, 0);
+      });
     }
 
     /* 5. Video del teclado: lo gestiona §0; nada acá lo anima. */
@@ -411,84 +506,6 @@ import "../styles/mesa-home.css";
       );
     }
     document.documentElement.classList.remove("anim");
-
-    /* 8. Línea de balance: contrapeso scrubbed + pulso de «Entrega». */
-    const balance: any = document.querySelector(".balance");
-    if (balance) {
-      const track: any = balance.querySelector(".cw-track");
-      const line: any = balance.querySelector(".balance-line");
-      const ticksArr: any[] = Array.from(balance.querySelectorAll(".tick"));
-      const tickXs = ticksArr.map((t: any) => parseFloat(t.style.left));
-      const pulses = balance.querySelectorAll(".entrega-pulse");
-      const entregaGlow: any = balance.querySelector(".entrega-glow");
-      const entregaCard: any = document.querySelector(".milestone--entrega");
-      const entregaAt = tickXs[tickXs.length - 1] / 100;
-      let entregaLive = false;
-      const entregaTl = gsap.timeline({ paused: true });
-      entregaTl.fromTo(
-        pulses,
-        { scale: 0.5, opacity: 0.9 },
-        { scale: 16, opacity: 0, duration: 1.2, ease: "power2.out", stagger: 0.12, immediateRender: false },
-        0,
-      );
-      if (entregaGlow) {
-        entregaTl.fromTo(
-          entregaGlow,
-          { scale: 0.65, opacity: 0 },
-          { scale: 1.08, opacity: 0.75, duration: 1.2, ease: "power2.out", immediateRender: false },
-          0,
-        );
-      }
-      entregaTl.call(
-        () => {
-          if (line) line.classList.remove("is-entrega");
-        },
-        null,
-        1.05,
-      );
-      const fireEntrega = () => {
-        if (line) line.classList.add("is-entrega");
-        if (entregaCard) entregaCard.classList.add("is-entrega");
-        entregaTl.restart();
-      };
-      const resetEntrega = () => {
-        entregaTl.pause(0);
-        gsap.set(pulses, { scale: 0.5, opacity: 0 });
-        if (entregaGlow) gsap.set(entregaGlow, { scale: 0.65, opacity: 0 });
-        if (entregaCard) entregaCard.classList.remove("is-entrega");
-        if (line) line.classList.remove("is-entrega");
-      };
-      if (track) {
-        gsap.fromTo(
-          track,
-          { xPercent: 0 },
-          {
-            xPercent: 100,
-            ease: "none",
-            scrollTrigger: {
-              trigger: balance,
-              start: "top 85%",
-              end: "bottom 35%",
-              scrub: true,
-              onUpdate: (self: any) => {
-                const w = balance.clientWidth || 1;
-                const dotCenter = ((self.progress * (w - 13)) + 6.5) / w * 100;
-                ticksArr.forEach((t: any, i: number) => {
-                  gsap.set(t, { opacity: tickXs[i] <= dotCenter ? 0.8 : 0.25 });
-                });
-                if (self.progress >= entregaAt && !entregaLive) {
-                  entregaLive = true;
-                  fireEntrega();
-                } else if (self.progress < entregaAt && entregaLive) {
-                  entregaLive = false;
-                  resetEntrega();
-                }
-              },
-            },
-          },
-        );
-      }
-    }
 
     /* 9. Re-sync sin refresh: ante refocus/visibilidad solo se re-sincroniza
        el estado activo desde el progreso actual del pin. */

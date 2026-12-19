@@ -6,8 +6,8 @@
   --card-surface: color-mix(in oklab, var(--fg) 3%, var(--bg));
 }
 
-:is(.secondary-solutions, .secondary-services, .secondary-contact, .secondary-legal),
-:is(.secondary-solutions, .secondary-legal) [id] { scroll-margin-top: var(--scroll-offset); }
+:is(.secondary-solutions, .secondary-services, .secondary-contact),
+.secondary-solutions [id] { scroll-margin-top: var(--scroll-offset); }
 :is(.secondary-solutions, .secondary-services, .secondary-contact) .body { max-width: 38rem; }
 .secondary-solutions { padding-block: 6rem 5rem; }
 .catalog-meta {
@@ -84,34 +84,10 @@
 .contact-status:empty { margin: 0; }
 .contact-echo { position: absolute; inset: auto 0 0; }
 
-.foot:has(.secondary-legal) .foot-inner { padding-bottom: 0; }
-.legal-wrap { padding-block: .4rem 1.5rem; }
-.secondary-legal > summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  cursor: pointer;
-  font-size: .68rem;
-  font-weight: 650;
-  letter-spacing: .18em;
-  text-transform: uppercase;
-  color: var(--muted);
-  list-style: none;
-}
-.secondary-legal > summary::-webkit-details-marker { display: none; }
-.secondary-legal > summary:hover { color: var(--fg); }
-.secondary-legal > summary::after { content: "+"; margin-left: .5rem; font-size: 1rem; color: var(--copper); }
-.secondary-legal[open] > summary::after { content: "–"; }
-.legal-prose { max-width: 46rem; margin-top: .6rem; display: grid; gap: 1.1rem; color: var(--muted); font-size: .92rem; }
-.legal-prose h3 { color: var(--fg); font-size: .98rem; letter-spacing: .02em; margin-bottom: .3rem; }
-.legal-prose a { text-decoration: underline; text-underline-offset: .18em; }
-
 @media (max-width: 900px) {
-  :root { --scroll-offset: 9.5rem; }
   .secondary-plans { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 560px) {
-  :root { --scroll-offset: 11rem; }
   .demo-cta, .demo-cta .btn { width: 100%; }
 }

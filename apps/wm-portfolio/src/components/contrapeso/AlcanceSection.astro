@@ -2,58 +2,49 @@
 import MilestoneArt from "./MilestoneArt.astro";
 
 const ticks = [4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 84, 92];
-const marks = [
-  { left: 8.33, entrega: false },
-  { left: 25, entrega: false },
-  { left: 41.67, entrega: false },
-  { left: 58.33, entrega: false },
-  { left: 75, entrega: false },
-  { left: 91.67, entrega: true },
-];
 const milestones = [
-  { art: "boceto", step: "Hito 01", title: "Boceto", note: "Primeras ideas y trazo a mano alzada." },
-  { art: "prototipo", step: "Hito 02", title: "Prototipo", note: "Wireframe navegable con bloques y flujos." },
-  { art: "diseno", step: "Hito 03", title: "Diseño", note: "Interfaz visual con jerarquía, color y componentes." },
-  { art: "desarrollo", step: "Hito 04", title: "Desarrollo", note: "Componentes reales, datos y lógica conectados." },
-  { art: "prueba", step: "Hito 05", title: "Prueba", note: "Estados y dispositivos validados antes de publicar." },
-  { art: "entrega", step: "Hito 06", title: "Entrega", note: "Web-app terminada, publicada y lista para usar." },
+  { art: "boceto", title: "Boceto", note: "Primeras ideas y trazo a mano alzada." },
+  { art: "prototipo", title: "Prototipo", note: "Wireframe navegable con bloques y flujos." },
+  { art: "diseno", title: "Diseño", note: "Interfaz visual con jerarquía, color y componentes." },
+  { art: "desarrollo", title: "Desarrollo", note: "Componentes reales, datos y lógica conectados." },
+  { art: "prueba", title: "Prueba", note: "Estados y dispositivos validados antes de publicar." },
+  { art: "entrega", title: "Entrega", note: "Web-app terminada, publicada y lista para usar." },
 ] as const;
 ---
 
 <section class="sec sec--alcance" aria-label="Alcance y seguimiento">
   <div class="wrap">
-    <div data-reveal-group>
-      <p class="kicker" data-reveal>Alcance y seguimiento</p>
-      <h2 class="display" data-reveal>Una propuesta con objetivos y entregables definidos</h2>
-      <p class="body" data-reveal>
+    <div class="alcance-intro">
+      <p class="kicker">Alcance y seguimiento</p>
+      <h2 class="display">Una propuesta con objetivos y entregables definidos</h2>
+      <p class="body">
         Acordamos las funcionalidades, las etapas y las condiciones antes de comenzar. Durante el desarrollo compartimos avances para validar la solución.
       </p>
-      <div class="actions" data-reveal><a class="btn" href="#contacto">Solicitar cotización</a></div>
+      <div class="actions"><a class="btn" href="#contacto">Solicitar cotización</a></div>
     </div>
-    <div class="balance" aria-hidden="true">
-      <div class="balance-line"></div>
-      {ticks.map((left) => <span class="tick" style={`left:${left}%`}></span>)}
+    <div class="alcance-timeline">
+      <div class="balance" aria-hidden="true">
+        <div class="balance-line"></div>
+        <div class="balance-trace"></div>
+        <div class="balance-finish"></div>
+        {ticks.map((left) => <span class="tick" style={`left:${left}%`}></span>)}
+        {
+          milestones.map((milestone, i) => (
+            <span
+              class:list={["milestone-mark", i % 2 === 1 && "milestone-mark--below", milestone.art === "entrega" && "milestone-mark--entrega"]}
+              style={`left:${(i + 0.5) / milestones.length * 100}%`}
+            ></span>
+          ))
+        }
+        <div class="cw-track"><div class="counterweight"></div></div>
+        <div class="balance-legend"><span>Definición</span><span>Desarrollo</span><span>Entrega</span></div>
+      </div>
       {
-        marks.map((mark) => (
-          <span
-            class:list={["milestone-mark", mark.entrega && "milestone-mark--entrega"]}
-            style={`left:${mark.left}%`}
-          ></span>
-        ))
-      }
-      <div class="entrega-glow"></div>
-      <span class="entrega-pulse"></span><span class="entrega-pulse entrega-pulse--b"></span>
-      <div class="cw-track"><div class="counterweight"></div></div>
-    </div>
-    <div class="balance-legend" aria-hidden="true"><span>Definición</span><span>Desarrollo</span><span>Entrega</span></div>
-    <div class="milestones" data-reveal-group>
-      {
-        milestones.map((milestone) => (
-          <article class:list={["milestone", milestone.title === "Entrega" && "milestone--entrega"]} data-reveal>
+        milestones.map((milestone, i) => (
+          <article class:list={["milestone", milestone.art === "entrega" && "milestone--entrega"]} style={`--column:${i + 1};--pair:${i - i % 2 + 1}`}>
             <div class="milestone-art" aria-hidden="true">
               <MilestoneArt art={milestone.art} />
             </div>
-            <p class="milestone-step">{milestone.step}</p>
             <h3 class="milestone-title">{milestone.title}</h3>
             <p class="milestone-note">{milestone.note}</p>
           </article>

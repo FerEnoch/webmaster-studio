@@ -6,10 +6,10 @@ const portfolioSelected = scope.selected.some((app) => app.name === 'wm-portfoli
 
 const NAV = [
   ['Inicio', '/#hero'],
-  ['Soluciones', '/demos/#soluciones'],
-  ['Servicios', '/demos/#servicios'],
-  ['Contacto', '/demos/#contacto'],
-  ['Legal', '/demos/#legal'],
+  ['Soluciones', '/soluciones/#soluciones'],
+  ['Servicios', '/soluciones/#servicios'],
+  ['Contacto', '/soluciones/#contacto'],
+  ['Legal', '#legal'],
 ];
 
 const FAMILIES = [
@@ -22,7 +22,7 @@ const FAMILIES = [
     tagline: 'Catálogo de vehículos con fichas y consultas comerciales.',
     demo: '/demos/concesionario/',
     poster: '/media/concesionario-recorrido.webp',
-    video: '/media/concesionario-recorrido.mp4',
+    video: '/media/concesionario-recorrido-mix.mp4',
     caps: 4,
   },
   {
@@ -130,7 +130,9 @@ test('home shell, fixed canvas, hero and section order follow the approved 02 bo
     await expect(link).toHaveCount(1);
     await expect(link).toHaveAttribute('href', href);
   }
-  await expect(footer.locator('details, form')).toHaveCount(0);
+  await expect(footer.locator('details')).toHaveCount(1);
+  await expect(footer.locator('details#legal')).toHaveJSProperty('open', false);
+  await expect(footer.locator('form')).toHaveCount(0);
 
   // One fixed canvas behind transparent sections: grid + wash + grain.
   const canvas = await page.evaluate(() => {
@@ -261,10 +263,10 @@ test('home exposes the 7 family links and canonical demo cards', async ({ page, 
   for (const [index, family] of FAMILIES.entries()) {
     const pill = pills.nth(index);
     await expect(pill).toHaveText(family.name);
-    await expect(pill).toHaveAttribute('href', `/demos/?rubro=${family.key}#soluciones`);
+    await expect(pill).toHaveAttribute('href', `/soluciones/?rubro=${family.key}#soluciones`);
   }
   await expect(section.getByRole('link', { name: 'Ver todas las demos', exact: true }))
-    .toHaveAttribute('href', '/demos/#soluciones');
+    .toHaveAttribute('href', '/soluciones/#soluciones');
   const todays = section.getByRole('link', { name: 'Ver todas las demos', exact: true });
   await expect(todays).not.toHaveClass(/wm-btn--ghost/);
   const demosNote = section.getByText('Demos interactivas con datos de ejemplo.', { exact: true });
@@ -341,7 +343,7 @@ test('demo carousel pins on desktop and mobile, syncs active card/video and prog
 
   await scrollToProgress(0.5);
   const mid = FAMILIES[3];
-  const midPill = section.locator(`[data-demo-pill][href="/demos/?rubro=${mid.key}#soluciones"]`);
+  const midPill = section.locator(`[data-demo-pill][href="/soluciones/?rubro=${mid.key}#soluciones"]`);
   await expect.poll(() => midPill.getAttribute('aria-current')).toBe('true');
   const midCard = section.locator(`#${mid.panel}`);
   await expect(midCard).toHaveClass(/is-active-card/);
@@ -374,7 +376,7 @@ test('demo carousel pins on desktop and mobile, syncs active card/video and prog
 
   await scrollToProgress(1);
   const last = FAMILIES[6];
-  const lastPill = section.locator(`[data-demo-pill][href="/demos/?rubro=${last.key}#soluciones"]`);
+  const lastPill = section.locator(`[data-demo-pill][href="/soluciones/?rubro=${last.key}#soluciones"]`);
   await expect.poll(() => lastPill.getAttribute('aria-current')).toBe('true');
   await expect(section.locator(`#${last.panel}`)).toHaveClass(/is-active-card/);
   await expect(progress).toHaveAttribute('aria-valuenow', '100');
@@ -414,67 +416,35 @@ test('reloading inside the pinned carousel restores the saved scroll state', asy
   await expect(section.locator('#panel-institucional')).toHaveClass(/is-active-card/);
 });
 
-test('alcance milestones and balance counter track the scroll and reset on the way back', async ({ page }) => {
+test('alcance preserves the six ordered deliverables, artwork and notes', async ({ page }) => {
   test.skip(!portfolioSelected, 'Portfolio unchanged');
   expect((await page.goto('/')).status()).toBe(200);
   const section = page.locator('.sec--alcance');
   await expect(section.getByRole('heading', { level: 2 })).toHaveText('Una propuesta con objetivos y entregables definidos');
+  await expect(section.getByRole('link', { name: 'Solicitar cotización' })).toHaveAttribute('href', '#contacto');
 
   const milestones = section.locator('.milestone');
   await expect(milestones).toHaveCount(6);
   const expected = [
-    ['Hito 01', 'Boceto', 'Primeras ideas y trazo a mano alzada.'],
-    ['Hito 02', 'Prototipo', 'Wireframe navegable con bloques y flujos.'],
-    ['Hito 03', 'Diseño', 'Interfaz visual con jerarquía, color y componentes.'],
-    ['Hito 04', 'Desarrollo', 'Componentes reales, datos y lógica conectados.'],
-    ['Hito 05', 'Prueba', 'Estados y dispositivos validados antes de publicar.'],
-    ['Hito 06', 'Entrega', 'Web-app terminada, publicada y lista para usar.'],
+    ['Boceto', 'Primeras ideas y trazo a mano alzada.'],
+    ['Prototipo', 'Wireframe navegable con bloques y flujos.'],
+    ['Diseño', 'Interfaz visual con jerarquía, color y componentes.'],
+    ['Desarrollo', 'Componentes reales, datos y lógica conectados.'],
+    ['Prueba', 'Estados y dispositivos validados antes de publicar.'],
+    ['Entrega', 'Web-app terminada, publicada y lista para usar.'],
   ];
-  for (const [index, [step, title, note]] of expected.entries()) {
+  for (const [index, [title, note]] of expected.entries()) {
     const card = milestones.nth(index);
-    await expect(card.locator('.milestone-step')).toHaveText(step);
     await expect(card.locator('.milestone-title')).toHaveText(title);
     await expect(card.locator('.milestone-note')).toHaveText(note);
     await expect(card.locator('.milestone-art svg')).toHaveCount(1);
   }
   await expect(milestones.last()).toHaveClass(/milestone--entrega/);
-  await expect(section).toContainText('Definición');
-  await expect(section).toContainText('Desarrollo');
-  await expect(section).toContainText('Entrega');
-
-  const balance = section.locator('.balance');
-  await expect(balance.locator('.balance-line')).toHaveCount(1);
-  await expect(balance.locator('.tick')).toHaveCount(12);
-  await expect(balance.locator('.milestone-mark')).toHaveCount(6);
-  await expect(balance.locator('.milestone-mark--entrega')).toHaveCount(1);
-  await expect(balance.locator('.cw-track .counterweight')).toHaveCount(1);
-  await expect(balance.locator('.entrega-glow')).toHaveCount(1);
-  await expect(balance.locator('.entrega-pulse')).toHaveCount(2);
-
-  const positions = await page.evaluate(() => {
-    const balanceEl = document.querySelector('.balance');
-    const rect = balanceEl.getBoundingClientRect();
-    const docTop = rect.top + window.scrollY;
-    const docBottom = rect.bottom + window.scrollY;
-    return {
-      start: Math.max(0, docTop - innerHeight * 0.85),
-      end: Math.max(0, docBottom - innerHeight * 0.35),
-    };
-  });
-  const trackTransform = () => balance.locator('.cw-track').evaluate((node) => getComputedStyle(node).transform);
-  const initial = await trackTransform();
-  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), positions.start);
-  await expect.poll(async () => balance.locator('.tick').first().evaluate((node) => getComputedStyle(node).opacity)).toBe('0.25');
-  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), positions.end);
-  await expect.poll(async () => (await trackTransform()) !== initial).toBe(true);
-  await expect.poll(() => section.locator('.tick').last().evaluate((node) => getComputedStyle(node).opacity)).toBe('0.8');
-  await expect.poll(() => section.locator('.milestone--entrega').evaluate((node) => node.classList.contains('is-entrega'))).toBe(true);
-  await expect.poll(() => balance.locator('.entrega-glow').evaluate((node) => parseFloat(getComputedStyle(node).opacity))).toBeGreaterThan(0);
-
-  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), positions.start);
-  await expect.poll(() => section.locator('.milestone--entrega').evaluate((node) => node.classList.contains('is-entrega'))).toBe(false);
-  await expect.poll(() => balance.locator('.entrega-glow').evaluate((node) => parseFloat(getComputedStyle(node).opacity))).toBeLessThan(0.05);
-  await expect.poll(async () => (await trackTransform()) === initial).toBe(true);
+  await expect(section.locator('.balance-legend span')).toHaveText(['Definición', 'Desarrollo', 'Entrega']);
+  await expect(section.locator('.balance-line')).toHaveCount(1);
+  await expect(section.locator('.tick')).toHaveCount(12);
+  await expect(section.locator('.milestone-mark')).toHaveCount(6);
+  await expect(section.locator('.cw-track .counterweight')).toHaveCount(1);
 });
 
 test('contacto closes main and the minimal footer shares the section contract', async ({ page }) => {
@@ -487,8 +457,8 @@ test('contacto closes main and the minimal footer shares the section contract', 
   expect(lastSectionId).toBe('contacto');
   const section = page.locator('#contacto');
   await expect(section.getByRole('heading', { name: 'Conversemos sobre tu proyecto', exact: true })).toBeVisible();
-  await expect(section.getByRole('link', { name: 'Solicitar cotización', exact: true })).toHaveAttribute('href', '/demos/#contacto');
-  await expect(section.getByRole('link', { name: 'WhatsApp · +54 342 612-1468', exact: true })).toHaveAttribute('href', '/demos/#contacto');
+  await expect(section.getByRole('link', { name: 'Solicitar cotización', exact: true })).toHaveAttribute('href', '/soluciones/#contacto');
+  await expect(section.getByRole('link', { name: 'WhatsApp · +54 342 612-1468', exact: true })).toHaveAttribute('href', '/soluciones/#contacto');
   await expect(section.locator('.horizon-glow')).toHaveCount(1);
   await expect(section.locator('.echo')).toHaveCount(1);
   expect(await section.evaluate((node) => getComputedStyle(node).minHeight)).not.toBe('0px');
@@ -501,6 +471,44 @@ test('contacto closes main and the minimal footer shares the section contract', 
   // The single canvas grid fades toward the contact close.
   await expect.poll(() => page.locator('.canvas-grid').evaluate((node) => parseFloat(getComputedStyle(node).opacity))).toBeLessThan(0.7);
 });
+
+for (const reducedMotion of ['no-preference', 'reduce']) {
+  test(`home legal opens its own footer from links and direct URLs (${reducedMotion})`, async ({ page }) => {
+    test.skip(!portfolioSelected, 'Portfolio unchanged');
+    await page.emulateMedia({ reducedMotion });
+    if (reducedMotion === 'reduce') await page.setViewportSize({ width: 320, height: 420 });
+    expect((await page.goto('/')).status()).toBe(200);
+    const documents = [];
+    page.on('request', (request) => { if (request.isNavigationRequest()) documents.push(request.url()); });
+    const legal = page.locator('footer details#legal');
+    const summary = legal.locator('summary');
+    const privacy = legal.getByRole('heading', { name: 'Política de privacidad' });
+    const terms = legal.getByRole('heading', { name: 'Términos y condiciones' });
+
+    await expect(legal).toHaveJSProperty('open', false);
+    await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Legal' }).press('Enter');
+    await expect(page).toHaveURL('/#legal');
+    await expect(summary).toBeFocused();
+    await expect(privacy).toBeVisible();
+    await expect(terms).toBeInViewport();
+    await expect.poll(() => summary.evaluate((node) =>
+      node.getBoundingClientRect().top >= document.querySelector('header').getBoundingClientRect().bottom - 1
+    )).toBe(true);
+
+    await summary.press('Space');
+    await expect(legal).toHaveJSProperty('open', false);
+    await page.getByRole('navigation', { name: 'Footer' }).getByRole('link', { name: 'Legal' }).click();
+    await expect(page).toHaveURL('/#legal');
+    await expect(legal).toHaveJSProperty('open', true);
+    await expect(terms).toBeInViewport();
+    expect(documents).toEqual([]);
+
+    await page.goto('about:blank');
+    expect((await page.goto('/#legal')).status()).toBe(200);
+    await expect(legal).toHaveJSProperty('open', true);
+    await expect(terms).toBeInViewport();
+  });
+}
 
 test('reveals stay visible with reduced motion, without JS or when GSAP fails', async ({ page }, info) => {
   test.skip(!portfolioSelected, 'Portfolio unchanged');
@@ -521,6 +529,12 @@ test('reveals stay visible with reduced motion, without JS or when GSAP fails', 
   for (const video of await page.locator('video').all()) {
     expect(await video.evaluate((node) => node.paused)).toBe(true);
   }
+  const alcance = page.locator('.sec--alcance');
+  await expect(alcance).not.toHaveCSS('position', 'fixed');
+  await expect(alcance.locator('.alcance-timeline')).not.toHaveClass(/is-live/);
+  await expect(alcance.locator('.alcance-timeline')).not.toHaveCSS('position', 'fixed');
+  await expect(alcance.locator('.alcance-intro')).toBeVisible();
+  for (const card of await alcance.locator('.milestone').all()) await expect(card).toHaveCSS('opacity', '1');
   const reducedArc = await page.locator('#hero .arc').evaluate((node) => getComputedStyle(node).transform);
   await page.evaluate(() => window.scrollTo({ top: 420, behavior: 'instant' }));
   expect(await page.locator('#hero .arc').evaluate((node) => getComputedStyle(node).transform)).toBe(reducedArc);
@@ -562,10 +576,25 @@ test('without JavaScript the complete home remains usable and visible', async ({
     for (const card of await page.locator('#demos .card-demo').all()) await expect(card).toBeVisible();
     await expect(page.locator('#demos .demo-progress-wrap')).toBeHidden();
     await expect(page.locator('#demos [data-demo-pill]')).toHaveCount(FAMILIES.length);
-    await expect(page.locator('.milestone')).toHaveCount(6);
-    for (const card of await page.locator('.milestone').all()) await expect(card).toBeVisible();
+    const alcance = page.locator('.sec--alcance');
+    await expect(alcance).not.toHaveCSS('position', 'fixed');
+    await expect(alcance.getByRole('heading', { level: 2 })).toBeVisible();
+    await expect(alcance.locator('.milestone')).toHaveCount(6);
+    for (const card of await alcance.locator('.milestone').all()) {
+      await expect(card).toBeVisible();
+      await expect(card).toHaveCSS('opacity', '1');
+    }
     await expect(page.locator('#contacto')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole('navigation', { name: 'Secciones' }).getByRole('link', { name: 'Legal' }).click();
+    await expect(page).toHaveURL('/#legal');
+    const legal = page.locator('footer details#legal');
+    const summary = legal.locator('summary');
+    await expect(summary).toBeInViewport();
+    await summary.press('Enter');
+    await expect(legal.getByRole('heading', { name: 'Términos y condiciones' })).toBeVisible();
+    await summary.press('Enter');
+    await expect(legal).toHaveJSProperty('open', false);
   } finally {
     await context.close();
   }

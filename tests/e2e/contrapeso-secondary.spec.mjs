@@ -24,8 +24,30 @@ async function underHeader(page, target) {
 const test = offline;
 test.beforeEach(() => test.skip(!enabled, 'Portfolio unchanged'));
 
+test('04 catalogue has a canonical solutions URL', async ({ page }) => {
+  expect((await page.goto('/soluciones/?rubro=salud#soluciones')).status()).toBe(200);
+  const canonical = new URL(await page.locator('link[rel="canonical"]').getAttribute('href'));
+  expect(canonical.pathname + canonical.search + canonical.hash).toBe('/soluciones/');
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical.href);
+  await expect(openGroups(page)).toHaveAttribute('id', 'grupo-salud');
+});
+
+test('04 former catalogue forwards the entire query and fragment without another history entry', async ({ page }) => {
+  await page.goto('/');
+  await page.goto('/demos?rubro=salud&source=correo%20viejo#catalogue');
+  await expect(page).toHaveURL('/soluciones/?rubro=salud&source=correo%20viejo#catalogue');
+  await expect(openGroups(page)).toHaveAttribute('id', 'grupo-salud');
+  await underHeader(page, '#grupo-salud > summary');
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await page.goto('/demos/?source=e2e#privacidad');
+  await expect(page).toHaveURL('/soluciones/?source=e2e#privacidad');
+  await expect(page.locator('footer details#legal')).toHaveJSProperty('open', true);
+  await underHeader(page, '#privacidad');
+});
+
 test('04 sections use the shared canvas and offer native groups and the three approved plans', async ({ page }, info) => {
-  expect((await page.goto('/demos/')).status()).toBe(200);
+  expect((await page.goto('/soluciones/')).status()).toBe(200);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Demos por rubro');
   await expect(page.locator('main > section')).toHaveCount(3);
   await expect(page.locator('main > section').last()).toHaveAttribute('id', 'contacto');
@@ -43,14 +65,14 @@ test('04 sections use the shared canvas and offer native groups and the three ap
   await expect(legal.getByRole('heading', { name: 'Política de privacidad' })).toBeVisible();
   await underHeader(page, '#legal');
   if (process.env.CAPTURE_CONTRAPESO === '1') await page.screenshot({ path: info.outputPath('04-legal.png') });
-  await page.goto('/demos/');
+  await page.goto('/soluciones/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('opacity', '1');
   if (process.env.CAPTURE_CONTRAPESO === '1') await page.screenshot({ path: info.outputPath('04-catalogue.png') });
-  await page.goto('/demos/#servicios');
+  await page.goto('/soluciones/#servicios');
   await underHeader(page, '#servicios');
   await expect(page.locator('#servicios article').last()).toHaveCSS('opacity', '1');
   if (process.env.CAPTURE_CONTRAPESO === '1') await page.screenshot({ path: info.outputPath('04-servicios.png') });
-  await page.goto('/demos/#contacto');
+  await page.goto('/soluciones/#contacto');
   await expect(page.getByRole('form', { name: 'Enviar una consulta' })).toHaveCSS('opacity', '1');
   await underHeader(page, '#contacto');
   if (process.env.CAPTURE_CONTRAPESO === '1') await page.screenshot({ path: info.outputPath('04-contacto.png') });
@@ -58,14 +80,14 @@ test('04 sections use the shared canvas and offer native groups and the three ap
 
 test('04 family links, toggles, reload, back and forward restore the requested group', async ({ page }, info) => {
   for (const key of groups) {
-    await page.goto(`/demos/?rubro=${key}#soluciones`);
+    await page.goto(`/soluciones/?rubro=${key}#soluciones`);
     await expect(openGroups(page)).toHaveCount(1);
     await expect(openGroups(page)).toHaveAttribute('id', `grupo-${key}`);
     await underHeader(page, `#grupo-${key} > summary`);
   }
   await page.goto('/');
-  await page.locator('#demos a[href="/demos/?rubro=salud#soluciones"]').first().click();
-  await expect(page).toHaveURL('/demos/?rubro=salud#soluciones');
+  await page.locator('#demos a[href="/soluciones/?rubro=salud#soluciones"]').first().click();
+  await expect(page).toHaveURL('/soluciones/?rubro=salud#soluciones');
   await expect(openGroups(page)).toHaveAttribute('id', 'grupo-salud');
   const health = page.locator('#grupo-salud > summary');
   await expect(health.getByRole('heading', { name: 'Salud' })).toBeVisible();
@@ -78,10 +100,10 @@ test('04 family links, toggles, reload, back and forward restore the requested g
   await page.goBack();
   await expect(openGroups(page)).toHaveAttribute('id', 'grupo-salud');
   await health.click();
-  await expect(page).toHaveURL('/demos/#soluciones');
+  await expect(page).toHaveURL('/soluciones/#soluciones');
   await expect(openGroups(page)).toHaveCount(0);
   await page.locator('#grupo-multiservicios > summary').click();
-  await expect(page).toHaveURL('/demos/?rubro=multiservicios#soluciones');
+  await expect(page).toHaveURL('/soluciones/?rubro=multiservicios#soluciones');
   await page.reload();
   await expect(openGroups(page)).toHaveAttribute('id', 'grupo-multiservicios');
   await page.goBack();
@@ -104,7 +126,7 @@ test('04 contact validates inline and prepares drafts without an outbound reques
     window.drafts = [];
     window.open = (...args) => { window.drafts.push(args); return null; };
   });
-  await page.goto('/demos/#contacto');
+  await page.goto('/soluciones/#contacto');
   const form = page.getByRole('form', { name: 'Enviar una consulta' });
   const name = form.getByLabel('Tu nombre u organización');
   const email = form.getByLabel('Email', { exact: true });
@@ -155,7 +177,7 @@ test('04 configured Worker keeps its JSON contract and feedback with a loopback 
     window.open = (...args) => { window.drafts.push(args); return null; };
   });
   // Configure only the browser's loopback response. No real endpoint is contacted.
-  await page.route(new URL('/demos/', baseURL).href, async (route) => {
+  await page.route(new URL('/soluciones/', baseURL).href, async (route) => {
     const response = await route.fetch({ maxRedirects: 0 });
     const html = await response.text();
     const emptyEndpoint = /\bdata-endpoint(?:="")?(?=\s|>)/;
@@ -171,7 +193,7 @@ test('04 configured Worker keeps its JSON contract and feedback with a loopback 
     if (route.request().method() === 'POST' && route.request().url() !== new URL(path, baseURL).href) return route.abort();
     return route.fallback();
   });
-  await page.goto('/demos/#contacto');
+  await page.goto('/soluciones/#contacto');
   const primary = page.getByRole('form', { name: 'Enviar una consulta' }).getByRole('button');
   await page.getByLabel('Tu nombre u organización').fill('Prueba');
   await page.getByLabel('Teléfono', { exact: true }).fill('000123456');
@@ -191,7 +213,7 @@ test('04 configured Worker keeps its JSON contract and feedback with a loopback 
 test('04 old route and legal fragment links still reach the new surface', async ({ page }) => {
   for (const [source, target] of [['/servicios/', 'servicios'], ['/contacto/', 'contacto'], ['/legal/', 'legal'], ['/legal/#terminos', 'terminos'], ['/legal/#privacidad', 'privacidad'], ['/legal/#precios', 'precios'], ['/legal/#defensa', 'defensa']]) {
     await page.goto(source);
-    await expect(page).toHaveURL(`/demos/#${target}`);
+    await expect(page).toHaveURL(`/soluciones/#${target}`);
     await underHeader(page, `#${target}`);
   }
   await page.goto('/#demo');
@@ -211,19 +233,23 @@ for (const mode of ['blocked GSAP', 'reduced motion', 'no JS']) {
         return url.origin !== new URL(baseURL).origin || (mode === 'blocked GSAP' && /\/vendor\/(gsap|ScrollTrigger)/.test(url.pathname)) ? route.abort() : route.continue();
       });
       const page = await context.newPage();
-      await page.goto('/demos/#soluciones');
+      await page.goto('/soluciones/#soluciones');
       await expect(page.getByRole('heading', { level: 1, name: 'Demos por rubro' })).toHaveCSS('opacity', '1');
       await underHeader(page, '#soluciones');
       await expect(openGroups(page)).toHaveCount(0);
       await page.locator('#grupo-salud > summary').press('Enter');
       await expect(page.getByRole('link', { name: /Ver demo en vivo: Estética/ })).toBeVisible();
       if (mode === 'no JS') {
+        await page.goto('/demos/');
+        await page.getByRole('main').getByRole('link', { name: 'Ir a Soluciones' }).click();
+        await expect(page).toHaveURL('/soluciones/');
+        await expect(page.getByRole('heading', { level: 1, name: 'Demos por rubro' })).toBeVisible();
         await page.goto('/contacto/');
         await page.getByRole('main').getByRole('link', { name: 'Ir a Contacto' }).click();
         await expect(page.getByRole('link', { name: 'Preparar correo de consulta' })).toHaveAttribute('href', /^mailto:/);
         await expect(page.getByRole('link', { name: 'Escribinos por WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\//);
       }
-      await page.goto('/demos/#legal');
+      await page.goto('/soluciones/#legal');
       const legal = page.locator('#legal');
       if (mode === 'no JS') await legal.locator('summary').click();
       await expect(legal.getByRole('heading', { name: 'Términos y condiciones' })).toBeVisible();

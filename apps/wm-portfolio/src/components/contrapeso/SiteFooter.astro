@@ -1,7 +1,7 @@
 ---
 import { siteNav } from "@lib/site-nav";
 
-const links = siteNav();
+const links = siteNav(Astro.url.pathname);
 ---
 
 <footer class="foot">
