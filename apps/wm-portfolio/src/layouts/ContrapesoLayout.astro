@@ -1,0 +1,99 @@
+---
+/**
+ * Shared Contrapeso shell: head/SEO, local vendored GSAP, fixed canvas, static
+ * header/footer and the pre-paint `.anim` reveal gate. Home (02) uses it now;
+ * secondary pages (04) reuse it with their own slot content.
+ */
+import CanvasBackdrop from "../components/contrapeso/CanvasBackdrop.astro";
+import SiteHeader from "../components/contrapeso/SiteHeader.astro";
+import SiteFooter from "../components/contrapeso/SiteFooter.astro";
+import { appUrl } from "@lib/urls";
+import { portfolio } from "../content/portfolio";
+import "../styles/contrapeso.css";
+
+export interface Props {
+  title: string;
+  description: string;
+  canonical?: string;
+  ogType?: string;
+  jsonLd?: Record<string, unknown>;
+  /** sessionStorage key for manual reload/back-forward scroll restoration. */
+  scrollRestoreKey?: string;
+}
+
+const {
+  title,
+  description,
+  canonical,
+  ogType = "website",
+  jsonLd,
+  scrollRestoreKey = "",
+} = Astro.props;
+
+const origin = Astro.site ? new URL(Astro.site).origin : Astro.url.origin;
+const canonicalUrl = canonical ?? new URL(Astro.url.pathname, origin).href;
+const ogPng = new URL(appUrl("/media/og-hero.png"), origin).href;
+const ogJpg = new URL(appUrl("/media/og-hero.jpg"), origin).href;
+
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: portfolio.brand,
+  description,
+  url: canonicalUrl,
+  image: ogPng,
+  telephone: portfolio.contact.phone,
+  email: portfolio.contact.email,
+  openingHours: portfolio.contact.hours,
+  priceRange: "$$",
+  areaServed: "AR",
+  ...jsonLd,
+};
+
+const restoredKey = JSON.stringify(scrollRestoreKey);
+const headScript = `try{document.documentElement.classList.add("js");if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("anim");var __wmKey=${restoredKey};if(__wmKey){if("scrollRestoration" in history)history.scrollRestoration="manual";var __navType="";try{var __ne=(performance.getEntriesByType&&performance.getEntriesByType("navigation")[0])||null;if(__ne)__navType=__ne.type;}catch(e){}if(!__navType&&window.performance&&performance.navigation)__navType=performance.navigation.type===1?"reload":performance.navigation.type===2?"back_forward":"navigate";if(__navType==="reload"||__navType==="back_forward"||__navType===""){try{var __sv=sessionStorage.getItem(__wmKey);if(__sv!==null){var __sn=parseInt(__sv,10);if(isFinite(__sn)&&__sn>=0)window.__wm02RestoreY=__sn;}}catch(e){}}}}catch(e){}`;
+---
+
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href={appUrl("/favicon.svg")} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={portfolio.brand} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogPng} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image" content={ogJpg} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:locale" content="es_AR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogPng} />
+    <meta name="theme-color" content="#0e1a1c" />
+    <meta name="robots" content="index,follow" />
+    <script is:inline set:html={headScript}></script>
+    <script is:inline src={appUrl("/vendor/gsap-3.13.0.min.js")}></script>
+    <script is:inline src={appUrl("/vendor/ScrollTrigger-3.13.0.min.js")}></script>
+    <script type="application/ld+json" set:html={JSON.stringify(schema)}></script>
+  </head>
+  <body>
+    <CanvasBackdrop />
+    <SiteHeader />
+    <main id="contenido">
+      <slot />
+    </main>
+    <SiteFooter>
+      <slot name="footer" />
+    </SiteFooter>
+  </body>
+</html>

@@ -101,9 +101,11 @@ export const VERIFIED: Record<string, { videos: number[]; photos: string[] }> = 
   /**
    * Portfolio madre.
    *
-   * Hero 3257 (pareja trabajando con software de diseño) + bandas 13232
-   * (equipo mirando un prototipo) y 13231 (planning de proyecto web): los
-   * tres de software, únicos del portfolio, sin reusar obra de arquitectura.
+   * Hero 3257 (pareja trabajando con software de diseño), banda "Consulta
+   * inicial" 4907 (dedos sobre el teclado, ex banda "Funcionalidades") y
+   * 13231 (planning de proyecto web): únicos del portfolio, sin reusar obra
+   * de arquitectura. 13232 (equipo mirando un prototipo) quedó libre tras
+   * reciclar 4907; se mantiene en el pool por si sirve en otra banda.
    * Fotos: una por rubro desde los pools revisados + Pexels 6804073 para
    * el estudio (devs, no mesa de arquitectura). Todos HTTP 200.
    */

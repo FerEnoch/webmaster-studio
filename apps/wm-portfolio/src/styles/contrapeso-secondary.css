@@ -1,0 +1,93 @@
+/* Tablero 04: misma superficie, radios y tipografía que el shell Contrapeso. */
+.secondary-solutions,
+.secondary-services,
+.secondary-contact {
+  --card-line: color-mix(in oklab, var(--fg) 17%, transparent);
+  --card-surface: color-mix(in oklab, var(--fg) 3%, var(--bg));
+}
+
+:is(.secondary-solutions, .secondary-services, .secondary-contact),
+.secondary-solutions [id] { scroll-margin-top: var(--scroll-offset); }
+:is(.secondary-solutions, .secondary-services, .secondary-contact) .body { max-width: 38rem; }
+.secondary-solutions { padding-block: 6rem 5rem; }
+.catalog-meta {
+  margin-top: 1rem;
+  font-size: .68rem;
+  font-weight: 650;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--copper);
+}
+.demo-card,
+.secondary-plan {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--card-line);
+  border-radius: var(--wm-radius);
+  background: var(--card-surface);
+}
+.demo-card { overflow: hidden; }
+.demo-card:hover { border-color: color-mix(in oklab, var(--copper) 45%, transparent); }
+.demo-card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
+.demo-body { display: flex; flex-direction: column; gap: .5rem; flex: 1; padding: 1.1rem 1.25rem 1.25rem; }
+.demo-rubro,
+.secondary-plan h3 {
+  font-size: .64rem;
+  font-weight: 700;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--copper);
+}
+.demo-body h3 { font-size: 1.12rem; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
+.demo-desc { color: var(--muted); font-size: .93rem; }
+.copper-points { list-style: none; margin: .15rem 0 0; padding: 0; display: grid; gap: .35rem; font-size: .86rem; color: var(--muted); }
+.copper-points li { display: flex; gap: .55rem; align-items: baseline; }
+.copper-points li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--copper); flex: none; transform: translateY(-1px); }
+.demo-cta { align-self: flex-start; margin-top: auto; padding-top: .9rem; }
+.demo-cta .btn { min-height: 44px; }
+
+.secondary-services { padding-block: 5rem; }
+.secondary-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+.secondary-plan { gap: .8rem; padding: 1.6rem; }
+.secondary-plan h3 { font-size: .62rem; letter-spacing: .2em; }
+.secondary-plan .price { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+.secondary-plan .price small { display: block; font-size: .68rem; font-weight: 500; letter-spacing: .04em; color: var(--muted); }
+.plan-body { color: var(--muted); font-size: .92rem; }
+.secondary-plan .copper-points { gap: .5rem; }
+.plan-meta { margin-top: auto; padding-top: .9rem; border-top: 1px solid var(--line); font-size: .68rem; letter-spacing: .06em; color: var(--muted); }
+.plan-meta strong { color: var(--fg); }
+
+.secondary-contact { padding-block: 5rem 6rem; text-align: center; }
+.secondary-contact .display { margin-inline: auto; max-width: 44rem; }
+.secondary-contact .body { margin-inline: auto; }
+.secondary-form { max-width: 34rem; margin: 2.8rem auto 0; text-align: left; }
+.secondary-form fieldset { display: grid; gap: 1rem; margin: 0; padding: 0; min-inline-size: 0; border: 0; }
+.secondary-form label { display: block; margin-bottom: .45rem; font-size: .68rem; font-weight: 650; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.secondary-form .field :is(input, textarea) {
+  width: 100%;
+  min-height: 48px;
+  padding: .7rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: var(--card-surface);
+  color: var(--fg);
+  font: inherit;
+}
+.secondary-form textarea { min-height: 120px; resize: vertical; }
+.secondary-form .field [aria-invalid="true"] { border-color: var(--accent); }
+.field-error { margin-top: .45rem; font-size: .85rem; color: var(--accent); }
+.form-actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.form-actions .btn { padding-inline: 1.5rem; font-size: .82rem; }
+.form-actions button:disabled { opacity: .65; cursor: default; }
+.contact-fallback { justify-content: center; margin-top: 2.8rem; }
+.contact-status { max-width: 34rem; margin: 1rem auto 0; font-size: .82rem; color: var(--muted); text-align: left; }
+.contact-status:empty { margin: 0; }
+.contact-echo { position: absolute; inset: auto 0 0; }
+
+@media (max-width: 900px) {
+  .secondary-plans { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .demo-cta, .demo-cta .btn { width: 100%; }
+}

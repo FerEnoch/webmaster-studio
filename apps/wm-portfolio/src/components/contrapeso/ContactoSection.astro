@@ -1,0 +1,26 @@
+---
+import { portfolio } from "../../content/portfolio";
+import { appUrl } from "@lib/urls";
+
+const contactoHref = appUrl("/soluciones/#contacto");
+---
+
+<section class="sec sec--contacto" id="contacto" aria-label="Contacto y cotización">
+  <span id="demo" class="legacy-contact-anchor" aria-hidden="true"></span>
+  <div class="horizon-glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <div data-reveal-group>
+      <p class="kicker" data-reveal>Contacto y cotización</p>
+      <h2 class="display" data-reveal>Conversemos sobre tu proyecto</h2>
+      <div class="actions" data-reveal>
+        <a class="btn btn--copper" href={contactoHref}>Solicitar cotización</a>
+        <a class="wa" href={contactoHref}>WhatsApp · {portfolio.contact.phone}</a>
+      </div>
+    </div>
+  </div>
+  <div class="echo" aria-hidden="true"></div>
+</section>
+
+<style>
+  .legacy-contact-anchor { position: absolute; inset-block-start: 0; scroll-margin-top: var(--scroll-offset); }
+</style>

@@ -19,3 +19,21 @@ License: Pexels License — https://www.pexels.com/license/
 Derivative: new 16:10 upper crop of the TRAMA street editorial, framing the
 streetwear looks; resized to 480×300 and 800×500; metadata stripped; WebP.
 Same verified source as the TRAMA hero, distinct crop.
+
+Contrapeso home media (2026-12-17)
+teclado-4907.mp4 / teclado-4907.jpg
+Source: Mixkit video 4907 (verified pool entry in src/lib/media.ts), copied
+locally from the approved Contrapeso design assets so a clean clone serves it
+same-origin with no runtime CDN dependency. License: Mixkit Free License
+(https://mixkit.co/license/).
+
+portada-lavadero.webp, portada-estetica.webp, portada-universidad.webp,
+portada-inmobiliaria.webp, portada-arquitectura.webp,
+portada-tiendas-ecommerce.webp
+Approved Contrapeso card covers copied locally from design/bandas-contrapeso/media/.
+They are stills of the already-verified in-product demo walkthroughs; no new
+rights or third-party stock sources are introduced.
+
+og-hero.png / og-hero.jpg
+1200x630 share cards rendered from the real hero in design/bandas-contrapeso/media/
+and copied locally for the production OG tags.

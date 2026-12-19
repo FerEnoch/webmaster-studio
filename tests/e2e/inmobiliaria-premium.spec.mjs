@@ -1,4 +1,4 @@
-import { test, expect, hydrate } from './browser.mjs';
+import { test, expect } from './browser.mjs';
 import { inventory } from './inventory.mjs';
 
 const { selected } = inventory();
@@ -9,24 +9,22 @@ for (const [id, name] of [
 ]) {
   test(`real-estate family links to ${name} and back to the studio`, async ({ page }) => {
     test.skip(!selected.some((app) => ['wm-portfolio', `wm-${id}`].includes(app.name)), 'Portfolio and demo unchanged');
-    expect((await page.goto('/demos/?rubro=inmobiliaria')).status()).toBe(200);
-    const family = page.getByRole('button', { name: 'Inmobiliaria', exact: true });
-    await hydrate(family);
-    await expect(family).toHaveAttribute('aria-pressed', 'true');
+    expect((await page.goto('/soluciones/?rubro=inmobiliaria')).status()).toBe(200);
+    const family = page.locator('#grupo-inmobiliaria');
+    await expect(family).toHaveJSProperty('open', true);
+    await expect(family.locator('summary').getByRole('heading', { name: 'Inmobiliaria', exact: true })).toBeVisible();
 
     const cards = page.locator('[data-wm-rubro-card]').filter({ visible: true });
     await expect(cards).toHaveCount(2);
     const standard = page.locator('[data-wm-rubro-card="inmobiliaria"]');
     const premium = page.locator('[data-wm-rubro-card="inmobiliaria-premium"]');
-    await expect(standard.getByText('Inmobiliaria', { exact: true }).first()).toBeVisible();
-    await expect(premium.getByText('Estudio Real State', { exact: true })).toBeVisible();
-    // Las cards del catálogo muestran el recorrido en video: los pósters
-    // distinguen la premium de la estándar (antes eran fotos de pool).
-    await expect(premium.locator('video')).toHaveAttribute('poster', /inmobiliaria-premium-recorrido\.webp/);
-    await expect(standard.locator('video')).toHaveAttribute('poster', /(?<!premium-)inmobiliaria-recorrido\.webp/);
+    await expect(standard.getByRole('heading', { name: 'Catálogo de propiedades y visitas', exact: true })).toBeVisible();
+    await expect(premium.getByRole('heading', { name: 'Inmobiliaria premium', exact: true })).toBeVisible();
+    await expect(premium.getByRole('img')).toHaveAttribute('src', '/media/inmobiliaria-premium-recorrido.webp');
+    await expect(standard.getByRole('img')).toHaveAttribute('src', '/media/inmobiliaria-recorrido.webp');
 
     const card = id === 'inmobiliaria' ? standard : premium;
-    const link = card.getByRole('link', { name: 'Explorar solución', exact: true });
+    const link = card.getByRole('link', { name: /^Ver demo en vivo:/ });
     await expect(link).toHaveAttribute('href', `/demos/${id}/`);
     await expect(link).toHaveAttribute('data-astro-reload', '');
     const [landing] = await Promise.all([

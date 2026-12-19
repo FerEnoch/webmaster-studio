@@ -1,11 +1,29 @@
 # Production builds and per-app reuse
 
 `pnpm build` always publishes one **complete** `dist/`: the portfolio at `/`,
-its catalogue at `/demos/`, and every registered demo at `/demos/<slug>/`.
+its catalogue at `/soluciones/`, and every registered demo at `/demos/<slug>/`.
 Cloudflare Pages must deploy that complete artifact, never an app's standalone
 output. `PUBLIC_SITE_URL` selects the canonical HTTP(S) origin (default:
 `https://webmaster-studio.pages.dev`); paths, credentials, queries and fragments
 are rejected before any build/cache writes.
+
+`/soluciones/` is the canonical Contrapeso 04 surface. It renders
+`RubroExplorer.astro` with seven native `<details>` groups, closed by default,
+and eleven demo cards with local static previews. The explorer opens and positions
+the requested group below the site header and synchronizes manual toggles with
+browser history. Both `?rubro=<key>#soluciones` and `#grupo-<key>` open a group.
+Published links using `#catalogue`, older family/variant keys, or older
+`#grupo-<id>` anchors still resolve without the previous filter bar. JavaScript
+enhances links and motion; group and legal disclosures also toggle natively.
+
+The old catalogue at `/demos/` forwards to `/soluciones/` with its full query and
+fragment; `/demos/<slug>/` still serves the individual demos. The previous
+`/servicios/`, `/contacto/` and `/legal/` routes forward to the corresponding
+`/soluciones/#…` destination and preserve known legal subanchors. These static
+compatibility pages provide ordinary destination links when JavaScript is off.
+Contact prepares a WhatsApp draft and a mail draft; it sends a JSON request only
+when `PUBLIC_CONTACT_API_URL` is configured. The default deployment leaves that
+variable unset. Do not test submissions against a live endpoint.
 
 ## Commands
 
@@ -14,8 +32,11 @@ are rejected before any build/cache writes.
 - `pnpm build --check`: first run the app's Astro `check` on each affected app;
   any check/build failure leaves the previous complete `dist/` and report intact.
 - `pnpm check:site`: check **all** published routes, links, canonicals, isolated
-  assets and 404s using a temporary production-shaped loopback server. It remains
-  exhaustive even when compilation is selective.
+  assets and 404s using a temporary production-shaped loopback server. This
+  includes the `/demos/` fallback link and canonical to `/soluciones/`, and a
+  link to every registered demo from the catalogue. Browser checks exercise the
+  automatic forwarding. Static validation remains exhaustive even when
+  compilation is selective.
 - `pnpm preview [-- --host 0.0.0.0 --port 4321]`: serve the integrated output;
   unknown routes return real 404 responses, not an SPA fallback.
 - `pnpm build:apps` and per-app `pnpm run build:<id>` aliases remain standalone
@@ -80,6 +101,29 @@ changes invalidate its consumers. Shared modules must use explicit relative impo
 (including re-exports); introduce a corresponding key input if adding aliases or
 runtime filesystem reads of shared material. Per-app local aliases remain covered
 by hashing the whole app input tree.
+
+## Contrapeso home shell and local assets
+
+The portfolio home (`apps/wm-portfolio/src/pages/index.astro`) renders the approved
+Contrapeso 02 board through real Astro components under
+`apps/wm-portfolio/src/components/contrapeso/` and the shared shell
+`apps/wm-portfolio/src/layouts/ContrapesoLayout.astro` (shared CSS:
+`src/styles/contrapeso.css`; home sections: `src/styles/mesa-home.css`). GSAP 3.13.0
+and ScrollTrigger are vendored locally in `apps/wm-portfolio/public/vendor/` with
+provenance and sha256 in `public/vendor/README.md`; they are served same-origin with
+no dependency install or runtime CDN, and the page degrades to the complete static
+layout without JS, with reduced motion or if the vendor scripts are unavailable.
+Home media (keyboard clip, card covers, OG card) lives in `public/media/` with
+provenance in `public/media/ATTRIBUTION.txt`, so a clean Git clone serves every asset.
+
+The home family links and the secondary pages share the query/fragment contract
+`/soluciones/?rubro=<key>#soluciones` (keys: `concesionarios`, `multiservicios`, `salud`,
+`institucional`, `inmobiliaria`, `estudios-profesionales`, `locales-y-tiendas`).
+`/soluciones/#servicios`, `/soluciones/#contacto` and `/soluciones/#legal` are
+secondary destinations; the home header and footer open the same disclosure
+locally at `/#legal`. Its summary works with or without JavaScript. Canonical demo
+links remain `/demos/<slug>/`. The key mapping is owned by
+`apps/wm-portfolio/src/lib/contrapeso.ts`.
 
 ## Add or remove a demo
 

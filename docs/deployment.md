@@ -35,8 +35,9 @@ No account, repository, DNS or deployment is created by this configuration alone
 6. Leave deploy disabled until the project/account are connected and checks pass.
    Then set `CLOUDFLARE_DEPLOY_ENABLED=true`, dispatch **CI** on current `main`,
    approve production if required, and inspect the actual upload result. A skipped
-   job is **not published**. Verify `/`, `/demos/`, demo nested routes and real 404s
-   on the Pages URL before adding a custom domain.
+   job is **not published**. Verify `/`, the `/soluciones/` catalogue, forwarding
+   from `/demos/`, individual demo routes and real 404s on the Pages URL before
+   adding a custom domain.
 
 | Kind | Name | Value / purpose |
 | --- | --- | --- |

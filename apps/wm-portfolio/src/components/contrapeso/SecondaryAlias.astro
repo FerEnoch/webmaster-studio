@@ -1,0 +1,40 @@
+---
+import ContrapesoLayout from "../../layouts/ContrapesoLayout.astro";
+import { portfolio } from "../../content/portfolio";
+import { appUrl } from "@lib/urls";
+
+interface Props {
+  title: string;
+  target?: string;
+  anchors?: Record<string, string>;
+}
+
+const { title, target = "", anchors = {} } = Astro.props;
+const destination = appUrl("/soluciones/");
+const href = target ? destination + "#" + target : destination;
+const canonical = target ? undefined : new URL(destination, Astro.site ?? Astro.url).href;
+---
+
+<ContrapesoLayout title={`${title} · ${portfolio.brand}`} canonical={canonical} description={`Encontrá ${title.toLowerCase()} en la nueva página de Webmaster Studio.`}>
+  <section class="wrap alias">
+    <h1 class="display">{title}</h1>
+    <p class="body">Esta sección se mudó a la página de soluciones.</p>
+    <div class="actions">
+      <a class="btn" href={href}>Ir a {title}</a>
+      {Object.entries(anchors).map(([id, label]) => (
+        <a id={id} class="btn btn--ghost" href={destination + "#" + id}>{label}</a>
+      ))}
+    </div>
+  </section>
+  <script is:inline define:vars={{ href, target, anchors }}>
+    const destination = new URL(href, location.href);
+    const id = location.hash.slice(1);
+    if (!target || Object.hasOwn(anchors, id)) destination.hash = location.hash;
+    destination.search = location.search;
+    location.replace(destination.href);
+  </script>
+</ContrapesoLayout>
+
+<style>
+  .alias { padding-block: 4rem; }
+</style>

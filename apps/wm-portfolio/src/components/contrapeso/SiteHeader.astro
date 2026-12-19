@@ -1,0 +1,14 @@
+---
+import { siteNav } from "@lib/site-nav";
+
+const links = siteNav(Astro.url.pathname);
+---
+
+<header class="top" data-wm-header>
+  <div class="top-inner">
+    <p class="brand"><a href={links[0].href}>Webmaster Studio<span>.</span></a></p>
+    <nav class="nav" aria-label="Secciones">
+      {links.map((item) => <a href={item.href}>{item.label}</a>)}
+    </nav>
+  </div>
+</header>

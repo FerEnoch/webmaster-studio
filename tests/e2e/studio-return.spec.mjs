@@ -153,21 +153,23 @@ test('return remains available after exploring an internal demo page', async ({ 
   await returnHome(page);
 });
 
-test('studio home and its existing navigation have no self-return action', async ({ page, isMobile }) => {
+test('studio home and its existing navigation have no self-return action', async ({ page }) => {
   skipUnchanged(studio);
   await page.goto('/');
   await expect(studioHeading(page)).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ir a Webmaster Studio', exact: true })).toHaveCount(0);
   const header = page.locator('[data-wm-header]');
-  const brand = header.getByRole('link').first();
-  await expect(brand).toHaveAttribute('href', '/');
-  if (isMobile) await header.getByRole('button', { name: 'Abrir menu', exact: true }).click();
-  const nav = page.getByRole('navigation', { name: isMobile ? 'Menu mobile' : 'Principal', exact: true });
-  const services = nav.locator('a[href="/servicios/"]');
+  const brand = header.locator('.brand a');
+  await expect(brand).toHaveAttribute('href', '/#hero');
+  const nav = page.getByRole('navigation', { name: 'Secciones', exact: true });
+  const services = nav.getByRole('link', { name: 'Servicios', exact: true });
+  await expect(services).toHaveAttribute('href', '/soluciones/#servicios');
   await services.click();
-  await expect(page).toHaveURL('/servicios/');
+  await expect(page).toHaveURL('/soluciones/#servicios');
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
-  await brand.click();
-  await expect(page).toHaveURL('/');
+  const secondaryBrand = header.getByRole('link', { name: 'Webmaster Studio.', exact: true });
+  await expect(secondaryBrand).toHaveAttribute('href', '/#hero');
+  await secondaryBrand.click();
+  await expect(page).toHaveURL('/#hero');
   await expect(studioHeading(page)).toBeVisible();
 });

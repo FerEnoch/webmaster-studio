@@ -34,32 +34,33 @@ The studio catalogue explains that demos will be added to each category to show
 both standard and premium service options. This describes future growth, not a
 claim that every family already has a premium demo.
 
-## Filters and links
+## Family disclosures and links
 
-The portfolio renders one card per demo and one chip per family. Its existing
-`data-wm-rubro-card` holds the demo ID; `data-wm-rubro-grupo` holds `rubroId`
-for **every** card, including base demos. Cards keep the existing layout,
-`.is-out` visibility behavior, `aria-hidden` and live result announcements.
-Without JavaScript all demos remain visible.
+The portfolio catalogue at `/soluciones/` renders one native disclosure per
+family and one card per demo. Groups are closed by default; their summaries work
+without JavaScript. The old catalogue URL `/demos/` forwards the query and
+fragment, or presents a destination link without JavaScript.
 
-- `/demos/?rubro=lavadero` shows both lavadero variants.
-- `/demos/?rubro=arquitectura` shows both architecture variants.
-- `/demos/?rubro=inmobiliaria` shows the original Inmobiliaria and Estudio Real
-  State. Their demo paths are `/demos/inmobiliaria/` and
-  `/demos/inmobiliaria-premium/`; `/demos/?rubro=inmobiliaria-premium` filters
-  to the premium card only.
-- `/demos/?rubro=locales-y-tiendas` shows the Telar and TRAMA cards together.
-  `/demos/?rubro=locales-catalogo` and `/demos/?rubro=tiendas-ecommerce` show the
-  corresponding card only. Telar is browse-only; TRAMA has a local checkout
-  with separate Mercado Pago and MODO simulations, not a payment integration.
-- Historical `/demos/?rubro=lavadero-premium` and
-  `/demos/?rubro=arquitectura-premium` still show just that variant. The family
-  chip is selected; clicking it shows the complete family and updates the query.
-- `resolveRubroFilter(requested, demos = RUBROS)` accepts family IDs and demo
-  IDs. Missing/unknown values fall back to `todos`. The existing URL handler
-  removes `rubro` for that fallback, preserving other query parameters/fragments.
-- `matchesRubroFilter({ id, rubroId }, filter)` matches all, a family or an exact
-  demo. Resolve untrusted query values before matching.
+- `/soluciones/?rubro=lavadero` opens Multiservicios with both lavadero variants.
+- `/soluciones/?rubro=arquitectura` opens Estudios profesionales with both variants.
+- `/soluciones/?rubro=inmobiliaria` opens the family with the original Inmobiliaria
+  and Estudio Real State. Their demo paths remain `/demos/inmobiliaria/` and
+  `/demos/inmobiliaria-premium/`.
+- `/soluciones/?rubro=locales-y-tiendas` opens the Telar and TRAMA family. Telar
+  is browse-only; TRAMA has a local checkout with separate Mercado Pago and MODO
+  simulations, not a payment integration.
+- Historical variant IDs such as `?rubro=lavadero-premium` and
+  `?rubro=arquitectura-premium` open the matching family and scroll to that
+  card. Both `#soluciones` and the older `#catalogue` support the rubro query;
+  `#grupo-<key>` opens the corresponding disclosure directly.
+- Toggling a summary synchronizes browser history. An unrecognized rubro on
+  the catalogue falls back to closed groups, removing only the unknown
+  `rubro` value and retaining the other query parameters and fragment.
+
+The card attributes `data-wm-rubro-card` and `data-wm-rubro-grupo` still expose
+the demo ID and family ID. The registry's `resolveRubroFilter` and
+`matchesRubroFilter` helpers retain their family, variant and all-demo behavior;
+the current browser catalogue uses disclosures rather than the old filter bar.
 
 Demo links retain `data-astro-reload` and their catalogue `demoUrl`; these are
 cross-app URLs, so do not run them through `appUrl()`. Use the existing
@@ -77,16 +78,18 @@ navigation or contact controls. Standalone demos and the studio omit this link.
 2. Add its full demo entry to canonical `RUBROS`. For another aesthetics demo,
    for example, use `id: "estetica-premium"`, `rubroId: "estetica"`,
    `slug: "estetica-premium"`, `demoUrl: "/demos/estetica-premium/"` and an
-   unused port. Keep its own name, palette and content. `APPS`, the portfolio
-   cards and the existing family's single chip derive automatically.
+   unused port. Keep its own name, palette and content. `APPS` derives from this
+   entry, and the explorer groups the new demo into its family's disclosure.
 3. Add the root dev/build aliases and the app's deployment configuration using
    existing repository conventions. These are app integration steps, not new
    catalogue/group lists.
 4. Portfolio-specific copy/images live in
    `apps/wm-portfolio/src/content/portfolio.ts`. Add three to five capabilities
-   for each demo. Provide a distinct cover when it helps distinguish the demo;
-   without a demo-specific cover the card uses the family image. A new family
-   gets a chip without filter code changes.
+   for each demo and register its preview copy and CTA in
+   `apps/wm-portfolio/src/components/SolutionCard.astro`, with its local preview
+   at `apps/wm-portfolio/public/media/<id>-recorrido.webp`. A new family needs a
+   corresponding key and display label in the Contrapeso board configuration
+   (`apps/wm-portfolio/src/lib/contrapeso.ts`).
 5. Do **not** sync the canonical registry, types or UI into every existing app.
    Their copied registries are local content snapshots, not catalogue listings;
    leave custom demo content and components intact. A new app can receive the
@@ -106,9 +109,8 @@ canonical registry is no longer valid. Build tests should instead verify the
 portfolio's canonical exports, stable app URLs/bases and isolated app snapshots;
 do not restore equality by overwriting demo sources or customized kit UI.
 
-Browser coverage verifies seven family chips plus “Todas”, eleven cards,
-two results for each lavadero/real-estate/architecture/apparel family, one result for each premium
-deep link, unknown-filter fallback, URL preservation, live announcements and
-navigation to the original demo routes. Appended variants must be discoverable
-through their `rubroId` without changing a hardcoded alias table. Deterministic
-helper coverage runs with `node --test scripts/catalogue.test.mjs`.
+Browser coverage verifies seven native disclosures, links to all eleven
+original demo routes, historical family and variant deep links, unknown-rubro
+fallback, query/fragment forwarding, and browser history. Variants are grouped
+by their `rubroId`, not a separate alias table. Deterministic registry helper
+coverage runs with `node --test scripts/catalogue.test.mjs`.
