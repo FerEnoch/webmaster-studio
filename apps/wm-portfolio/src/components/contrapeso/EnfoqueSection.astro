@@ -24,3 +24,10 @@ import { appUrl } from "@lib/urls";
     </div>
   </div>
 </section>
+
+<script>
+  import { initEnfoqueCanvas } from "./enfoque-canvas";
+
+  const section = document.querySelector<HTMLElement>("#enfoque");
+  if (section) initEnfoqueCanvas(section);
+</script>
