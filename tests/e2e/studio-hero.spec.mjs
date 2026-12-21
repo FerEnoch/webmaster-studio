@@ -3,6 +3,12 @@ import { inventory } from './inventory.mjs';
 
 const scope = inventory();
 
+async function leaveHero(hero) {
+  // Clear fractional edge pixels as well as the visible section.
+  await hero.evaluate((node) => window.scrollTo({ top: node.getBoundingClientRect().bottom + scrollY + 2, behavior: 'instant' }));
+  await expect(hero).not.toBeInViewport();
+}
+
 for (const short of [false, true]) {
   test(`studio hero: orbital depth follows scroll (${short ? 'short' : 'regular'})`, async ({ page }, info) => {
     test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
@@ -18,32 +24,172 @@ for (const short of [false, true]) {
       const rect = (selector) => node.querySelector(selector).getBoundingClientRect();
       const projected = rect('.arc');
       const dot = rect('.sat');
-      const dx = (dot.x + dot.width / 2 - projected.x - projected.width / 2) / projected.width;
-      const dy = (dot.y + dot.height / 2 - projected.y - projected.height / 2) / projected.height;
-      return { dx, dy, foreshortening: projected.width / projected.height, height: node.offsetHeight,
+      const edge = document.querySelector('#enfoque').getBoundingClientRect().top;
+      const matrix = (selector) => new DOMMatrix(getComputedStyle(node.querySelector(selector)).transform);
+      const arc = matrix('.arc');
+      return { clearance: edge - Math.max(projected.bottom, dot.bottom),
+        angle: Math.atan2(arc.b, arc.a) * 180 / Math.PI, depth: arc.m33,
+        brandRotation: matrix('.orbit').b, height: node.offsetHeight,
         title: rect('h1').toJSON(), mark: rect('.orbit').toJSON() };
     });
     const before = await geometry();
     expect(before.mark.bottom).toBeLessThan(before.title.top);
     if (short) expect(before.title.bottom, 'short hero shows the entire title on load').toBeLessThanOrEqual(page.viewportSize().height);
-    await page.screenshot({ path: `/tmp/contrapeso-v2/${info.project.name}-${short ? 'short' : 'regular'}-hero-entry.png` });
+    await page.screenshot({ path: info.outputPath('hero-entry.png') });
     const journey = Math.round(before.height * .55);
     await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), journey);
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(journey);
     // ScrollTrigger paints on its own tick. Capture the same settled
     // compositor pose used as visual evidence before comparing geometry.
-    await page.screenshot({ path: `/tmp/contrapeso-v2/${info.project.name}-${short ? 'short' : 'regular'}-hero-scroll.png` });
+    await page.screenshot({ path: info.outputPath('hero-scroll.png') });
     const moving = await geometry();
-    const result = JSON.stringify({ before, moving });
-    const depth = Math.abs(moving.foreshortening - before.foreshortening);
-    const horizontal = Math.abs(moving.dx - before.dx);
-    const vertical = Math.abs(moving.dy - before.dy);
-    console.log(`${info.project.name} ${short ? 'short' : 'regular'} orbit at ${journey}px: depth ${depth.toFixed(3)}, horizontal ${horizontal.toFixed(3)}, vertical ${vertical.toFixed(3)}`);
-    expect(depth, `projected ellipse changes depth: ${result}`).toBeGreaterThan(.12);
-    expect(horizontal, `satellite travels around the rim, not just with tilt: ${result}`).toBeGreaterThan(.35);
-    expect(vertical, `satellite crosses the near and far sides: ${result}`).toBeGreaterThan(.14);
     expect(moving.mark.bottom).toBeLessThan(moving.title.top);
     await expect(title).toHaveCSS('opacity', '1');
+    await leaveHero(hero);
+    const end = await geometry();
+    expect(end.angle - before.angle).toBeCloseTo(20, 1);
+    expect(moving.angle).toBeGreaterThan(before.angle);
+    expect(moving.angle).toBeLessThan(end.angle);
+    for (const frame of [before, moving, end]) {
+      expect(frame.clearance, 'even the projected bounding box clears Enfoque').toBeGreaterThan(0);
+      expect(frame.depth).toBeCloseTo(before.depth, 2);
+      expect(frame.brandRotation).toBeCloseTo(0, 3);
+    }
+  });
+}
+
+const pose = (page) => page.locator('#hero').evaluate((hero) => {
+  const dot = hero.querySelector('.sat').getBoundingClientRect();
+  const orbit = new DOMMatrix(getComputedStyle(hero.querySelector('.sat-orbit')).transform);
+  return {
+    time: performance.now(), angle: Math.atan2(orbit.b, orbit.a) * 180 / Math.PI,
+    x: dot.x, y: dot.y + scrollY,
+  };
+});
+
+test('studio hero: continuous 40-second orbit pauses outside the hero', async ({ page }) => {
+  test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
+  await page.goto('/');
+  await expect(page.locator('#hero h1')).toHaveCSS('opacity', '1');
+  const start = await pose(page);
+  await expect.poll(async () => (await pose(page)).angle - start.angle).toBeGreaterThan(8);
+  const next = await pose(page);
+  const period = 360 * (next.time - start.time) / (next.angle - start.angle) / 1000;
+  expect(period).toBeGreaterThan(37);
+  expect(period).toBeLessThan(43);
+  expect(Math.hypot(next.x - start.x, next.y - start.y)).toBeGreaterThan(1);
+  await page.evaluate(() => window.scrollTo({ top: 420, behavior: 'instant' }));
+  const scrolled = await pose(page);
+  expect(Math.abs(scrolled.angle - next.angle)).toBeLessThan(15);
+  await expect.poll(async () => (await pose(page)).angle - scrolled.angle).toBeGreaterThan(2);
+  await leaveHero(page.locator('#hero'));
+  const paused = await pose(page);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect((await pose(page)).angle).toBe(paused.angle);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(async () => (await pose(page)).angle - paused.angle).toBeGreaterThan(2);
+});
+
+// Track painted points, not the fixed background's bounding box.
+const points = (field) => field.locator('svg circle:first-child').evaluateAll((nodes) =>
+  nodes.map((node) => {
+    const { x, y } = node.getBoundingClientRect();
+    return { x, y };
+  }));
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+async function expectDrift(field) {
+  await expect(field).toBeVisible();
+  await expect(field).toHaveCSS('pointer-events', 'none');
+  await expect(field).toHaveAttribute('aria-hidden', 'true');
+  const [far, near] = await points(field);
+  await expect(field.locator('svg circle:first-child').last()).toBeInViewport();
+  await expect.poll(async () => {
+    const [a, b] = await points(field);
+    return Math.min(distance(far, a), distance(near, b),
+      Math.hypot((a.x - far.x) - (b.x - near.x), (a.y - far.y) - (b.y - near.y)));
+  }, { timeout: 2500, intervals: [300] }).toBeGreaterThan(7);
+}
+
+// Compare points relative to their own field: Enfoque travels with the video band.
+async function expectAmbientScroll(field, pixels) {
+  const { travel, elapsed, scrolled } = await field.evaluate(async (node, pixels) => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const positions = () => {
+      const origin = node.getBoundingClientRect();
+      return [...node.querySelectorAll('svg circle:first-child')].map((point) => {
+        const box = point.getBoundingClientRect();
+        return { x: box.x - origin.x, y: box.y - origin.y };
+      });
+    };
+    const start = await frame();
+    const before = positions();
+    const previous = scrollY;
+    window.scrollBy({ top: pixels, behavior: 'instant' });
+    let now = await frame();
+    while (now - start < 200) now = await frame();
+    const travel = positions().map((p, i) => Math.hypot(p.x - before[i].x, p.y - before[i].y));
+    return { travel, elapsed: (now - start) / 1000, scrolled: scrollY - previous };
+  }, pixels);
+  expect(scrolled).toBe(pixels);
+  // Allow ongoing drift, including rotation of the near field, but no scroll jump.
+  expect.soft(travel[0]).toBeLessThan(12 * elapsed + 2);
+  expect.soft(travel[1]).toBeLessThan(40 * elapsed + 2);
+}
+
+async function expectOrganicMouse(page, field) {
+  // Translation and rotation preserve spacing. Changes here must come from
+  // different responses within each depth, not the ambient animation.
+  const spacing = () => field.locator('svg').evaluateAll((layers) => layers.map((layer) => {
+    const center = (point) => {
+      const rect = point.getBoundingClientRect();
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    };
+    const a = center(layer.querySelector('circle:first-child'));
+    const b = center(layer.querySelector('circle:nth-child(5)'));
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }));
+  const { width, height } = page.viewportSize();
+  // Chromium reports zero movement on pointer entry. Start the gesture at rest.
+  await page.mouse.move(width / 2, height / 2);
+  const before = await spacing();
+  await page.mouse.move(width - 32, height / 2);
+  await expect.poll(async () => {
+    const [far, near] = await spacing();
+    return Math.min(Math.abs(far - before[0]), Math.abs(near - before[1]) / 2);
+  }).toBeGreaterThan(7);
+  const right = await spacing();
+  await page.mouse.move(32, height / 2);
+  await expect.poll(async () => {
+    const [far, near] = await spacing();
+    return Math.min(Math.abs(far - right[0]), Math.abs(near - right[1]) / 2);
+  }).toBeGreaterThan(14);
+}
+
+for (const path of ['/', '/soluciones/']) {
+  test(`studio stardust: depth, independent mouse responses and scroll-neutral drift on ${path}`, async ({ page }, info) => {
+    test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
+    await page.goto(path);
+    const field = page.locator('body > .stardust');
+    await expect(field).toHaveCSS('position', 'fixed');
+    await expectDrift(field);
+    await expectAmbientScroll(field, 420);
+    if (info.project.name === 'desktop') await expectOrganicMouse(page, field);
+    if (path === '/') {
+      await leaveHero(page.locator('#hero'));
+      const band = page.locator('#enfoque .stardust');
+      await expectDrift(band);
+      await expectAmbientScroll(band, 240);
+      await page.locator('#contacto').evaluate((node) => node.scrollIntoView({ behavior: 'instant' }));
+    }
+    await expectDrift(field);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(field.locator('svg').last()).toHaveCSS('transform', 'none');
+    const still = await points(field);
+    await page.mouse.move(80, 200);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(page.locator('main h1')).toBeVisible();
+    expect(await points(field)).toEqual(still);
   });
 }
 
@@ -158,7 +304,15 @@ test('studio hero: reduced motion keeps the complete content', async ({ page }, 
     await expect(reveal).toHaveCSS('opacity', '1');
   }
   const reducedArc = await page.locator('#hero .arc').evaluate((node) => getComputedStyle(node).transform);
+  const field = page.locator('body > .stardust');
+  await expect(field).toBeVisible();
+  const fixed = await points(field);
+  const still = await pose(page);
+  await page.mouse.move(100, 320);
   await page.evaluate(() => window.scrollTo({ top: 420, behavior: 'instant' }));
+  const after = await pose(page);
+  expect(after.angle).toBe(still.angle);
+  expect(await points(field)).toEqual(fixed);
   expect(await page.locator('#hero .arc').evaluate((node) => getComputedStyle(node).transform)).toBe(reducedArc);
 });
 
