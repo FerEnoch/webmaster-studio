@@ -1,9 +1,11 @@
 ---
-/** Fixed single canvas (grid + wash) shared by the Contrapeso pages, plus grain. */
+/** Fixed single canvas (grid + wash) shared by the Contrapeso pages, plus grain and stardust. */
+import Stardust from "./Stardust.astro";
 ---
 
 <div class="canvas-wash" aria-hidden="true"><div class="canvas-glow"></div></div>
 <div class="canvas-grid" aria-hidden="true"></div>
+<Stardust />
 <svg class="grain" aria-hidden="true">
   <filter id="grainf">
     <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" />
