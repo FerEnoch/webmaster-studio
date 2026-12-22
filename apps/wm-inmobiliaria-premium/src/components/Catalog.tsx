@@ -1,114 +1,131 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { gsap } from "gsap";
+import { Flip } from "gsap/Flip";
 import { defaultCatalogQuery, OPERATIONS, parseCatalogQuery, PROPERTY_TYPES, serializeCatalogQuery, SORTS, type CatalogQuery, type Sort } from "../lib/catalog";
-import { useFavorites } from "../lib/favorites";
 import { properties, type Property } from "../lib/properties";
+import { ARS_PER_USD } from "../lib/experiences";
+import { useFavorites } from "../lib/favorites";
 import MapView from "./MapView";
 import PropertyCard from "./PropertyCard";
+import Comparison from "./Comparison";
+import Icon from "./Icon";
+
+const views = { grid: "Lista", index: "Índice", map: "Mapa" } as const;
+const normalize = (s: string) => s.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+const usd = (p: Property) => p.currency === "USD" ? p.price : p.price / ARS_PER_USD;
 
 export default function Catalog({ initialQuery }: { initialQuery: CatalogQuery }) {
   const [query, setQuery] = useState(initialQuery);
   const [hover, setHover] = useState<string | null>(null);
+  const [compare, setCompare] = useState<Property[]>([]);
   const favorites = useFavorites();
+  const results = useRef<HTMLDivElement>(null);
+  const typing = useRef(false);
+  const before = useRef<ReturnType<typeof Flip.getState> | null>(null);
 
   useEffect(() => {
-    setQuery(parseCatalogQuery(new URLSearchParams(window.location.search)));
-    const onPopState = () => setQuery(parseCatalogQuery(new URLSearchParams(window.location.search)));
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
+    gsap.registerPlugin(Flip);
+    const sync = () => {
+      typing.current = false;
+      setQuery(parseCatalogQuery(new URLSearchParams(location.search)));
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
   }, []);
 
+  useLayoutEffect(() => {
+    if (!before.current) return;
+    const animation = Flip.from(before.current, { duration: .32, ease: "power2.out", scale: true });
+    before.current = null;
+    return () => { animation.progress(1).kill(); };
+  }, [query]);
+
   const update = (patch: Partial<CatalogQuery>) => {
+    if (patch.sort && results.current && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const cards = results.current.querySelectorAll(".property-card");
+      if (cards.length > 1) before.current = Flip.getState(cards);
+    }
     const next = { ...query, ...patch };
     setQuery(next);
-    window.history.replaceState({}, "", `${window.location.pathname}${serializeCatalogQuery(next)}`);
+    const url = `${location.pathname}${serializeCatalogQuery(next)}`;
+    if (url === location.pathname + location.search) return;
+    if (patch.q !== undefined && typing.current && Object.keys(patch).length === 1) history.replaceState(history.state,"",url);
+    else history.pushState(null,"",url);
+    typing.current = patch.q !== undefined && Object.keys(patch).length === 1;
   };
-
   const list = useMemo(() => {
-    const normalized = query.q.trim().toLocaleLowerCase("es-AR");
-    let result: Property[] = properties.filter((property) =>
-      (query.op === "Todas" || property.op === query.op) &&
-      (query.type === "Todos" || property.type === query.type) &&
-      (!query.amb || (property.amb ?? 0) >= query.amb) &&
-      (!query.favs || favorites.includes(property.slug)) &&
-      (!normalized || `${property.title} ${property.barrio} ${property.ciudad}`.toLocaleLowerCase("es-AR").includes(normalized)),
-    );
-    const usd = (property: Property) => property.currency === "USD" ? property.price : property.price / 1200;
-    if (query.sort === "precio-asc") result = [...result].sort((a, b) => usd(a) - usd(b));
-    if (query.sort === "precio-desc") result = [...result].sort((a, b) => usd(b) - usd(a));
-    if (query.sort === "m2") result = [...result].sort((a, b) => b.m2 - a.m2);
+    const text = normalize(query.q);
+    const result = properties.filter((p) =>
+      (query.op === "Todas" || p.op === query.op) &&
+      (query.type === "Todos" || p.type === query.type) &&
+      (!query.amb || (p.amb ?? 0) >= query.amb) &&
+      (!query.favs || favorites.includes(p.slug)) &&
+      (!text || normalize(`${p.title} ${p.barrio} ${p.ciudad}`).includes(text)));
+    if (query.sort === "precio-asc") result.sort((a,b) => usd(a) - usd(b));
+    if (query.sort === "precio-desc") result.sort((a,b) => usd(b) - usd(a));
+    if (query.sort === "m2") result.sort((a,b) => b.m2 - a.m2);
     return result;
   }, [query, favorites]);
+  const count = `${list.length} ${list.length === 1 ? "propiedad" : "propiedades"}`;
+  const active = serializeCatalogQuery({ ...query, favs: false, view: "grid" });
+  const mode = query.view;
 
-  const modified = serializeCatalogQuery(query) !== serializeCatalogQuery(defaultCatalogQuery);
-
-  return (
-    <div className="px-4 pt-28 pb-24 sm:px-8">
-      <div className="mx-auto max-w-[1500px]">
-        <div className="mb-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div>
-            <p className="text-xs tracking-[0.25em] text-ink/50 uppercase">{query.favs ? "Tus favoritas" : "Catálogo"}</p>
-            <h1 className="mt-2 font-serif text-[clamp(2.8rem,6vw,5.5rem)] leading-[0.9]"><span className="tabular-nums">{list.length}</span> <span className="italic">propiedades</span></h1>
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-ink/55">Ocho lugares para imaginar una vida. Guardá tus favoritas solo en este navegador.</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              value={query.q}
-              onChange={(event) => update({ q: event.target.value })}
-              aria-label="Buscar barrio o ciudad"
-              placeholder="Buscar barrio o ciudad…"
-              className="min-w-0 flex-1 rounded-full border border-ink/15 bg-white/60 px-5 py-3 text-sm outline-none focus:border-brass sm:w-72 sm:flex-none"
-            />
-            <div className="flex rounded-full bg-sand p-1 lg:hidden" aria-label="Vista del catálogo">
-              {(["grid", "map"] as const).map((view) => (
-                <button key={view} type="button" aria-pressed={query.view === view} onClick={() => update({ view })} className={`rounded-full px-4 py-2 text-sm ${query.view === view ? "bg-ink text-ivory" : ""}`}>
-                  {view === "grid" ? "Lista" : "Mapa"}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="sticky top-24 z-30 -mx-1 mb-8 flex flex-wrap items-center gap-2 rounded-3xl bg-ivory/90 p-1 backdrop-blur-xl">
-          <Chips options={OPERATIONS} value={query.op} onChange={(op) => update({ op })} label="Operación" />
-          <Chips options={PROPERTY_TYPES} value={query.type} onChange={(type) => update({ type })} label="Tipo" />
-          <Chips
-            options={["Amb.", "1+", "2+", "3+", "4+"] as const}
-            value={query.amb ? `${query.amb}+` : "Amb."}
-            onChange={(value) => update({ amb: value === "Amb." ? 0 : Number(value[0]) })}
-            label="Ambientes"
-          />
-          <select value={query.sort} onChange={(event) => update({ sort: event.target.value as Sort })} aria-label="Ordenar" className="rounded-full border border-ink/15 bg-transparent px-4 py-2 text-sm outline-none lg:ml-auto">
-            {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-          {query.favs && <button type="button" onClick={() => update({ favs: false })} className="rounded-full bg-brass px-4 py-2 text-sm text-white">Ver todas ✕</button>}
-          {modified && <button type="button" onClick={() => update(defaultCatalogQuery)} className="rounded-full border border-ink/15 px-4 py-2 text-sm hover:bg-sand">Restablecer filtros</button>}
-        </div>
-
-        <div className="grid gap-8 lg:grid-cols-[1fr_minmax(360px,38%)]">
-          <div data-catalog-list className={`content-start gap-x-6 gap-y-12 sm:grid-cols-2 ${query.view === "map" ? "hidden lg:grid" : "grid"}`}>
-            {list.map((property) => <PropertyCard key={property.slug} property={property} onHover={setHover} highlighted={hover === property.slug} />)}
-            {list.length === 0 && (
-              <div className="col-span-full rounded-3xl border border-dashed border-ink/20 p-16 text-center">
-                <p className="font-serif text-3xl">Sin resultados</p>
-                <p className="mt-2 text-ink/60">Probá quitar algún filtro o guardar una propiedad.</p>
-              </div>
-            )}
-          </div>
-          <div className={query.view === "grid" ? "hidden lg:block" : "block"}>
-            <MapView items={list} active={hover} onHover={setHover} className="sticky top-44 h-[70vh] min-h-[420px]" />
-          </div>
-        </div>
+  return <div className="wrap catalog">
+    <div className="split">
+      <div><p className="eyebrow">{query.favs ? "Colección personal" : "Catálogo residencial"}</p>
+        <h1 aria-live="polite">{count}{query.favs && (list.length === 1 ? " guardada" : " guardadas")}</h1>
       </div>
+      <label className="search"><Icon name="search" /><input value={query.q} maxLength={80} onChange={(e) => update({q:e.target.value})} onBlur={() => { typing.current = false; }}
+        aria-label="Buscar barrio o ciudad" placeholder="Nombre, barrio o ciudad" /></label>
     </div>
-  );
+    {query.favs && <div className="saved-intro">
+      <p>Los favoritos se guardan solo en este navegador. Es posible comparar hasta tres propiedades.</p>
+      <button className="text-link" onClick={() => update({favs:false})}>Ver todas <Icon name="arrow" /></button>
+    </div>}
+    <div className="filters">
+      <Chips options={OPERATIONS} value={query.op} onChange={(op) => update({op})} label="Operación" />
+      <Chips options={PROPERTY_TYPES} value={query.type} onChange={(type) => update({type})} label="Tipo" />
+      <select aria-label="Ambientes" value={query.amb} onChange={e => update({amb:Number(e.target.value)})}>
+        <option value={0}>Ambientes</option>
+        {[1,2,3,4].map(n => <option key={n} value={n}>{n}+ amb.</option>)}
+      </select>
+      <select aria-label="Ordenar" value={query.sort} onChange={e => update({sort:e.target.value as Sort})}>
+        {Object.entries(SORTS).map(([key,title]) => <option key={key} value={key}>{title}</option>)}
+      </select>
+    </div>
+    <div className="catalog-options">
+      <div className="toggle" role="group" aria-label="Vista del catálogo">
+        {(Object.keys(views) as (keyof typeof views)[]).map(view => <button key={view} aria-pressed={mode === view} onClick={() => update({view})}>{views[view]}</button>)}
+      </div>
+      {active && <button className="reset" onClick={() => update({...defaultCatalogQuery,favs:query.favs,view:mode})}>Restablecer filtros <Icon name="close" /></button>}
+    </div>
+    {query.sort.startsWith("precio") && <p className="sort-note">Orden por importe publicado con una equivalencia ficticia de 1 USD = {ARS_PER_USD.toLocaleString("es-AR")} ARS. Los alquileres son mensuales.</p>}
+    <div className={`results view-${mode}`}>
+      <div data-catalog-list ref={results}>
+        {list.map(p => {
+          const selected = compare.includes(p);
+          return <PropertyCard key={p.slug} property={p} highlighted={hover === p.slug} saved={query.favs} onHover={setHover}>
+            <button aria-pressed={selected} aria-label={`Comparar ${p.title}`} disabled={!selected && compare.length >= 3}
+              onClick={() => setCompare(selected ? compare.filter(item => item !== p) : [...compare,p])}>
+              <Icon name={selected ? "check" : "compare"} />{selected ? "En comparación" : "Comparar"}
+            </button>
+          </PropertyCard>;
+        })}
+        {!list.length && <div className="empty">
+          <h2>Sin resultados</h2>
+          <p>{query.favs && !favorites.length ? "El corazón de cada ficha permite guardar una propiedad aquí." : "Ninguna propiedad coincide con todos los filtros."}</p>
+          <button className="button" onClick={() => update(defaultCatalogQuery)}>Ver el catálogo completo <Icon name="arrow" /></button>
+        </div>}
+      </div>
+      {mode === "map" && <MapView items={list} active={hover} onHover={setHover} />}
+    </div>
+    {compare.length > 0 && <Comparison items={compare} clear={() => setCompare([])} />}
+  </div>;
 }
 
 function Chips<T extends string>({ options, value, onChange, label }: { options: readonly T[]; value: string; onChange: (value: T) => void; label: string }) {
-  return (
-    <div className="filter-chips flex max-w-full flex-wrap rounded-3xl bg-sand p-1" aria-label={label}>
-      {options.map((option) => (
-        <button key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)} className={`rounded-full px-3.5 py-2 text-sm sm:px-4 ${value === option ? "bg-ink text-ivory" : "text-ink/75"}`}>{option}</button>
-      ))}
-    </div>
-  );
+  return <div className="toggle" role="group" aria-label={label}>
+    {options.map(item => <button key={item} aria-pressed={value === item} onClick={() => onChange(item)}>{item}</button>)}
+  </div>;
 }

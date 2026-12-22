@@ -1,174 +1,123 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { heroWalk } from "../lib/properties";
+import { useEffect, useRef, useState } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { area, chapter, featured, formatPrice, presentation } from "../lib/properties";
+import { heroSizes, imagePath, imageSrcSet, propertyHref } from "../lib/paths";
 import { appUrl } from "../lib/urls";
-import { imagePath, imageSrcSet } from "../lib/paths";
-
-const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+import { usePhotograph, useSwipe } from "../lib/motion";
+import Icon from "./Icon";
 
 export default function HeroWalk() {
   const section = useRef<HTMLElement>(null);
-  const frame = useRef<number | undefined>(undefined);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [operation, setOperation] = useState<"Venta" | "Alquiler">("Venta");
-  const [type, setType] = useState("Todas");
-  const step = Math.min(heroWalk.length - 1, Math.max(0, Math.round(progress)));
+  const [step, setStep] = useState(0);
+  const total = featured.length;
+  const current = featured[step];
+  const { image, alt } = presentation(current);
+  const next = presentation(featured[(step + 1) % total]);
+  const photo = usePhotograph(image, next.image, "72% 48%");
+  const href = propertyHref(current.slug);
+  const isLot = current.type === "Terreno";
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updateMotion = () => {
-      setReducedMotion(media.matches);
-      updateScroll();
-    };
-    const updateScroll = () => {
-      frame.current = undefined;
-      const element = section.current;
-      if (!element) return;
-      const top = element.getBoundingClientRect().top + window.scrollY;
-      const distance = Math.max(1, element.offsetHeight - window.innerHeight);
-      setProgress(clamp((window.scrollY - top) / distance) * (heroWalk.length - 1));
-    };
-    const onScroll = () => {
-      if (frame.current === undefined) frame.current = requestAnimationFrame(updateScroll);
-    };
-    updateMotion();
-    media.addEventListener("change", updateMotion);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      if (frame.current !== undefined) cancelAnimationFrame(frame.current);
-      media.removeEventListener("change", updateMotion);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, []);
+    gsap.registerPlugin(ScrollTrigger);
+    const mm = gsap.matchMedia();
+    const root = section.current!;
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const back = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming)?.type === "back_forward";
+      if (!back) gsap.from(root.querySelectorAll(".hero-copy > *"), {
+        y: 18, opacity: .7, duration: .68, stagger: .055, ease: "power3.out", clearProps: "transform,opacity",
+      });
+      gsap.from("[data-featured-track] .property-media", {
+        y: 28, clipPath: "inset(6% 0 0 0)", stagger: .07, duration: .75, clearProps: "all",
+        scrollTrigger: { trigger: "[data-featured-track]", start: "top 96%", once: true },
+      });
+    });
+    mm.add("(min-width: 900px) and (min-height: 650px) and (prefers-reduced-motion: no-preference)", () => {
+      let last = 0;
+      ScrollTrigger.create({
+        trigger: root, start: "top top", end: "bottom bottom",
+        onUpdate(self) {
+          const index = Math.round(self.progress * (total - 1));
+          if (index !== last) { setStep(index); last = index; }
+        },
+      });
+      const lens = root.querySelector<HTMLElement>(".hero-lens")!;
+      const pan = gsap.quickTo(lens, "x", { duration: .95, ease: "power2.out" });
+      const move = (event: PointerEvent) => {
+        if (event.pointerType === "mouse") pan((event.clientX / innerWidth - .5) * 14);
+      };
+      root.addEventListener("pointermove", move);
+      return () => root.removeEventListener("pointermove", move);
+    });
+    return () => mm.revert();
+  }, [total]);
 
-  const goToStep = (index: number) => {
-    const element = section.current;
-    if (!element) return;
-    const top = element.getBoundingClientRect().top + window.scrollY;
-    const distance = element.offsetHeight - window.innerHeight;
-    setProgress(index);
-    window.scrollTo({ top: top + (distance * index) / (heroWalk.length - 1), behavior: "auto" });
-  };
-
-  const searchHref = `${appUrl("/propiedades")}?op=${operation}${type !== "Todas" ? `&type=${encodeURIComponent(type)}` : ""}`;
-  const introOpacity = 1 - clamp(progress / 0.35);
-  const fraction = progress - Math.floor(progress);
-  const barHeight = reducedMotion ? 0 : Math.sin(fraction * Math.PI) * 7;
-
+  function select(index: number) {
+    const selected = (index + total) % total;
+    setStep(selected);
+    const el = section.current!;
+    const distance = el.offsetHeight - el.firstElementChild!.clientHeight;
+    if (distance > 1) window.scrollTo(0, el.offsetTop + (el.offsetHeight-innerHeight) * selected / (total - 1));
+  }
+  const swipe = useSwipe((delta) => select(step + delta));
   return (
-    <section ref={section} data-hero className="hero-walk" aria-label="Un recorrido en cinco pasos">
-      <div className="grain sticky top-0 h-[100svh] overflow-hidden bg-ink">
-        <div
-          className="absolute -inset-3"
-          style={{
-            transform: reducedMotion
-              ? undefined
-              : `translateY(${Math.sin(progress * Math.PI * 4) * 5}px) rotate(${Math.sin(progress * Math.PI * 2) * 0.25}deg)`,
-          }}
-        >
-          {heroWalk.map((item, index) => {
-            const distance = Math.abs(progress - index);
-            const opacity = reducedMotion ? (index === step ? 1 : 0) : clamp(1 - distance);
-            const scale = reducedMotion ? 1 : index < progress ? 1 + (progress - index) * 0.32 : 1.08 + Math.max(0, index - progress) * 0.08;
-            const style = {
-              opacity,
-              zIndex: heroWalk.length - index,
-              transform: `scale(${scale})`,
-              transformOrigin: `${item.focus[0]}% ${item.focus[1]}%`,
-              filter: reducedMotion ? "brightness(.72)" : `blur(${clamp(distance - 0.45) * 8}px) brightness(${0.86 - clamp(distance) * 0.14})`,
-            } satisfies CSSProperties;
-            return (
-              <div key={item.image} data-hero-frame={index + 1} aria-hidden={opacity < 0.05} className="hero-frame" style={style}>
-                <img
-                  src={imagePath(item.image, 1600)}
-                  srcSet={imageSrcSet(item.image)}
-                  sizes="100vw"
-                  alt=""
-                  style={{ objectPosition: index === heroWalk.length - 1 ? `${item.focus[0]}% ${item.focus[1]}%` : undefined }}
-                  loading="eager"
-                  fetchPriority={index === 0 ? "high" : "auto"}
-                  decoding={index === 0 ? "sync" : "async"}
-                  className="h-full w-full object-cover"
-                  data-local-image
-                />
-              </div>
-            );
-          })}
+    <section data-hero ref={section} className="hero-walk" aria-label="Selección de propiedades" {...swipe}
+      onKeyDown={(e) => {
+        if (!e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); select(step + (e.key === "ArrowLeft" ? -1 : 1)); }
+      }}>
+      <div className="hero-stage">
+        <div className="hero-lens" style={{viewTransitionName: `photo-${current.slug}`}}>
+          <img key={image} ref={photo} src={imagePath(image,1600)} srcSet={imageSrcSet(image)} sizes={heroSizes}
+            alt={alt} fetchPriority="high" decoding="async" data-local-image />
         </div>
-
-        <div className="hero-vignette" />
-        <div className="absolute inset-x-0 top-0 z-20 bg-ink" style={{ height: `${barHeight}svh` }} />
-        <div className="absolute inset-x-0 bottom-0 z-20 bg-ink" style={{ height: `${barHeight}svh` }} />
-
-        <div
-          className="absolute inset-x-0 bottom-0 z-10 px-5 pb-7 text-ivory sm:px-10 sm:pb-12"
-          style={{ opacity: introOpacity, transform: reducedMotion ? undefined : `translateY(${-progress * 36}px)`, pointerEvents: introOpacity < 0.1 ? "none" : "auto" }}
-        >
-          <p className="mb-3 text-[11px] tracking-[0.25em] uppercase opacity-85 sm:mb-4 sm:text-xs sm:tracking-[0.3em]">Casas · Departamentos · Terrenos</p>
-          <h1 className="max-w-6xl font-serif text-[clamp(2.85rem,8vw,8.5rem)] leading-[0.88] tracking-[-0.025em]">
-            <span className="block pb-1">Recorré tu próxima casa</span>
-            <span className="block pb-2 italic">antes de visitarla.</span>
-          </h1>
-          <div className="hero-search mt-5 sm:mt-8" aria-label="Buscar propiedades">
-            <div className="flex rounded-full bg-sand p-1" aria-label="Operación">
-              {(["Venta", "Alquiler"] as const).map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  aria-pressed={operation === item}
-                  onClick={() => setOperation(item)}
-                  className={`flex-1 rounded-full px-5 py-2.5 text-sm whitespace-nowrap ${operation === item ? "bg-ink text-ivory" : "text-ink"}`}
-                >
-                  {item}
-                </button>
-              ))}
+        <div className="wrap hero-layout">
+          <div data-hero-step className="hero-copy" aria-live="polite" aria-atomic="true">
+            <p className="location"><Icon name="pin" />{current.barrio} · {current.ciudad}</p>
+            <h1 key={current.slug} className={current.title.length > 15 ? "long-name" : ""}>{current.title}</h1>
+            <div className="hero-specs">
+              <span><Icon name={isLot ? "lot" : "plan"} />{area(current.m2)} {isLot ? "de terreno" : "construidos"}</span>
+              {current.m2Lote && !isLot && <span><Icon name="lot" />{area(current.m2Lote)} de terreno</span>}
+              {current.dorm && <span><Icon name="bed" />{current.dorm} dormitorios</span>}
             </div>
-            <select value={type} onChange={(event) => setType(event.target.value)} aria-label="Tipo de propiedad" className="min-w-0 flex-1 rounded-full bg-transparent px-4 py-3 text-sm">
-              {["Todas", "Casa", "Departamento", "Loft", "Terreno"].map((item) => <option key={item}>{item}</option>)}
-            </select>
-            <a href={searchHref} className="button-brass justify-center">
-              Buscar
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            </a>
-          </div>
-        </div>
-
-        <div data-hero-step aria-live="polite" className="pointer-events-none absolute top-1/2 left-5 z-10 max-w-[80vw] -translate-y-1/2 text-ivory sm:left-10">
-          {step > 0 && (
-            <div key={step} className="hero-step-copy">
-              <p className="text-xs tracking-[0.3em] uppercase opacity-85">{heroWalk[step].kicker}</p>
-              <p className="mt-3 max-w-3xl font-serif text-[clamp(2.35rem,5.5vw,5.5rem)] leading-[0.94]">{heroWalk[step].title}</p>
+            <div className="hero-value"><strong>{formatPrice(current)}</strong><span>{current.op}</span></div>
+            <div className="hero-ctas">
+              <a className="button light" href={href}>Ver propiedad <Icon name="upRight" /></a>
+              <a className="tour-link" href={`${href}#${isLot ? "terreno" : "experiencia"}`}>
+                <Icon name={isLot ? "lot" : "play"} />{isLot ? "Ver maqueta" : "Ver recorrido"}
+              </a>
             </div>
-          )}
-        </div>
-
-        <nav aria-label="Pasos del recorrido" className="absolute top-1/2 right-3 z-30 flex -translate-y-1/2 flex-col gap-1.5 sm:right-8 sm:gap-2">
-          {heroWalk.map((item, index) => (
-            <button
-              key={item.kicker}
-              type="button"
-              aria-label={item.kicker}
-              aria-current={step === index ? "step" : undefined}
-              onClick={() => goToStep(index)}
-              className="hero-step-button"
-            >
-              <span aria-hidden="true" className={`block w-1.5 rounded-full bg-ivory transition-all ${step === index ? "h-9 opacity-100" : "h-2 opacity-45"}`} />
-              <span className="sr-only">{item.title}</span>
-            </button>
-          ))}
-        </nav>
-
-        {step === heroWalk.length - 1 && (
-          <div className="absolute inset-x-0 bottom-12 z-10 flex justify-center px-5">
-            <a href={appUrl("/propiedades")} className="group flex items-center gap-3 rounded-full bg-ivory py-2 pr-2 pl-6 text-sm text-ink shadow-2xl">
-              Ver todas las propiedades
-              <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-ink text-ivory transition-transform group-hover:translate-x-1">→</span>
-            </a>
           </div>
-        )}
+          <nav className="hero-rail" aria-label="Propiedades destacadas">
+            <div className="hero-arrows">
+              <button className="circle prev" aria-label="Propiedad anterior" onClick={() => select(step - 1)}><Icon name="arrow" /></button>
+              <button className="circle" aria-label="Propiedad siguiente" onClick={() => select(step + 1)}><Icon name="arrow" /></button>
+              <span className="hero-meter">{chapter(step + 1)}<span><i style={{ transform: `scaleX(${(step+1)/total})` }} /></span>{chapter(total)}</span>
+            </div>
+            <div className="hero-frames">
+              {featured.map((item, i) => <button data-hero-frame={i+1} key={item.slug} aria-label={`${chapter(i+1)} — ${item.title}`} title={item.title}
+                aria-current={step === i ? "step" : undefined} onClick={() => select(i)}>
+                <img src={imagePath(presentation(item).image,480)} width="96" height="60" alt="" decoding="async" fetchPriority="low" />
+              </button>)}
+            </div>
+            <a href={appUrl("/propiedades")} className="all-link" aria-label="Ver todas las propiedades">Ver todas <Icon name="upRight" /></a>
+          </nav>
+        </div>
       </div>
     </section>
   );
+}
+
+export function HomeSearch() {
+  const [operation, setOperation] = useState("Venta");
+  const [type, setType] = useState("Todas");
+  return <div className="home-search">
+    <div className="toggle" role="group" aria-label="Operación">
+      {["Venta","Alquiler"].map((op) => <button key={op} aria-pressed={op === operation} onClick={() => setOperation(op)}>{op}</button>)}
+    </div>
+    <select aria-label="Tipo de propiedad" value={type} onChange={(e) => setType(e.target.value)}>
+      <option value="Todas">Todos los tipos</option>
+      {["Casa","Departamento","Loft","Terreno"].map((item) => <option key={item}>{item}</option>)}
+    </select>
+    <a className="button" href={appUrl(`/propiedades?op=${operation}${type === "Todas" ? "" : `&type=${type}`}`)}><Icon name="search" />Buscar</a>
+  </div>;
 }

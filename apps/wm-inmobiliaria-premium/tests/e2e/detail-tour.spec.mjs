@@ -3,6 +3,50 @@ import { test, expect } from "@playwright/test";
 const BASE = "/demos/inmobiliaria-premium/";
 const CASA = `${BASE}propiedades/casa-laguna-nordelta/`;
 
+test("tour enlargement preserves station and focus with manual touch and keyboard input", async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto(`${CASA}#experiencia`);
+  const tour = page.locator("[data-room-tour]");
+  const open = tour.getByRole("button", {name:"Ampliar recorrido"});
+  await open.click();
+  const dialog = tour.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.locator("[data-tour-viewport]").press("ArrowRight");
+  await expect(dialog.locator("[data-tour-counter]")).toContainText("Living");
+  await dialog.locator("[data-tour-viewport]").evaluate(el => {
+    const touch = (x) => new Touch({identifier:1,target:el,clientX:x,clientY:260});
+    el.dispatchEvent(new TouchEvent("touchstart",{bubbles:true,touches:[touch(285)]}));
+    el.dispatchEvent(new TouchEvent("touchend",{bubbles:true,changedTouches:[touch(52)]}));
+  });
+  await expect(dialog.locator("[data-tour-counter]")).toContainText("Cocina");
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
+  await expect(tour.locator("[data-tour-photo=cocina]")).toBeVisible();
+  await expect(page.locator('[data-detail-nav] [aria-current="location"]')).toHaveText("Recorrido");
+});
+
+test("repeated searches, details and back navigation do not multiply canvases or handlers", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror",e => errors.push(e.message));
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto(`${BASE}propiedades/?type=Casa&q=Laguna`);
+  for (let i=0;i<3;i++) {
+    await expect(page.getByTestId("property-card")).toHaveCount(1);
+    await page.locator("[data-property-link]").click();
+    await page.locator('[data-detail-nav] a[href="#terreno"]').click();
+    await expect(page.locator("canvas")).toHaveCount(1);
+    await expect(page.locator("canvas")).toBeVisible();
+    await page.getByRole("slider",{name:"Hora del sol"}).press("ArrowRight");
+    await expect(page.getByRole("slider")).toHaveAttribute("aria-valuetext","16:00");
+    await page.goBack();
+    await page.goBack();
+    await expect(page).toHaveURL(/type=Casa&q=Laguna/);
+    await expect(page.locator("canvas")).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
+});
+
 test("detail sticky sections, gallery/lightbox and facts stay linked to plan", async ({ page }, testInfo) => {
   await page.goto(CASA);
   await expect(page.getByRole("heading", { name: "Casa Laguna", exact: true })).toBeVisible();
@@ -122,7 +166,7 @@ test("room tour on touch keeps manual navigation with reduced motion", async ({ 
     await expect(tour.locator("[data-tour-counter]")).toContainText("Living · 2 de 5");
     await expect(route.getByRole("button", { name: "Living", exact: true })).toHaveAttribute("aria-current", "step");
     await route.getByRole("button", { name: "Cocina", exact: true }).tap();
-    await expect(viewer.getByRole("img", { name: "Cocina abierta con isla y luz natural" })).toBeVisible();
+    await expect(viewer.getByRole("img", { name: "Cocina con muebles de madera junto al ventanal", exact: true })).toBeVisible();
     await viewer.getByRole("button", { name: "Siguiente: Galería y pileta" }).tap();
     const active = route.getByRole("button", { name: "Galería y pileta", exact: true });
     await expect(active).toHaveAttribute("aria-current", "step");

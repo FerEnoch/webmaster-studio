@@ -9,6 +9,7 @@
       "status": "verified-visually-aligned-replacement",
       "exactReferencePhoto": false,
       "roles": [
+        "hero:03-lote-villa-la-angostura",
         "cover:lote-villa-la-angostura",
         "detail:lote-villa-la-angostura"
       ],
@@ -24,7 +25,7 @@
       "acquiredSha256": "04c9b542968ae591ad75916ff687dd1cea09f959fa80aff0fc2e17c2b281fe51",
       "acquiredOn": "2026-11-21",
       "modification": "Auto-orientation applied; metadata stripped; resized without upscaling; encoded to WebP quality 82. Browser object-fit crops use authored focal coordinates. No generative edits.",
-      "heroFocalPercent": null,
+      "heroFocalPercent": [50, 52],
       "derivatives": [
         {
           "path": "images/angostura-lake-480.webp",
@@ -55,7 +56,9 @@
       "status": "verified-visually-aligned-replacement",
       "exactReferencePhoto": false,
       "roles": [
+        "hero:05-casa-minimal-canning",
         "cover:casa-minimal-canning",
+        "tour:casa-minimal-canning",
         "detail:casa-minimal-canning"
       ],
       "itemUrl": "https://commons.wikimedia.org/wiki/File:Modern_house_exterior_with_red_roof_and_landscaped_garden_under_clear_blue_sky.jpg",
@@ -70,7 +73,7 @@
       "acquiredSha256": "8d29738d855f4f55e542045a1f1a01720166f40cca5fbf5f32f494933c55636f",
       "acquiredOn": "2026-11-21",
       "modification": "Auto-orientation applied; metadata stripped; resized without upscaling; encoded to WebP quality 82. Browser object-fit crops use authored focal coordinates. No generative edits.",
-      "heroFocalPercent": null,
+      "heroFocalPercent": [50, 52],
       "derivatives": [
         {
           "path": "images/canning-minimal-480.webp",
@@ -101,8 +104,8 @@
       "status": "verified-visually-aligned-replacement",
       "exactReferencePhoto": false,
       "roles": [
-        "hero:02-entras",
         "cover:loft-colegiales",
+        "tour:loft-colegiales",
         "detail:loft-colegiales"
       ],
       "itemUrl": "https://commons.wikimedia.org/wiki/File:ARKEN_stairs_interior.jpg",
@@ -117,10 +120,7 @@
       "acquiredSha256": "317556f241b513458a57cf076806d895e3078e4c4b2a5ae3870f6ac899f58bdb",
       "acquiredOn": "2026-11-21",
       "modification": "Auto-orientation applied; metadata stripped; resized without upscaling; encoded to WebP quality 82. Browser object-fit crops use authored focal coordinates. No generative edits.",
-      "heroFocalPercent": [
-        46,
-        52
-      ],
+      "heroFocalPercent": null,
       "derivatives": [
         {
           "path": "images/colegiales-stairs-480.webp",
@@ -152,6 +152,7 @@
       "exactReferencePhoto": false,
       "roles": [
         "cover:casa-de-campo-exaltacion",
+        "tour:casa-de-campo-exaltacion",
         "detail:casa-de-campo-exaltacion"
       ],
       "itemUrl": "https://commons.wikimedia.org/wiki/File:Snowy_cabin_in_the_woods_(Unsplash).jpg",
@@ -197,7 +198,8 @@
       "status": "verified-visually-aligned-replacement",
       "exactReferencePhoto": false,
       "roles": [
-        "hero:01-llegas"
+        "tour:casa-laguna-nordelta",
+        "detail:casa-laguna-nordelta"
       ],
       "itemUrl": "https://commons.wikimedia.org/wiki/File:Philip_Johnson_Glass_House_The_House.jpg",
       "creator": "A. Latina Brown",
@@ -211,10 +213,7 @@
       "acquiredSha256": "20ad0a3cdf3434ee9d5bf75e0fb2a4171d3671c56740dba23106801102179e16",
       "acquiredOn": "2026-11-21",
       "modification": "Auto-orientation applied; metadata stripped; resized without upscaling; encoded to WebP quality 82. Browser object-fit crops use authored focal coordinates. No generative edits.",
-      "heroFocalPercent": [
-        50,
-        58
-      ],
+      "heroFocalPercent": null,
       "derivatives": [
         {
           "path": "images/hero-arrival-480.webp",
@@ -245,7 +244,8 @@
       "status": "verified-visually-aligned-replacement",
       "exactReferencePhoto": false,
       "roles": [
-        "hero:04-imaginas"
+        "tour:residencias",
+        "detail:residencias"
       ],
       "itemUrl": "https://commons.wikimedia.org/wiki/File:Farnsworth_House_by_Mies_Van_Der_Rohe_-_interior_kitchen.jpg",
       "creator": "Victor Grigas",
@@ -259,28 +259,25 @@
       "acquiredSha256": "33a386d1c2f33022acf482762a175c6bb0e37f8c9d3f7822911117c5defc1de5",
       "acquiredOn": "2026-11-21",
       "modification": "Auto-orientation applied; metadata stripped; resized without upscaling; encoded to WebP quality 82. Browser object-fit crops use authored focal coordinates. No generative edits.",
-      "heroFocalPercent": [
-        52,
-        50
-      ],
+      "heroFocalPercent": null,
       "derivatives": [
         {
           "path": "images/laguna-kitchen-480.webp",
-          "width": 480,
+          "width": 320,
           "dimensions": "320x480",
           "bytes": 11900,
           "sha256": "a22654de94d3fe4dcc79afa5d9eef3a4a141f8f51c8e76f6197fe453f801eca0"
         },
         {
           "path": "images/laguna-kitchen-960.webp",
-          "width": 960,
+          "width": 640,
           "dimensions": "640x960",
           "bytes": 34610,
           "sha256": "cccaa0de3940173a0b18aaed2b93a55dff6a0cfb32c99bd38d480159385c687d"
         },
         {
           "path": "images/laguna-kitchen-1600.webp",
-          "width": 1600,
+          "width": 1067,
           "dimensions": "1067x1600",
           "bytes": 80846,
           "sha256": "03562ef8a4033b0d3f10a87ebee92fd9a9aa023d70f4cdc0f920734f86b048bd"
@@ -293,8 +290,8 @@
       "status": "verified-visually-aligned-replacement",
       "exactReferencePhoto": false,
       "roles": [
-        "hero:03-recorres",
-        "home:editorial-room-tour-seam"
+        "tour:residencias",
+        "detail:residencias"
       ],
       "itemUrl": "https://commons.wikimedia.org/wiki/File:Farnsworth_House_by_Mies_Van_Der_Rohe_-_interior-2.jpg",
       "creator": "Victor Grigas",
@@ -308,10 +305,7 @@
       "acquiredSha256": "5753fe6a9183118d3cc57027b5176cac2e8de337a365a48e425ba5d8a2928d7e",
       "acquiredOn": "2026-11-21",
       "modification": "Auto-orientation applied; metadata stripped; resized without upscaling; encoded to WebP quality 82. Browser object-fit crops use authored focal coordinates. No generative edits.",
-      "heroFocalPercent": [
-        58,
-        50
-      ],
+      "heroFocalPercent": null,
       "derivatives": [
         {
           "path": "images/laguna-living-480.webp",
@@ -343,6 +337,7 @@
       "exactReferencePhoto": false,
       "roles": [
         "cover:casa-laguna-nordelta",
+        "tour:casa-laguna-nordelta",
         "detail:casa-laguna-nordelta"
       ],
       "itemUrl": "https://commons.wikimedia.org/wiki/File:Philip_Johnson_Glass_House_Martini_Swimming_Pool.jpg",
@@ -388,7 +383,9 @@
       "status": "verified-visually-aligned-replacement",
       "exactReferencePhoto": false,
       "roles": [
-        "hero:05-te-quedas"
+        "hero:01-casa-laguna-nordelta",
+        "tour:casa-laguna-nordelta",
+        "detail:casa-laguna-nordelta"
       ],
       "itemUrl": "https://www.pexels.com/photo/modern-luxury-villa-with-pool-exterior-at-twilight-30781823/",
       "creator": "aksinfo7 universe",
@@ -402,10 +399,7 @@
       "acquiredSha256": "36acb8eb6188553c4bebc013b2eaeb870b3855d44b37743149886a950ed47e54",
       "acquiredOn": "2026-11-21",
       "modification": "Auto-orientation applied; metadata stripped; resized without upscaling; encoded to WebP quality 82. Browser object-fit crops use authored focal coordinates. No generative edits.",
-      "heroFocalPercent": [
-        60,
-        50
-      ],
+      "heroFocalPercent": [50, 52],
       "derivatives": [
         {
           "path": "images/hero-villa-pool-480.webp",
@@ -436,7 +430,9 @@
       "status": "verified-visually-aligned-replacement",
       "exactReferencePhoto": false,
       "roles": [
+        "hero:04-departamento-palermo-soho",
         "cover:departamento-palermo-soho",
+        "tour:departamento-palermo-soho",
         "detail:departamento-palermo-soho"
       ],
       "itemUrl": "https://commons.wikimedia.org/wiki/File:Curved_modern_apartment_building_with_glass_stairwell_tower.jpg",
@@ -451,7 +447,7 @@
       "acquiredSha256": "163c7ca11627c5b904e251134ae59d123d85fbb07d9c4a070705e5aa2583dcfd",
       "acquiredOn": "2026-11-21",
       "modification": "Auto-orientation applied; metadata stripped; resized without upscaling; encoded to WebP quality 82. Browser object-fit crops use authored focal coordinates. No generative edits.",
-      "heroFocalPercent": null,
+      "heroFocalPercent": [50, 52],
       "derivatives": [
         {
           "path": "images/palermo-building-480.webp",
@@ -528,7 +524,9 @@
       "status": "verified-visually-aligned-replacement",
       "exactReferencePhoto": false,
       "roles": [
+        "hero:02-casa-clasica-san-isidro",
         "cover:casa-clasica-san-isidro",
+        "tour:casa-clasica-san-isidro",
         "detail:casa-clasica-san-isidro"
       ],
       "itemUrl": "https://commons.wikimedia.org/wiki/File:Moland_House_01.JPG",
@@ -543,7 +541,7 @@
       "acquiredSha256": "37a708404932e06cc8f36e99bdebb1d9bd4601764af93bbc68f7c7197038723b",
       "acquiredOn": "2026-11-21",
       "modification": "Auto-orientation applied; metadata stripped; resized without upscaling; encoded to WebP quality 82. Browser object-fit crops use authored focal coordinates. No generative edits.",
-      "heroFocalPercent": null,
+      "heroFocalPercent": [50, 52],
       "derivatives": [
         {
           "path": "images/san-isidro-classic-480.webp",

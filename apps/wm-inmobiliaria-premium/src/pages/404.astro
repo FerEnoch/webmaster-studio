@@ -1,18 +1,15 @@
 ---
+import Base from "../layouts/Base.astro";
 import { appUrl } from "../lib/urls";
 ---
-<!doctype html>
-<html lang="es-AR">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>404 · Página no encontrada</title>
-  </head>
-  <body>
-    <main>
-      <h1>Página no encontrada</h1>
-      <p>La dirección no existe. <a href={appUrl("/")}>Volver a Estudio Real State</a>.</p>
-    </main>
-  </body>
-</html>
+<Base title="Página no encontrada — Estudio Real State" noindex>
+  <section class="section wrap" style="padding-top: calc(var(--bar) + 14vh)">
+    <p class="eyebrow">Error 404</p>
+    <h1>Página no encontrada</h1>
+    <p class="prose my-8">La dirección no existe. Las propiedades disponibles se pueden consultar en el catálogo.</p>
+    <div class="duo">
+      <a class="button" href={appUrl("/propiedades")}>Ver propiedades</a>
+      <a class="text-link" href={appUrl("/")}>Volver a Estudio Real State</a>
+    </div>
+  </section>
+</Base>

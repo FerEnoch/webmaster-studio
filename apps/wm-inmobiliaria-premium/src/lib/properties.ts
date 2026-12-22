@@ -1,5 +1,5 @@
-export type Operation = "Venta" | "Alquiler";
-export type PropertyType = "Casa" | "Departamento" | "Terreno" | "Loft";
+type Operation = "Venta" | "Alquiler";
+type PropertyType = "Casa" | "Departamento" | "Terreno" | "Loft";
 
 export type Property = {
   slug: string;
@@ -23,9 +23,6 @@ export type Property = {
   blurb: string;
   features: string[];
   map: [number, number];
-  tag?: string;
-  /** T3 attaches the room-tour or solar-lot model to this stable seam. */
-  experience?: "tour" | "lot";
 };
 
 export const properties: Property[] = [
@@ -47,12 +44,10 @@ export const properties: Property[] = [
     cochera: 2,
     antiguedad: "A estrenar",
     cover: "laguna-pool",
-    coverAlt: "Casa contemporánea de líneas puras junto a una piscina",
-    blurb: "Arquitectura contemporánea frente a la laguna. Planta baja integrada con ventanales de piso a techo, galería con parrilla y pileta climatizada.",
+    coverAlt: "Pileta rodeada de césped y árboles junto a un muro de piedra",
+    blurb: "Casa frente a la laguna con ventanales de piso a techo en la planta baja. La galería con parrilla conecta los ambientes principales con el jardín y la pileta climatizada.",
     features: ["Pileta climatizada", "Muelle propio", "Domótica", "Losa radiante", "Galería con parrilla", "Seguridad 24 h"],
-    map: [70, 18],
-    tag: "Destacada",
-    experience: "tour",
+    map: [69, 17],
   },
   {
     slug: "departamento-palermo-soho",
@@ -74,9 +69,7 @@ export const properties: Property[] = [
     coverAlt: "Edificio contemporáneo de departamentos con fachada vidriada",
     blurb: "Piso alto con balcón corrido y vista abierta. Edificio con amenities: SUM, gimnasio y terraza con solárium.",
     features: ["Balcón corrido", "Amenities", "Apto mascotas", "Laundry", "Seguridad 24 h", "Cerca del subte D"],
-    map: [38, 46],
-    tag: "Nuevo",
-    experience: "tour",
+    map: [73, 53],
   },
   {
     slug: "lote-pilar-del-este",
@@ -91,12 +84,10 @@ export const properties: Property[] = [
     m2: 1200,
     m2Lote: 1200,
     cover: "pilar-lawn",
-    coverAlt: "Terreno verde y abierto dentro de un barrio residencial",
+    coverAlt: "Vista ilustrativa de un terreno abierto con vegetación",
     blurb: "Lote central de 30 × 40 m con orientación norte al contrafrente. Listo para escriturar, con todos los servicios.",
     features: ["Orientación norte", "Todos los servicios", "Apto crédito", "Escritura inmediata", "Barrio cerrado", "Club house"],
-    map: [18, 22],
-    tag: "Terreno 3D",
-    experience: "lot",
+    map: [21, 32],
   },
   {
     slug: "casa-clasica-san-isidro",
@@ -118,8 +109,7 @@ export const properties: Property[] = [
     coverAlt: "Casa clásica rodeada de jardín y árboles añejos",
     blurb: "Estilo colonial reciclado a nuevo. Jardín parquizado con añosos árboles, comedor diario y escritorio con biblioteca.",
     features: ["Jardín parquizado", "Escritorio", "Hogar a leña", "Dependencia", "Parrilla", "Cerca de colegios"],
-    map: [48, 16],
-    experience: "tour",
+    map: [65, 34],
   },
   {
     slug: "loft-colegiales",
@@ -137,11 +127,10 @@ export const properties: Property[] = [
     banos: 1,
     antiguedad: "Reciclado",
     cover: "colegiales-stairs",
-    coverAlt: "Interior de doble altura con escalera de estilo industrial",
-    blurb: "Ex fábrica reciclada con doble altura, entrepiso de hierro y vidrio, y terraza propia. Ideal home office.",
+    coverAlt: "Detalle de la escalera con terminaciones de madera",
+    blurb: "Antigua fábrica reciclada con doble altura, entrepiso de hierro y vidrio y terraza propia. El loft es apto para uso profesional.",
     features: ["Doble altura", "Terraza propia", "Entrepiso", "Apto profesional", "Amoblado opcional", "Sin expensas extraordinarias"],
-    map: [30, 36],
-    experience: "tour",
+    map: [30, 49],
   },
   {
     slug: "casa-minimal-canning",
@@ -161,11 +150,10 @@ export const properties: Property[] = [
     cochera: 2,
     antiguedad: "A estrenar",
     cover: "canning-minimal",
-    coverAlt: "Casa minimalista iluminada al atardecer",
+    coverAlt: "Fachada clara con galería y cubierta de tejas",
     blurb: "Volúmenes puros de hormigón visto y madera. Living a doble altura que se abre por completo al jardín.",
     features: ["Hormigón visto", "Paneles solares", "Pileta", "Jardín", "Aberturas DVH", "Carga para auto eléctrico"],
-    map: [44, 80],
-    experience: "tour",
+    map: [55, 70],
   },
   {
     slug: "lote-villa-la-angostura",
@@ -182,9 +170,7 @@ export const properties: Property[] = [
     coverAlt: "Paisaje de montañas, bosque y lago en Patagonia",
     blurb: "Lote en pendiente suave con bosque nativo y vista abierta al Nahuel Huapi. Acceso por camino consolidado.",
     features: ["Vista al lago", "Bosque nativo", "Pendiente suave", "Luz y agua", "A 5 km del centro", "Apto cabañas"],
-    map: [8, 70],
-    tag: "Terreno 3D",
-    experience: "lot",
+    map: [70, 90],
   },
   {
     slug: "casa-de-campo-exaltacion",
@@ -203,21 +189,26 @@ export const properties: Property[] = [
     cochera: 3,
     antiguedad: "15 años",
     cover: "exaltacion-forest",
-    coverAlt: "Casa de madera y piedra integrada a un bosque",
+    coverAlt: "Construcción de madera junto al bosque nevado",
     blurb: "Casa de madera y piedra rodeada de bosque. Hogar a leña, deck con quincho y huerta. Alquiler anual.",
     features: ["Hogar a leña", "Quincho", "Huerta", "Deck", "Bosque propio", "Apto mascotas"],
-    map: [22, 8],
-    experience: "tour",
+    map: [25, 14],
   },
 ];
 
-export const heroWalk = [
-  { image: "hero-arrival", kicker: "01 — Llegás", title: "La casa te espera", focus: [50, 58] as [number, number] },
-  { image: "colegiales-stairs", kicker: "02 — Entrás", title: "Cruzás la puerta", focus: [46, 52] as [number, number] },
-  { image: "laguna-living", kicker: "03 — Recorrés", title: "Cada ambiente, en primera persona", focus: [58, 50] as [number, number] },
-  { image: "laguna-kitchen", kicker: "04 — Imaginás", title: "Tu vida, acá", focus: [52, 50] as [number, number] },
-  { image: "hero-villa-pool", kicker: "05 — Te quedás", title: "Antes de visitarla", focus: [60, 50] as [number, number] },
-];
+export const featured = [
+  "casa-laguna-nordelta", "casa-clasica-san-isidro", "lote-villa-la-angostura",
+  "departamento-palermo-soho", "casa-minimal-canning",
+].map((slug) => properties.find((p) => p.slug === slug)!);
+
+export function presentation(p: Property) {
+  return p.slug === "casa-laguna-nordelta"
+    ? { image: "hero-villa-pool", alt: "Casa iluminada junto a la pileta al atardecer" }
+    : { image: p.cover, alt: p.coverAlt };
+}
+
+export const area = (n: number) => `${n.toLocaleString("es-AR")} m²`;
+export const chapter = (n: number) => String(n).padStart(2, "0");
 
 const numberFormat = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 export const formatPrice = (property: Property) =>

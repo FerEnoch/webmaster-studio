@@ -15,7 +15,7 @@ export type CatalogQuery = {
   q: string;
   sort: Sort;
   favs: boolean;
-  view: "grid" | "map";
+  view: "grid" | "map" | "index";
 };
 
 export const defaultCatalogQuery: CatalogQuery = { op: "Todas", type: "Todos", amb: 0, q: "", sort: "relevancia", favs: false, view: "grid" };
@@ -32,9 +32,9 @@ export function parseCatalogQuery(params: URLSearchParams): CatalogQuery {
     type: oneOf(params.get("type"), PROPERTY_TYPES, "Todos"),
     amb: [1, 2, 3, 4].includes(parsedAmb) ? parsedAmb : 0,
     q: (params.get("q") ?? "").slice(0, 80),
-    sort: parsedSort && parsedSort in SORTS ? parsedSort as Sort : "relevancia",
+    sort: parsedSort && Object.hasOwn(SORTS, parsedSort) ? parsedSort as Sort : "relevancia",
     favs: params.get("favs") === "1",
-    view: params.get("view") === "map" ? "map" : "grid",
+    view: oneOf(params.get("view"), ["grid", "map", "index"] as const, "grid"),
   };
 }
 

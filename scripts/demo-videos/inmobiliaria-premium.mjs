@@ -109,9 +109,9 @@ export default {
     const tour = page.locator(ROOM_ISLAND);
     const solar = page.locator(SOLAR_ISLAND);
     const simulators = page.locator(SIM_ISLAND);
-    const tourHeading = page.getByRole("heading", { name: /Caminá la casa/i });
+    const tourHeading = page.getByRole("heading", { name: "Recorrido fotográfico", exact: true });
     const solarSheet = page.locator(".solar-lot__sheet");
-    const simHeading = page.getByRole("heading", { name: /Probá los números/i });
+    const simHeading = page.getByRole("heading", { name: "Información económica", exact: true });
     const heart = page.locator("#ficha").getByRole("button", { name: "Guardar Casa Laguna en favoritos" });
     // Distancia firmada (rueda) para dejar a `locator` a `top` px del viewport.
     const framingDelta = async (locator, top) => {
@@ -141,7 +141,7 @@ export default {
     await tour.waitFor({ state: "attached" });
     await solar.waitFor({ state: "attached" });
     await simulators.waitFor({ state: "attached" });
-    await smoothScroll(await framingDelta(tourHeading, 24));
+    await smoothScroll(await framingDelta(tourHeading, 138));
     await tourPhotoPainted("llegada");
     // Barrido del storyboard: las cinco paradas clickeadas y vuelta a
     // Llegada cargan todas las fotos del visor y los thumbnails lazy.
@@ -155,21 +155,21 @@ export default {
     // Maqueta 3D: el módulo dinámico se carga al intersectar; esperamos el
     // botón habilitado (onReady: primer render WebGL exitoso) y dejamos el
     // plano 2D cubriendo la maqueta.
-    await smoothScroll(await framingDelta(solarSheet, 46));
+    await smoothScroll(await framingDelta(solarSheet, 138));
     await threeDReady();
     await page.getByRole("button", { name: "Plano 2D", exact: true }).click();
     await expect(page.locator(".solar-lot__viewport canvas")).toBeHidden();
     // Simuladores: hidratados desde la carga (client:load); pasada espejo.
-    await smoothScroll(await framingDelta(simHeading, 56));
+    await smoothScroll(await framingDelta(simHeading, 138));
     await expect(page.getByText("Estimación sintética: USD 906.240 para 320 m²")).toBeVisible();
     // Vuelta al encuadre de apertura del film: la sección Recorrido.
-    await smoothScroll(await framingDelta(tourHeading, 24));
+    await smoothScroll(await framingDelta(tourHeading, 138));
     await tourPhotoPainted("llegada");
     await page.waitForFunction(() => document.fonts.status === "loaded");
     // S11: el corazón vive arriba de la ficha; el film lo toma primero
     // (encuadre gratis antes de begin) y después solo baja: tour → 3D →
     // simuladores. Nunca vuelve arriba en cámara.
-    await smoothScroll(await framingDelta(heart, 150));
+    await smoothScroll(await framingDelta(page.locator("#ficha"), 100));
 
     // ── Beat 01 · Guardá tus favoritos ───────────────────────────
     begin();
@@ -184,7 +184,7 @@ export default {
 
     // ── Beat 02 · Recorré el tour fotográfico ───────────────────────
     mark("Recorré el tour fotográfico");
-    await smoothScroll(await framingDelta(tourHeading, 24));
+    await smoothScroll(await framingDelta(tourHeading, 138));
     await hold(0.4);
     const caption = page.locator("[data-tour-counter]");
     // Tres taps reales en "Siguiente": Llegada → Living → Cocina → la
@@ -206,7 +206,7 @@ export default {
     // ── Beat 03 · Mirá el asoleamiento en 3D (wow S7) ───────────
     // Beat estrella del premium: el plano cede paso a la maqueta WebGL.
     mark("Mirá el asoleamiento en 3D", { wow: true });
-    await smoothScroll(await framingDelta(solarSheet, 46));
+    await smoothScroll(await framingDelta(solarSheet, 138));
     await hold(0.5);
     // El plano 2D (norte arriba, medidas y sol) cede el paso a la maqueta
     // WebGL con el tap real en "Maqueta 3D": canvas visible y renderizando.
@@ -221,10 +221,10 @@ export default {
 
     // ── Beat 04 · Probá los simuladores ───────────────────────────
     mark("Probá los simuladores");
-    await smoothScroll(await framingDelta(simHeading, 56));
+    await smoothScroll(await framingDelta(simHeading, 138));
     await hold(0.4);
-    // Las tres tarjetas locales a la vista (valuación, cuota, visita) y el
-    // flujo de visita completado por su propio botón: estado local, cero red.
+    // Encuadre de los dos simuladores y del resumen de visita, ahora independiente.
+    await smoothScroll(await framingDelta(page.locator("[data-simulator-visita]"), 148));
     await tap(page.getByRole("button", { name: "Simular reserva", exact: true }));
     await expect(page.locator("[data-visita-resultado]")).toContainText("Listo:");
     await expect(page.getByText("No agendamos nada real ni pedimos tus datos.")).toBeVisible();

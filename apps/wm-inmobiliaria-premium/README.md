@@ -1,83 +1,66 @@
-# Estudio Real State — premium standalone demo
+# Estudio Real State · Demo 06
 
-Faithful Astro storefront port of the supplied Next.js reference. It keeps the five-frame scroll narrative, editorial catalog, eight exact property slugs, illustrated map, deep-linked filters, sorting, carousel, and browser-local favorites. The visible brand is **Estudio Real State**.
+Explorador inmobiliario de ocho propiedades ficticias. La portada abre con Casa Laguna y da acceso al catálogo, al recorrido fotográfico y al estudio conceptual del terreno. Las fichas permiten comparar escenarios económicos y preparar un resumen de visita para imprimir.
 
-## Scope
+## Ejecución local
 
-- Static Astro output at `/` for standalone development, or at the registered `/demos/inmobiliaria-premium/` base when `WM_DEPLOYMENT=1`.
-- React is limited to interactive islands such as the hero, catalog, favorites, galleries, room tour, site plan and simulators. Navigation, listing copy and the initial view of the photo tour and site plan are server-rendered.
-- No Next.js, Motion, Lenis, external maps, remote image URLs, form transport, real contact data, or new workspace package.
-- The illustrated room tour follows an ordered route through fixed photos. Visitors can pick a stop, move with the keyboard, or opt into guided playback. It is not a floor plan or a 360° view.
-- The homepage and property details share a lazily loaded Three.js scale model with pointer and keyboard camera controls. The north-up SVG shows street, frontage and depth and stays available both as a selectable view and as a fallback before hydration or if WebGL2 fails. Both views use the same approximate solar position, hour, season and conceptual footprint. Neither view is a survey, measured building height or site-specific calculation.
-- Calculators, visit scheduling and valuation are local simulations.
-- Integrated builds use the shared site configuration: `WM_BUILD_DIR` for staged output and `PUBLIC_SITE_URL` for canonical and Open Graph URLs.
-
-The package intentionally reuses the repository's existing Astro 7.4.0, React 19.3.1, Tailwind 4.3.3, Three.js 0.187.0, and related importer ranges. No dependency or install-script approval was added. The lockfile adds only this importer using the existing resolved package graph.
-
-## Commands
-
-From the repository root:
+Desde la raíz del repositorio, con las dependencias del monorepo instaladas:
 
 ```sh
-pnpm install --frozen-lockfile
 pnpm --filter wm-inmobiliaria-premium run dev
-pnpm --filter wm-inmobiliaria-premium run build
+```
+
+Abrir [la portada](http://127.0.0.1:3033/), [el índice](http://127.0.0.1:3033/propiedades/?view=index) o [Casa Laguna](http://127.0.0.1:3033/propiedades/casa-laguna-nordelta/). La compilación independiente usa `/`. La integrada mantiene la base `/demos/inmobiliaria-premium/`.
+
+## Verificación
+
+Detener el servidor de desarrollo antes de compilar. Ambas compilaciones escriben en `dist/`; las pruebas esperan la integrada.
+
+```sh
 pnpm --filter wm-inmobiliaria-premium run check
+pnpm --filter wm-inmobiliaria-premium run build
 WM_DEPLOYMENT=1 pnpm --filter wm-inmobiliaria-premium run build
 pnpm --filter wm-inmobiliaria-premium run test:e2e
 ```
 
-Or, app-local after dependencies are installed and `dist/` has been built with `WM_DEPLOYMENT=1`:
+Playwright inicia `tests/static-server.mjs` en `127.0.0.1:3033`. `PREMIUM_E2E_PORT` cambia el puerto y `E2E_ARTIFACT_DIR` cambia el destino de las evidencias. Las pruebas móviles emulan pantalla y entrada táctil en Chromium.
 
-```sh
-cd apps/wm-inmobiliaria-premium
-pnpm run test:e2e
-```
+| Archivo en `tests/e2e/` | Cobertura |
+| --- | --- |
+| `storefront.spec.mjs` | Portada, búsqueda, ocho rutas, filtros, mapa, favoritos, imágenes locales, teclado y movimiento reducido. |
+| `detail-tour.spec.mjs` | Navegación repetida, galería, estaciones, guía, gestos, ampliación y simulaciones. |
+| `solar-lot.spec.mjs` | Plano estático, escala, comparación de píxeles, controles de cámara, horarios, carga diferida y pérdida de WebGL2. |
+| `evaluation.spec.mjs` | Historial, comparación, favoritos entre pestañas, almacenamiento bloqueado, redondeos, validación, privacidad e impresión. |
 
-The app Playwright config uses the repository-pinned `@playwright/test` 1.58.2. It starts its own foreground static server on `127.0.0.1:3033`, serves the built `dist/` at the demo base, blocks service workers, and runs the storefront and property-detail checks in isolated contexts. `PREMIUM_E2E_PORT` selects another loopback port for both the server and browser. Set `E2E_ARTIFACT_DIR` to direct reports, logs, screenshots, and load evidence outside the repository; otherwise git-ignored `.test-artifacts/` is used. There is no second test runner.
+## Navegación y datos
 
-Example external-evidence run:
+- Astro genera páginas estáticas. Las islas React manejan las interacciones. GSAP y ScrollTrigger coordinan el recorrido de portada en escritorio, y Flip anima el cambio de orden. Los enlaces funcionan con navegación normal y transiciones nativas donde estén disponibles. Las fuentes Instrument Serif y Manrope se sirven localmente.
+- El catálogo lee `op`, `type`, `amb`, `q`, `sort`, `favs` y `view` desde la URL. Ejemplo: `/propiedades/?type=Casa&q=Laguna&view=index`. El mapa es una ilustración SVG local con zonas separadas para Buenos Aires y Patagonia. Las posiciones son esquemáticas.
+- Los favoritos se guardan en `localStorage` bajo `estudio-real-state:favorites:v1`. Solo se aceptan identificadores del catálogo. Si el navegador impide guardar, la interfaz lo indica.
+- La comparación admite hasta tres propiedades. La selección, los escenarios, la evaluación y la visita permanecen en memoria durante la consulta. La impresión nativa muestra solo el resumen. No hay envío de formularios, contactos reales, cuentas, analítica ni servicios remotos.
 
-```sh
-E2E_ARTIFACT_DIR=/tmp/estudio-real-state-evidence pnpm run test:e2e
-```
+## Fotografías y escala
 
-The mobile evidence is Chromium **touch emulation** (`hasTouch` and `isMobile`), not a physical-device certification. Reduced motion is emulated through Playwright's `reducedMotion: "reduce"`.
+`src/data/asset-manifest.json` registra procedencia, autores, licencias, transformaciones, dimensiones, peso y SHA-256. `static/images/` contiene 36 derivados WebP de 12 fotografías de Wikimedia Commons y Pexels. La página `/creditos/` reúne las atribuciones. `hero-villa-pool` abre la portada y la galería de Casa Laguna. `laguna-pool` identifica su tarjeta del catálogo.
 
-## Favorites and data boundary
+Astro publica `static/` para que `src/pages/404.astro` genere la página de error de Estudio. `public/404.html` y `src/components/ui/` son copias de referencia exigidas por `scripts/deployment.test.mjs` y no forman parte de la interfaz publicada.
 
-Favorites use only `estudio-real-state:favorites:v1` and only the eight known slugs. Invalid or foreign slugs are discarded. The legacy `umbral:favs` key and other demos are never read or changed. No property/form input is persisted or transmitted; there are no forms, analytics, contact endpoints, accounts, or real contact details in this slice.
+Las fotografías ilustran espacios distintos. Las cinco estaciones de Casa Laguna son Llegada, Living, Cocina, Galería y pileta, y Atardecer. Se recorren con miniaturas, flechas, deslizamiento o guía opcional. La ampliación conserva la estación. Las imágenes fijas no forman una panorámica de 360°.
 
-## Local photography and provenance
+La maqueta Three.js se carga al acercarse al visor. Se dibuja bajo demanda y se suspende al salir de la vista. Permite girar con el puntero o las flechas, usar `+` y `−` para el zoom y `Inicio` para restablecer la cámara. El plano SVG está disponible desde el HTML inicial y conserva los controles si falla WebGL2. Con movimiento reducido se mantienen los controles manuales.
 
-`src/data/asset-manifest.json` is the authoritative app-scoped manifest for all 12 photographs / 36 responsive WebP derivatives. Each record contains:
+| Propiedad | Superficie de terreno publicada | Rectángulo conceptual |
+| --- | ---: | ---: |
+| Casa Laguna | 900 m² | 22 × 41 m = 902 m² |
+| Pilar del Este | 1.200 m² | 30 × 40 m = 1.200 m² |
+| Villa La Angostura | 5.000 m² | 62 × 80 m = 4.960 m² |
 
-- source item URL, creator, original-file URL, acquisition URL/date and acquisition SHA-256;
-- exact license URL, attribution requirement, derivative license, and transformation disclosure;
-- hero/listing/detail roles, authored hero focal coordinates, derivative dimensions, byte sizes and SHA-256 hashes.
+Los cuadrados de 100, 200 y 300 m² permiten comparar escala en los dos terrenos. No definen un proyecto ni capacidad constructiva. `src/lib/daylight.ts` comparte un modelo cualitativo entre plano, maqueta y curva solar: norte hacia el fondo, calle al sur, invierno de 08:00 a 18:00 y verano de 06:00 a 20:30. La orientación y las alturas son ilustrativas. La simulación carece de ubicación y fecha verificadas para uso profesional.
 
-The photographs are **verified, visually aligned Wikimedia Commons and Pexels replacements**, not exact source-reference photos. Exact-photo provenance checks did not establish reusable rights, so CDN availability was not treated as permission. `hero-villa-pool` is isolated to the fifth hero frame; the licensed `laguna-pool` derivatives remain on the Casa Laguna catalog cover and detail. Original acquisition files and provenance records stay outside the tracked app; only optimized local derivatives ship. `public/images/` has no hotlinks or originals.
+## Cálculos locales
 
-`src/pages/creditos.astro` (`/demos/inmobiliaria-premium/creditos`) renders public attribution, license links, roles, sizes, and hashes. All derivatives are auto-oriented, metadata-stripped, resized without upscaling, and encoded at WebP quality 82. There are no generative edits. Photographs are illustrative and do not document real inventory.
+Las fórmulas están en `src/lib/experiences.ts`; `src/lib/scenarios.ts` valida las entradas y prepara las comparaciones. Fijar A conserva una referencia mientras B cambia con los campos. La diferencia es B menos A.
 
-To audit derivatives against the manifest, inspect the source page and license, download the recorded acquisition item independently, compare its SHA-256, then apply the disclosed ImageMagick operation:
-
-```sh
-magick ACQUIRED.jpg -auto-orient -strip -resize '1600x1600>' \
-  -colorspace sRGB -quality 82 -define webp:method=6 OUTPUT.webp
-```
-
-Repeat at 480 and 960 pixels and compare the recorded derivative hashes. ImageMagick/WebP encoder differences can change output bytes; the acquisition hash and source item remain the stable provenance link.
-
-## Test rules
-
-`tests/e2e/storefront.spec.mjs` groups observable behavior into exactly four tests:
-
-1. Visible brand, accessible five-step hero and deep-linked hero search.
-2. Eight static detail URLs with meaningful content, filter/reset/sort/query persistence and map/list switching.
-3. Favorite persistence, removal, malformed-slug filtering and cross-demo storage isolation.
-4. Local-only images with outside requests blocked, responsive/touch fit, keyboard operation and reduced-motion content availability; desktop/touch-mobile captures and resource-size evidence.
-
-`tests/e2e/detail-tour.spec.mjs` covers section navigation, the photo route and simulators. `tests/e2e/solar-lot.spec.mjs` covers plot geometry before hydration and solar controls at 320 px with canvas disabled. In Chromium with WebGL2 it compares drawn pixels after orbit, zoom and camera reset, checks shared state across views, and verifies deferred loading and context-loss fallback on the homepage.
-
-`tests/static-server.mjs` is a minimal foreground static-file harness, not a test runner. It exists because the installed Astro preview command daemonizes and exits, which is incompatible with Playwright's `webServer` lifetime contract.
+- **Tasación:** superficie publicada o editada × base por tipo × factor de zona, redondeada al dólar. Casa Laguna inicia en 320 m² y USD 906.240.
+- **Crédito:** cuota fija sobre el precio de venta menos la entrada. Con tasa cero se divide el capital entre los meses. El escenario inicial de Casa Laguna usa 30 % de entrada, 8 % anual y 20 años: USD 3.981 mensuales.
+- **Alquiler:** la base inicial proviene del importe mensual publicado, convertido a USD y redondeado si corresponde. Se multiplica por 0,0045 y se redondea al dólar antes de convertir a ARS con la equivalencia ficticia de 1.200 ARS por USD. Por eso la referencia puede quedar muy por debajo del alquiler publicado.
