@@ -1,0 +1,48 @@
+---
+import StockFilters from "./StockFilters";
+import { appUrl } from "@lib/urls";
+import { usados, nuevos } from "../content/concesionario";
+import "../styles/catalog.css";
+const { used } = Astro.props as { used: boolean };
+const autos = used ? usados : nuevos;
+---
+
+<div class="wrap">
+  <div class="split preamble">
+    <div>
+      <p class="eyebrow">Catálogo · {autos.length} unidades</p><h1>
+        {used ? "Usados seleccionados" : "Modelos 0 km"}
+      </h1>
+    </div>
+    <p class="fine">
+      {
+        used
+          ? "Cada ficha detalla el kilometraje, el mantenimiento registrado y las observaciones disponibles."
+          : "Las fichas incluyen motorización, equipamiento y plazos de entrega de cada versión."
+      } Los precios de demostración incluyen IVA.
+    </p>
+  </div>
+  <StockFilters client:load autos={autos} />
+  <p class="fine footnote">
+    Fotografías de referencia del modelo. Pueden cambiar el año, la versión y el color. La cuota publicada no
+    especifica tasa ni plazo.
+  </p>
+</div>
+<div class="dark band">
+  <div class="wrap split">
+    <div>
+      <p class="eyebrow">{used ? "Compra y financiación" : "Exploración interactiva"}</p>
+      <h2 data-reveal>{used ? "Entrega de usado" : "Showroom 3D"}</h2>
+      <p>
+        {
+          used
+            ? "El simulador calcula la diferencia con un valor de entrega supuesto."
+            : "Una cupé conceptual permite explorar la carrocería y los acabados."
+        }
+      </p>
+    </div>
+    <a class="btn primary" href={appUrl(used ? "/financiacion#entrega" : "/#showroom")}
+      >{used ? "Simular entrega" : "Abrir showroom"} ↗</a
+    >
+  </div>
+</div>

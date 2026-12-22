@@ -1,0 +1,302 @@
+.preamble h1 {
+  max-width: 17ch;
+}
+.finance {
+  border-top: 1px solid #909398;
+}
+.finance-vehicle {
+  display: grid;
+  grid-template-columns: 24% 1fr auto;
+  align-items: center;
+  gap: 4vw;
+  padding-block: 26px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 34px;
+}
+.finance-vehicle img {
+  width: 100%;
+  object-fit: cover;
+  aspect-ratio: 1.94;
+}
+.finance-vehicle label {
+  max-width: 500px;
+}
+.selected-model {
+  display: none;
+}
+.finance-vehicle strong {
+  display: block;
+  font-size: clamp(1.55rem, 2.1vw, 2.5rem);
+  letter-spacing: -0.03em;
+}
+.finance-vehicle small {
+  font: 500 0.85rem var(--mono);
+}
+.sim-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 6vw;
+  align-items: start;
+}
+.parameters {
+  display: grid;
+  gap: 24px;
+}
+.parameters .field {
+  font-size: 1rem;
+  gap: 8px;
+}
+.parameters .choices button {
+  flex: 1;
+}
+.parameters .field b {
+  font-size: 1.1rem;
+}
+#entrega {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 14px;
+}
+#entrega h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.totals {
+  padding: clamp(22px, 3vw, 54px);
+  background: linear-gradient(118deg, #24272c, #101113);
+}
+.totals .amount {
+  display: block;
+  font-size: clamp(2.8rem, 5.1vw, 6.4rem);
+  letter-spacing: 0.005em;
+  color: var(--yellow);
+  margin-bottom: 12px;
+}
+.totals p:not(.eyebrow),
+.totals .btn {
+  margin-top: 12px;
+}
+.totals .fine {
+  font-size: 0.855rem;
+  color: #c3c6ca;
+}
+.totals dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  align-items: baseline;
+}
+.totals dd {
+  white-space: nowrap;
+  font-weight: 680;
+}
+.capital {
+  border-bottom: 1px solid var(--line);
+  margin: 26px 0 16px;
+  padding-bottom: 16px;
+}
+.capital svg {
+  margin-bottom: 14px;
+}
+.capital dt {
+  color: #dddee0;
+}
+.capital dt:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  background: #95bedf;
+}
+.capital div:nth-child(2) dt:before {
+  background: var(--yellow);
+}
+.capital div:nth-child(3) dt:before {
+  background: #797f87;
+}
+.totals .sum {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: clamp(18px, 1.5vw, 25px);
+  padding-block: 15px;
+}
+.analysis,
+.other-quotes {
+  margin-top: 48px;
+}
+.analysis table {
+  width: 100%;
+  text-align: right;
+  margin: 24px 0;
+  font-size: clamp(14px, 1.25vw, 21px);
+}
+.analysis tr {
+  border-bottom: 1px solid var(--line);
+}
+.analysis th,
+.analysis td {
+  padding: 12px 7px;
+  white-space: nowrap;
+}
+.analysis th:first-child {
+  text-align: left;
+}
+.analysis thead {
+  position: sticky;
+  top: 0;
+  background: #e3e4e1;
+}
+.analysis [aria-current] {
+  background: #ffe7a0;
+}
+.scenarios .split p {
+  padding: 0;
+}
+.scenarios .field {
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+}
+.schedule-table {
+  overflow: auto;
+  max-height: 330px;
+  margin-bottom: 20px;
+}
+.schedule-table table {
+  margin: 0;
+}
+.balance {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  align-items: center;
+  gap: 5vw;
+  margin-block: 28px;
+}
+.balance b {
+  font-size: 2rem;
+}
+.other-quotes ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+.other-quotes a {
+  display: grid;
+  gap: 5px;
+}
+.other-quotes h2,
+.information h2 {
+  font-size: clamp(36px, 3.6vw, 70px);
+}
+.other-quotes img {
+  width: 100%;
+  aspect-ratio: 1.85;
+  object-fit: cover;
+  margin-bottom: 12px;
+}
+.other-quotes b {
+  font-size: 1.3rem;
+}
+.other-quotes p {
+  margin-block: 12px 26px;
+}
+.other-quotes small {
+  line-height: 1.3;
+  color: var(--muted);
+}
+@media (max-width: 990px) {
+  .sim-grid {
+    gap: 25px;
+    grid-template-columns: 1fr 1.2fr;
+  }
+  .finance-vehicle {
+    grid-template-columns: 22% 1fr auto;
+    gap: 15px;
+  }
+  .totals {
+    font-size: 0.9rem;
+  }
+  .other-quotes ul {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .sim-grid,
+  .balance {
+    grid-template-columns: 1fr;
+  }
+  .finance-vehicle {
+    grid-template-columns: 33% 1fr;
+    margin-bottom: 23px;
+  }
+  .finance-vehicle img {
+    aspect-ratio: 1.32;
+  }
+  .finance-vehicle label {
+    grid-column: 1/-1;
+    grid-row: 1;
+    max-width: none;
+  }
+  .selected-model {
+    display: block;
+    margin: 4px 0;
+    font-size: 0.9rem;
+    line-height: 1.3;
+  }
+  .finance-vehicle strong {
+    font-size: 1.3rem;
+  }
+  .finance-vehicle .micro {
+    font-size: 0.65rem;
+  }
+  .parameters {
+    gap: 17px;
+  }
+  .parameters .field {
+    font-size: 0.94rem;
+  }
+  .totals {
+    padding: 20px 16px;
+  }
+  .totals .sum {
+    font-size: 1rem;
+  }
+  .totals .amount {
+    font-size: clamp(36px, 10vw, 54px);
+  }
+  .scenarios tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    text-align: left;
+    gap: 5px;
+  }
+  .scenarios thead th:first-child {
+    display: none;
+  }
+  .scenarios tbody th {
+    grid-column: 1/-1;
+  }
+  .scenarios td,
+  .scenarios th {
+    padding: 8px 1px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: clamp(11.5px, 3.3vw, 16px);
+  }
+  .scenarios .field {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+  .other-quotes ul {
+    gap: 16px 12px;
+  }
+  .other-quotes b {
+    font-size: 1.02rem;
+  }
+  .other-quotes span {
+    font-size: 0.89rem;
+  }
+}

@@ -1,47 +1,235 @@
 ---
-/**
- * Wrapper thin sobre el BaseLayout del kit.
- * Toda pagina de la app usa este layout y le pasa el contenido del rubro.
- *
- * Agrega la barra de CTA fija de mobile (la conversion de un toque) y deja
- * el boton flotante de WhatsApp por encima de ella.
- */
-import { appPath, appUrl } from "@lib/urls";
-import BaseLayout from "../components/ui/BaseLayout.astro";
+import { ClientRouter } from "astro:transitions";
 import type { RubroContent } from "@lib/types";
+import { appPath, appUrl } from "@lib/urls";
+import { img } from "@lib/media";
+import { concesionario, notice } from "../content/concesionario";
+import Selection from "../components/Selection";
+import Icon from "../components/Icon";
 import "../styles/global.css";
-
-export interface Props {
-  content: RubroContent;
+interface Props {
+  content?: RubroContent;
   title?: string;
   description?: string;
-  ogType?: string;
+  photo?: string;
 }
-
-const { content, title, description, ogType } = Astro.props;
-
-// En la portada el CTA apunta al ancla; en el resto, a la portada.
-const esPortada = appPath(Astro.url.pathname) === "/";
-const ctaHref = esPortada ? "#testdrive" : "/#testdrive";
+const {
+  content = concesionario,
+  title = "AUTOPISTA · Autos nuevos y usados",
+  description = notice,
+  photo = "m4",
+} = Astro.props;
+const path = appPath(Astro.url.pathname);
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const active = (link: string) => path === link || path.startsWith(`${link}/`);
+const booking =
+  path === "/" || path === "/contacto" || /^\/(usados|nuevos)\//.test(path)
+    ? "#testdrive"
+    : appUrl("/contacto#testdrive");
+const integrated = import.meta.env.BASE_URL !== "/";
 ---
 
-<BaseLayout
-  title={title ?? `${content.brand} · ${content.rubro}`}
-  description={description ?? content.tagline}
-  brand={content.brand}
-  theme={content.theme}
-  nav={content.nav}
-  legal={content.legal}
-  contact={content.contact}
-  ogType={ogType}
-  jsonLd={content.jsonLd}
->
-  <slot />
-
-  <!-- CTA fijo de mobile: la conversion de un toque. -->
-  <div class="wm-cta-bar fixed inset-x-0 bottom-0 z-40 sm:hidden">
-    <div class="wm-container flex items-center gap-3 py-3">
-      <a href={appUrl(ctaHref)} class="wm-btn w-full">Agendar test drive</a>
-    </div>
-  </div>
-</BaseLayout>
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#101113" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(img(photo), Astro.site).href} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={appUrl("/autopista.svg")} type="image/svg+xml" />
+    <ClientRouter fallback="none" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Saltar al contenido</a>
+    <header data-wm-header class="mast dark">
+      <div class="wrap top">
+        <a href={appUrl("/")} class="wm-display wordmark" aria-label="Autopista · Inicio"
+          ><img src={appUrl("/autopista.svg")} alt="" width="43" height="30" />AUTOPISTA</a
+        >
+        <nav aria-label="Principal">
+          {
+            content.nav.map((item) => (
+              <a href={appUrl(item.href)} aria-current={active(item.href) ? "page" : undefined}>
+                {item.href.includes("#showroom") && <Icon name="cube" size={17} />}
+                {item.label}
+              </a>
+            ))
+          }
+        </nav>
+        <div class="tools">
+          <Selection client:load />
+          <a class="drive-link" href={booking}>Test drive <Icon name="up" size={16} /></a>
+          <button
+            class="square menu-btn"
+            aria-controls="mobile-nav"
+            aria-label="Abrir menu"
+            aria-expanded="false"><Icon name="menu" /></button
+          >
+        </div>
+      </div>
+      <div class="utility">
+        <div class="wrap split">
+          <span class="demo-label">Demo 07 <span> · Vehículos nuevos y usados</span></span>
+          <div class="utility-links">
+            <a class="info-link" href={appUrl("/#informacion")}>Información comercial</a>
+            <span class="local-chat"
+              ><a href={appUrl("/contacto#consulta")} aria-describedby="local-only"
+                ><Icon name="chat" size={15} /> WhatsApp</a
+              ><span id="local-only">Simulación local</span></span
+            >
+            {
+              integrated && (
+                <a class="studio-return" data-astro-reload href="/">
+                  Ir a Webmaster Studio <span aria-hidden="true">↗</span>
+                </a>
+              )
+            }
+          </div>
+        </div>
+      </div>
+      <div id="mobile-nav" data-wm-menu-panel data-open="false" hidden>
+        <nav class="wrap" aria-label="Menu mobile">
+          {
+            content.nav.map((item) => (
+              <a href={appUrl(item.href)} aria-current={active(item.href) ? "page" : undefined}>
+                {item.label}
+                <Icon name="up" />
+              </a>
+            ))
+          }
+          <a href={appUrl("/#informacion")}>Información comercial <Icon name="up" /></a>
+          <a href={booking}>Agendar test drive <Icon name="up" /></a>
+          <a href={appUrl("/contacto#consulta")} aria-describedby="chat-demo"
+            >Escribir por WhatsApp <Icon name="chat" /></a
+          >
+          <small id="chat-demo">Simulación local sin envío de mensajes</small>
+        </nav>
+      </div>
+    </header>
+    <div class="sweep" aria-hidden="true"></div>
+    <main id="main"><slot /></main>
+    <footer class="dark">
+      <div class="wrap">
+        <div class="foot-grid">
+          <div>
+            <a href={appUrl("/")} class="wordmark"
+              ><img src={appUrl("/autopista.svg")} width="44" height="30" alt="" />AUTOPISTA</a
+            ><p>{notice}</p>
+          </div>
+          <div>
+            <b>Vehículos</b>{
+              content.nav.slice(0, 4).map((item) => <a href={appUrl(item.href)}>{item.label}</a>)
+            }
+          </div>
+          <div>
+            <b>Atención</b><a href={appUrl("/contacto")}>Contacto y horarios</a><a href={booking}
+              >Test drive</a
+            ><a href={appUrl("/#informacion")}>Información comercial</a>
+          </div>
+          <div>
+            <b>Información legal</b>{
+              content.legal.documents.map((doc) => <a href={appUrl(doc.href)}>{doc.label}</a>)
+            }<a href={appUrl("/legal#baja")}>Cancelar simulación</a>
+          </div>
+        </div>
+        <div class="split foot-end">
+          <span>© AUTOPISTA · Marca ficticia</span><a href="#main">Volver arriba ↑</a>
+        </div>
+      </div>
+    </footer>
+    <script>
+      let cleanup: (() => void) | undefined;
+      function init() {
+        cleanup?.();
+        const toggle = document.querySelector<HTMLButtonElement>(".menu-btn")!;
+        const panel = document.querySelector<HTMLElement>("[data-wm-menu-panel]")!;
+        const setMenu = (open: boolean) => {
+          panel.hidden = !open;
+          panel.dataset.open = String(open);
+          toggle.setAttribute("aria-expanded", String(open));
+          toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menu");
+        };
+        const abort = new AbortController();
+        const { signal } = abort;
+        toggle.addEventListener("click", () => setMenu(Boolean(panel.hidden)), { signal });
+        toggle.addEventListener(
+          "keydown",
+          (e) => {
+            if (e.key === "Tab" && !e.shiftKey && !panel.hidden) {
+              e.preventDefault();
+              panel.querySelector("a")?.focus();
+            }
+          },
+          { signal },
+        );
+        panel.querySelector("a")?.addEventListener(
+          "keydown",
+          (e) => {
+            if (e.key === "Tab" && e.shiftKey) {
+              e.preventDefault();
+              toggle.focus();
+            }
+          },
+          { signal },
+        );
+        panel.addEventListener(
+          "click",
+          (e) => {
+            if ((e.target as Element).closest("a")) setMenu(false);
+          },
+          { signal },
+        );
+        document.addEventListener(
+          "keydown",
+          (e) => {
+            if (e.key === "Escape" && !panel.hidden) {
+              setMenu(false);
+              toggle.focus();
+            }
+          },
+          { signal },
+        );
+        document.addEventListener(
+          "focusin",
+          (e) => {
+            if (!panel.hidden && !panel.contains(e.target as Node) && e.target !== toggle) setMenu(false);
+          },
+          { signal },
+        );
+        matchMedia("(min-width: 1000px)").addEventListener("change", () => setMenu(false), { signal });
+        let stop: (() => void) | undefined;
+        if (
+          document.querySelector("[data-reveal],[data-gauge]") &&
+          !matchMedia("(prefers-reduced-motion:reduce)").matches
+        ) {
+          import("../lib/motion")
+            .then(({ initMotion }) => {
+              if (!signal.aborted) stop = initMotion();
+            })
+            .catch(() => {
+              /* Static content remains visible. */
+            });
+        }
+        cleanup = () => {
+          abort.abort();
+          stop?.();
+        };
+      }
+      document.addEventListener("astro:page-load", init);
+      document.addEventListener("astro:before-swap", () => {
+        cleanup?.();
+        cleanup = undefined;
+      });
+      document.addEventListener("astro:after-swap", () =>
+        document.querySelector(".sweep")?.classList.add("active"),
+      );
+    </script>
+  </body>
+</html>

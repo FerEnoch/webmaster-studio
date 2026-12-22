@@ -184,9 +184,9 @@ export interface Legal {
 
 /** Datos de contacto. */
 export interface Contact {
-  /** Número internacional sin signos: "5491100000000". */
+  /** Vacío en esta demostración. */
   whatsapp: string;
-  /** Número legible: "+54 11 0000-0000". */
+  /** Sin teléfono comercial. */
   phone: string;
   email: string;
   address: string;

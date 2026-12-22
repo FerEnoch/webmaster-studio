@@ -9,7 +9,7 @@
  *
  * Tres beats sobre la web real, con cortes de ruta entre escenas (S11):
  * 01 el filtro de stock por marca y modelo → 02 la ficha del Golf con precio
- * y fotos → 03 la cuota recalculada en vivo en financiación, con el sello de
+ * y fotografía → 03 la cuota recalculada en vivo en financiación, con el sello de
  * confirmación como acento (S10). Nada de estados fabricados ni WhatsApp.
  */
 
@@ -47,7 +47,7 @@ export default {
   async capture(ctx) {
     const { page, expect, goto, hold, holdUntil, begin, mark, tap, poster, smoothScroll, scrollOffsetOf, motion } = ctx;
 
-    // ── Beat 01 · Filtrá el stock por marca y modelo ─────────────────
+    // ── Beat 01 · Búsqueda por marca y modelo ───────────────────────
     await goto('usados/');
     const brand = page.getByRole('combobox', { name: 'Marca', exact: true });
     const model = page.getByRole('combobox', { name: 'Modelo', exact: true });
@@ -56,7 +56,7 @@ export default {
     await page.locator(STOCK_ISLAND).waitFor({ state: 'attached' });
     await expect(brand).toBeEnabled();
     begin();
-    mark('Filtrá el stock por marca y modelo');
+    mark('Búsqueda por marca y modelo');
     await hold(0.8);
     await brand.selectOption('Volkswagen');
     await hold(0.5);
@@ -64,11 +64,11 @@ export default {
     await expect(page.getByText('1 unidad coincide')).toBeVisible();
     await hold(1.6);
 
-    // ── Beat 02 · Mirá la ficha con precio y fotos ───────────────────
+    // ── Beat 02 · Ficha del Golf con precio y fotografía ─────────────
     // Link de contenido hacia adelante (no chrome): la ficha es otra ruta.
     await tap(page.getByRole('link', { name: 'Ver la ficha', exact: true }));
     await expect(page.getByRole('heading', { level: 1, name: 'Golf 2021' })).toBeVisible();
-    mark('Mirá la ficha con precio y fotos');
+    mark('Ficha del Golf con precio y fotografía');
     await hold(0.4);
     const photo = page.locator('.wm-ficha img').first();
     const photoAt = await scrollOffsetOf(photo, 140);
@@ -78,11 +78,11 @@ export default {
     await poster();
     await hold(2.0);
 
-    // ── Beat 03 · Calculá la cuota en vivo ───────────────────────────
+    // ── Beat 03 · Cálculo de la cuota mensual ────────────────────────
     // S11: corte de ruta a financiación desde el reposo de la ficha.
     await goto('financiacion/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    mark('Calculá la cuota en vivo');
+    mark('Cálculo de la cuota mensual');
     await hold(0.4);
     const term = page.getByRole('combobox', { name: 'Plazo', exact: true });
     const calcAt = await scrollOffsetOf(term, 150);

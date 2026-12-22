@@ -1,281 +1,206 @@
-/**
- * BUSCADOR DE USADOS — isla React.
- *
- * Filtra el stock por marca, modelo, precio maximo y kilometraje maximo, y
- * ordena el resultado. Es la misma busqueda de un configurador: filtros a la
- * izquierda, resultados a la derecha, contador siempre visible.
- *
- * Es una isla: `client:visible`. Los datos vienen del contenido de la app
- * (`src/content/concesionario.ts`), no de un backend.
- */
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { gsap } from "gsap";
+import { Flip } from "gsap/Flip";
+import { ars, findCars, km, type Auto } from "../content/inventory";
+import Car from "./Car";
+import Icon from "./Icon";
 
-import { useMemo, useState } from "react";
-import { appUrl } from "@lib/urls";
-import { img } from "@lib/media";
-import { ars, km, type Auto } from "../content/concesionario";
-
-export interface StockFiltersProps {
-  autos: Auto[];
-  /** Texto del boton de la ficha. */
-  ctaLabel?: string;
-  /** Ruta base de las fichas: "/usados" o "/nuevos". */
-  basePath?: string;
-}
-
-type Orden = "precio-asc" | "precio-desc" | "km-asc" | "anio-desc";
-
-export default function StockFilters({
-  autos,
-  ctaLabel = "Ver la ficha",
-  basePath = "/usados",
-}: StockFiltersProps) {
-  const [marca, setMarca] = useState("Todas");
-  const [modelo, setModelo] = useState("Todos");
-  const [precioMax, setPrecioMax] = useState<number>(() =>
-    Math.max(...autos.map((a) => a.precio)),
-  );
-  const [kmMax, setKmMax] = useState<number>(() => Math.max(...autos.map((a) => a.km)));
-  const [orden, setOrden] = useState<Orden>("precio-asc");
-
-  const marcas = useMemo(
-    () => Array.from(new Set(autos.map((a) => a.marca))).sort(),
-    [autos],
-  );
-  const modelos = useMemo(
-    () =>
-      Array.from(new Set(autos.filter((a) => marca === "Todas" || a.marca === marca).map((a) => a.modelo)))
-        .sort()
-        .filter((m) => marca === "Todas" || autos.some((a) => a.marca === marca && a.modelo === m)),
-    [autos, marca],
-  );
-
-  const resultados = useMemo(() => {
-    const lista = autos.filter(
-      (a) =>
-        (marca === "Todas" || a.marca === marca) &&
-        (modelo === "Todos" || a.modelo === modelo) &&
-        a.precio <= precioMax &&
-        (a.km === 0 || a.km <= kmMax),
-    );
-    const ordenados = [...lista];
-    if (orden === "precio-asc") ordenados.sort((a, b) => a.precio - b.precio);
-    if (orden === "precio-desc") ordenados.sort((a, b) => b.precio - a.precio);
-    if (orden === "km-asc") ordenados.sort((a, b) => a.km - b.km);
-    if (orden === "anio-desc") ordenados.sort((a, b) => b.anio - a.anio);
-    return ordenados;
-  }, [autos, marca, modelo, precioMax, kmMax, orden]);
-
-  const hayFiltros = marca !== "Todas" || modelo !== "Todos";
-  const limpiar = () => {
-    setMarca("Todas");
-    setModelo("Todos");
-    setPrecioMax(Math.max(...autos.map((a) => a.precio)));
-    setKmMax(Math.max(...autos.map((a) => a.km)));
-    setOrden("precio-asc");
+type Filters = {
+  query: string;
+  marca: string;
+  modelo: string;
+  price: number;
+  distance: number;
+  order: string;
+};
+// Survives swaps in the same Astro document. No search or price in the URL.
+const cache = new Map<string, Filters>();
+const sorts: Record<string, (a: Auto, b: Auto) => number> = {
+  "precio-asc": (a, b) => a.precio - b.precio,
+  "precio-desc": (a, b) => b.precio - a.precio,
+  "km-asc": (a, b) => a.km - b.km,
+  "anio-desc": (a, b) => b.anio - a.anio,
+};
+export default function StockFilters({ autos }: { autos: Auto[] }) {
+  const kind = autos[0].estado,
+    used = kind === "Usado";
+  const all: Filters = {
+    query: "",
+    marca: "Todas",
+    modelo: "Todos",
+    price: Math.max(...autos.map((a) => a.precio)),
+    distance: Math.max(...autos.map((a) => a.km)),
+    order: "precio-asc",
   };
-
-  const slider =
-    "w-full accent-[var(--wm-accent)] cursor-pointer";
-  const campo =
-    "mt-1 w-full rounded-wm border border-line bg-bg px-3 py-2.5 text-sm outline-none focus:border-accent";
-
+  const [filters, set] = useState(all);
+  const [expanded, expand] = useState(false);
+  const grid = useRef<HTMLDivElement>(null);
+  const before = useRef<ReturnType<typeof Flip.getState> | null>(null);
+  const transition = useRef<gsap.core.Timeline | null>(null);
+  const { query, marca, modelo, price, distance, order } = filters;
+  const marks = [...new Set(autos.map((a) => a.marca))].sort();
+  const brands = autos.filter((a) => marca === "Todas" || a.marca === marca);
+  const models = [...new Set(brands.map((a) => a.modelo))].sort();
+  const cars = findCars(brands, query)
+    .filter((a) => (modelo === "Todos" || a.modelo === modelo) && a.precio <= price && a.km <= distance)
+    .sort(sorts[order]);
+  const criteria = [
+    query.trim(),
+    marca !== all.marca && marca,
+    modelo !== all.modelo && modelo,
+    price !== all.price && `Hasta ${ars(price)}`,
+    distance !== all.distance && `Hasta ${km(distance)}`,
+  ].filter(Boolean);
+  useEffect(() => {
+    gsap.registerPlugin(Flip);
+    const previous = cache.get(kind);
+    if (previous) {
+      set(previous);
+      expand(true);
+    }
+    return () => {
+      transition.current?.kill();
+    };
+  }, [kind]);
+  function change(update: Partial<Filters>) {
+    const next = { ...filters, ...update };
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      transition.current?.progress(1);
+      before.current = Flip.getState(grid.current!.querySelectorAll(".unit"));
+    }
+    cache.set(kind, next);
+    set(next);
+  }
+  useLayoutEffect(() => {
+    if (!before.current) return;
+    const targets = grid.current!.querySelectorAll(".unit");
+    transition.current = Flip.from(before.current, {
+      targets,
+      duration: 0.29,
+      ease: "power2.out",
+      scale: true,
+      onEnter: (els) =>
+        gsap.fromTo(
+          els,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.21, clearProps: "opacity,transform" },
+        ),
+    });
+    before.current = null;
+  }, [filters]);
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,18rem)_1fr] lg:gap-12">
-      {/* ── Filtros ─────────────────────────────────────────────── */}
-      <aside className="wm-card wm-wa-gutter h-fit lg:sticky lg:top-28">
-        <p className="wm-kicker">Filtros</p>
-
-        <label className="mt-6 block text-sm">
-          <span className="text-muted">Marca</span>
-          <select
-            value={marca}
-            onChange={(e) => {
-              setMarca(e.target.value);
-              setModelo("Todos");
-            }}
-            className={campo}
-          >
-            <option value="Todas">Todas las marcas</option>
-            {marcas.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="mt-5 block text-sm">
-          <span className="text-muted">Modelo</span>
-          <select value={modelo} onChange={(e) => setModelo(e.target.value)} className={campo}>
-            <option value="Todos">Todos los modelos</option>
-            {modelos.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="mt-6 block text-sm">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className="text-muted">Precio maximo</span>
-            <span className="font-semibold text-accent">{ars(precioMax)}</span>
-          </span>
-          <input
-            type="range"
-            min={Math.min(...autos.map((a) => a.precio))}
-            max={Math.max(...autos.map((a) => a.precio))}
-            step={100000}
-            value={precioMax}
-            onChange={(e) => setPrecioMax(Number(e.target.value))}
-            className={`${slider} mt-2`}
-          />
-        </label>
-
-        <label className="mt-5 block text-sm">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className="text-muted">Kilometraje maximo</span>
-            <span className="font-semibold text-accent">{km(kmMax)}</span>
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={Math.max(...autos.map((a) => a.km))}
-            step={1000}
-            value={kmMax}
-            onChange={(e) => setKmMax(Number(e.target.value))}
-            className={`${slider} mt-2`}
-          />
-        </label>
-
-        <label className="mt-5 block text-sm">
-          <span className="text-muted">Ordenar por</span>
-          <select
-            value={orden}
-            onChange={(e) => setOrden(e.target.value as Orden)}
-            className={campo}
-          >
-            <option value="precio-asc">Precio: de menor a mayor</option>
-            <option value="precio-desc">Precio: de mayor a menor</option>
-            <option value="km-asc">Menos kilómetros</option>
-            <option value="anio-desc">Más nuevo primero</option>
-          </select>
-        </label>
-
-        <button
-          type="button"
-          onClick={limpiar}
-          className="mt-6 w-full rounded-full border border-line px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted transition-colors hover:border-accent hover:text-accent"
-        >
-          Limpiar filtros
-        </button>
-
-        <p className="mt-5 text-xs leading-relaxed text-muted">
-          Filtros y stock de demostración. No hay base de datos: todo se calcula
-          en el navegador.
-        </p>
-      </aside>
-
-      {/* ── Resultados ──────────────────────────────────────────── */}
-      <div>
-        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-4">
-          <p className="text-sm">
-            <span className="tabular-nums font-semibold text-accent">{resultados.length}</span>{" "}
-            <span className="text-muted">
-              {resultados.length === 1 ? "unidad coincide" : "unidades coinciden"}
+    <div className="stock-layout">
+      <aside className="stock-controls" aria-label="Filtros de vehículos">
+        <div className="search-row">
+          <label className="field">
+            <span>Buscar en {used ? "usados" : "0 km"}</span>
+            <span className="search">
+              <Icon name="search" size={18} />
+              <input
+                type="search"
+                placeholder="Marca, modelo o versión"
+                value={query}
+                onChange={(e) => change({ query: e.target.value })}
+              />
             </span>
-          </p>
-          <p className="text-xs uppercase tracking-[0.16em] text-muted">
-            Stock actualizado hace 2 min
-          </p>
+          </label>
+          <button
+            className="btn filter-button"
+            aria-expanded={expanded}
+            aria-controls="more-filters"
+            onClick={() => expand(!expanded)}
+          >
+            Filtros {expanded ? "−" : "+"}
+          </button>
         </div>
-
-        {resultados.length === 0 ? (
-          <div className="mt-10 rounded-wm-lg border border-line p-8 text-center">
-            <p className="wm-display text-2xl">No hay unidades con esos filtros</p>
-            <p className="mx-auto mt-3 max-w-md text-sm text-muted">
-              Probá subiendo el tope de precio o de kilometraje: con los datos de
-              esta demo el stock es chico y muy filtrado.
-            </p>
-            <button type="button" onClick={limpiar} className="wm-btn mt-6">
-              Limpiar filtros
+        <div id="more-filters" className={expanded ? "expanded" : ""}>
+          <label className="field">
+            Marca
+            <select value={marca} onChange={(e) => change({ marca: e.target.value, modelo: "Todos" })}>
+              <option value="Todas">Todas las marcas</option>
+              {marks.map((m) => (
+                <option key={m}>{m}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            Modelo
+            <select value={modelo} onChange={(e) => change({ modelo: e.target.value })}>
+              <option value="Todos">Todos los modelos</option>
+              {models.map((m) => (
+                <option key={m}>{m}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="split">
+              Precio máximo <b>{ars(price)}</b>
+            </span>
+            <input
+              type="range"
+              min={Math.min(...autos.map((a) => a.precio))}
+              max={all.price}
+              step="100000"
+              value={price}
+              aria-valuetext={ars(price)}
+              onChange={(e) => change({ price: e.target.valueAsNumber })}
+            />
+          </label>
+          {used && (
+            <label className="field">
+              <span className="split">
+                Kilometraje máximo <b>{km(distance)}</b>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={all.distance}
+                step="100"
+                value={distance}
+                aria-valuetext={km(distance)}
+                onChange={(e) => change({ distance: e.target.valueAsNumber })}
+              />
+            </label>
+          )}
+        </div>
+        <button className="text-link" onClick={() => change(all)}>
+          Restablecer filtros
+        </button>
+      </aside>
+      <div>
+        <div className="split stock-count">
+          <div role="status">
+            <strong>{cars.length === 1 ? "1 unidad coincide" : `${cars.length} unidades coinciden`}</strong>
+            {criteria.length > 0 && <p className="fine">{criteria.join(" · ")}</p>}
+          </div>
+          <label className="field">
+            Ordenar por
+            <select value={order} onChange={(e) => change({ order: e.target.value })}>
+              <option value="precio-asc">Precio: menor a mayor</option>
+              <option value="precio-desc">Precio: mayor a menor</option>
+              {used && (
+                <>
+                  <option value="km-asc">Menos kilómetros</option>
+                  <option value="anio-desc">Más nuevo primero</option>
+                </>
+              )}
+            </select>
+          </label>
+        </div>
+        <div className={`grid-units results ${cars.length === 1 ? "single" : ""}`} ref={grid}>
+          {cars.map((a) => (
+            <Car auto={a} key={a.id} />
+          ))}
+        </div>
+        {!cars.length && (
+          <div className="empty">
+            <h3>Sin coincidencias</h3>
+            <p>Prueba con otro modelo o amplía los límites de búsqueda.</p>
+            <button className="btn primary" onClick={() => change(all)}>
+              Ver todas las unidades
             </button>
           </div>
-        ) : (
-          <ul className="mt-8 grid gap-5 sm:grid-cols-2">
-            {resultados.map((auto) => (
-              <li key={auto.id}>
-                <article className="wm-card group flex h-full flex-col overflow-hidden p-0!">
-                  <div className="wm-grade wm-grain wm-vignette relative overflow-hidden">
-                    <img
-                      src={img(auto.foto, 800, 520)}
-                      alt={auto.fotoAlt}
-                      loading="lazy"
-                      decoding="async"
-                      className="aspect-[3/2] w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                    />
-                    <span className="absolute top-3 left-3">
-                      <span className="wm-chip">{auto.estado}</span>
-                    </span>
-                  </div>
-
-                  <div className="flex flex-1 flex-col p-5">
-                    <p className="text-xs uppercase tracking-[0.2em] text-muted">
-                      {auto.marca} · {auto.version}
-                    </p>
-                    <h3 className="wm-display mt-2 text-2xl leading-tight">
-                      {auto.modelo} <span className="text-accent">{auto.anio}</span>
-                    </h3>
-
-                    <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-xs uppercase tracking-[0.14em] text-muted">
-                      <div className="flex gap-1">
-                        <dt>Km:</dt>
-                        <dd className="font-semibold text-fg">
-                          {auto.km === 0 ? "0" : auto.km.toLocaleString("es-AR")}
-                        </dd>
-                      </div>
-                      <div className="flex gap-1">
-                        <dt>{auto.combustible}</dt>
-                        <dd className="font-semibold text-fg">{auto.caja}</dd>
-                      </div>
-                      <div className="flex gap-1">
-                        <dt>{auto.sucursal}</dt>
-                      </div>
-                    </dl>
-
-                    <div className="mt-auto border-t border-line pt-5">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="wm-display text-2xl leading-none text-accent">
-                          {ars(auto.precio)}
-                        </span>
-                        <span className="text-xs text-muted">final, IVA incluido</span>
-                      </div>
-                      <p className="mt-2 text-sm text-muted">
-                        Cuota estimada{" "}
-                        <span className="font-semibold text-fg">{ars(auto.cuota)}/mes</span>
-                      </p>
-                      <a
-                        href={appUrl(`${basePath}/${auto.id}`)}
-                        className="mt-5 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.12em] text-accent underline underline-offset-4 transition-colors hover:text-fg"
-                      >
-                        {ctaLabel}
-                        <span aria-hidden="true">→</span>
-                      </a>
-                    </div>
-                  </div>
-                </article>
-              </li>
-            ))}
-          </ul>
         )}
-
-        {hayFiltros ? (
-          <p className="mt-8 text-xs text-muted">
-            Filtro aplicado: {marca === "Todas" ? "cualquier marca" : marca} ·{" "}
-            {modelo === "Todos" ? "cualquier modelo" : modelo}. El precio que ves
-            ya incluye IVA.
-          </p>
-        ) : null}
       </div>
     </div>
   );

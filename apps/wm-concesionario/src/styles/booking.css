@@ -1,0 +1,247 @@
+.booking {
+  padding-block: var(--space);
+  background: #e4e5e2;
+}
+.booking .split > p {
+  max-width: 42ch;
+  font-size: 1rem;
+}
+.book-flow {
+  margin-top: 34px;
+  scroll-margin-top: 20px;
+  perspective: 1200px;
+}
+.book-flow:focus {
+  outline: 0;
+}
+.progress {
+  display: flex;
+  gap: 4px;
+  padding-bottom: 23px;
+}
+.progress li {
+  flex: 1;
+  padding: 10px 0;
+  border-top: 4px solid #c4c7c7;
+  color: #535960;
+  letter-spacing: 0.015em;
+  font-size: 0.87rem;
+}
+.progress li[aria-current] {
+  border-color: #dca900;
+  color: var(--ink);
+  font-weight: 720;
+}
+.book-steps {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 6vw;
+  align-items: start;
+}
+.book-input {
+  display: grid;
+  gap: 20px;
+}
+.demo-profile {
+  display: flex;
+  align-items: center;
+  padding: 19px 0;
+  gap: 14px;
+  border-block: 1px solid #bec1c3;
+  font-size: 0.96rem;
+}
+.demo-profile svg {
+  flex-shrink: 0;
+}
+.booking-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.booking-summary img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  min-height: 230px;
+}
+.booking-summary > div {
+  padding: 26px;
+  align-self: center;
+  display: grid;
+  gap: 10px;
+}
+.booking-summary small {
+  color: var(--muted);
+}
+.booking-summary b {
+  color: var(--yellow);
+}
+.book-input legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.book-input .choices button {
+  border-color: #95999d;
+  flex: auto;
+}
+.pass {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.63fr;
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+}
+.pass-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pass-body,
+.pass-stub {
+  padding: clamp(24px, 3vw, 56px);
+}
+.pass-body .eyebrow {
+  color: var(--yellow);
+}
+.pass .display {
+  font-size: clamp(35px, 3.5vw, 76px);
+}
+.pass-unit {
+  margin-top: 22px;
+  font-weight: 670;
+  font-size: 1.2rem;
+}
+.pass-body dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin-top: 28px;
+}
+.pass-body dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.pass-body dd {
+  font-size: 1.1rem;
+  font-weight: 610;
+}
+.pass-stub {
+  background: var(--yellow);
+  color: var(--ink);
+  border-left: 2px dashed #1b1c1f80;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  position: relative;
+}
+.pass-stub:after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 50%;
+  height: 24px;
+  background: repeating-linear-gradient(-60deg, #18191c 0 9px, transparent 9px 18px);
+}
+.pass-stub strong {
+  text-transform: uppercase;
+  font-weight: 800;
+  border: 2px solid;
+  width: fit-content;
+  padding: 6px 11px;
+  transform: rotate(-5deg);
+  letter-spacing: 0.045em;
+  font-size: 0.84rem;
+}
+.pass-stub b {
+  display: block;
+  font: 700 clamp(24px, 2.35vw, 42px) var(--mono);
+}
+.pass-stub .micro {
+  color: #37321e;
+}
+.pass-stub p {
+  font-size: 0.94rem;
+}
+.pass + .row {
+  justify-content: flex-end;
+  gap: 26px;
+  margin-top: 16px;
+}
+@media (max-width: 1100px) {
+  .booking-summary {
+    grid-template-columns: 1fr;
+  }
+  .booking-summary img {
+    aspect-ratio: 1.9;
+    min-height: 0;
+  }
+  .pass {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pass-stub {
+    grid-column: 1/-1;
+    border-top: 2px dashed #1b1c1f80;
+    border-left: none;
+    flex-flow: row wrap;
+    align-items: center;
+  }
+  .pass-stub:after {
+    width: 76px;
+    height: 15px;
+  }
+}
+@media (max-width: 750px) {
+  .book-steps {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .book-input .btn {
+    flex: auto;
+  }
+  .booking-summary {
+    grid-row: 1;
+    grid-template-columns: 34% 1fr;
+  }
+  .booking-summary > div {
+    padding: 14px;
+    font-size: 0.87rem;
+    gap: 4px;
+  }
+  .booking-summary img {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  .booking-summary h3 {
+    font-size: 1.15rem;
+  }
+  .progress li {
+    font-size: 0.75rem;
+  }
+  .pass {
+    grid-template-columns: 1fr;
+  }
+  .pass-photo img {
+    aspect-ratio: 2.1;
+  }
+  .pass-body dl {
+    gap: 12px;
+  }
+  .pass-body,
+  .pass-stub {
+    padding: 20px;
+  }
+  .pass-body dd {
+    font-size: 0.96rem;
+  }
+  .pass-stub strong {
+    font-size: 0.72rem;
+  }
+  .pass-stub:after {
+    height: 10px;
+  }
+  .pass + .row {
+    justify-content: space-between;
+    gap: 7px;
+  }
+}

@@ -1,0 +1,18 @@
+---
+import type { Auto } from "../content/inventory";
+import TestDriveBooking from "./TestDriveBooking";
+import "../styles/booking.css";
+const { auto } = Astro.props as { auto?: Auto };
+---
+
+<section class="booking" id="testdrive">
+  <div class="wrap">
+    <div class="split">
+      <div><p class="eyebrow">Prueba de manejo · 45 min</p><h2 data-reveal>Agendar test drive</h2></div>
+      <p class="fine">
+        Agenda de demostración. El pase se genera en este dispositivo y no confirma una cita real.
+      </p>
+    </div>
+    <TestDriveBooking client:load unit={auto?.id} />
+  </div>
+</section>

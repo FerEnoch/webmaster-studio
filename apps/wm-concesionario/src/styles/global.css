@@ -1,82 +1,595 @@
-/* Entrada de estilos de una app del kit webmaster.
-   1) Tailwind v4 (genera las utilidades)
-   2) Tokens + utilidades de la firma (copiados del kit)
-   3) Estilos propios de la app
-*/
-
 @import "tailwindcss";
-@import "./tokens.css";
-
-/* ─── Estilos propios de la app ─────────────────────────────────── */
-
-/* Barra de CTA fija (solo mobile): no tapa el contenido del pie. */
-.wm-cta-bar {
-  background-color: color-mix(in oklab, var(--wm-bg) 88%, transparent);
-  border-top: 1px solid color-mix(in oklab, var(--wm-fg) 14%, transparent);
-  backdrop-filter: blur(12px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+@import "./selection.css";
+@import "../components/showroom/showroom.css";
+@font-face {
+  font-family: Archivo;
+  src: url("@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
 }
-
-/* Con la barra abierta, el boton flotante de WhatsApp sube. */
-@media (max-width: 639px) {
-  .wm-float-wa {
-    bottom: 4.75rem;
-  }
-
-  body {
-    padding-bottom: 4.25rem;
-  }
+@font-face {
+  font-family: Anton;
+  src: url("@fontsource/anton/files/anton-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
 }
-
-/* Con el menu mobile abierto, la barra de CTA tambien se oculta. */
-html:has([data-wm-menu-panel][data-open="true"]) .wm-cta-bar {
+:root {
+  --ink: #101113;
+  --coal: #1b1e22;
+  --paper: #f5f4ef;
+  --yellow: #ffcd28;
+  --body: Archivo, sans-serif;
+  --title: Anton, Impact, sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --gap: clamp(16px, 5vw, 96px);
+  --space: clamp(52px, 6vw, 108px);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
+}
+body,
+.light,
+.dark {
+  --bg: var(--paper);
+  --fg: var(--ink);
+  --muted: #54585e;
+  --line: #cccecc;
+  background: var(--bg);
+  color: var(--fg);
+}
+.dark {
+  --bg: var(--ink);
+  --fg: var(--paper);
+  --muted: #b4bac1;
+  --line: #ffffff38;
+  background: var(--bg);
+  color: var(--fg);
+}
+html {
+  scroll-padding-top: 20px;
+}
+html:has(.tray) {
+  scroll-padding-bottom: 100px;
+}
+body {
+  font: 450 16px/1.45 var(--body);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+body:has(.tray) {
+  padding-bottom: calc(90px + env(safe-area-inset-bottom));
+}
+* {
+  min-width: 0;
+}
+[hidden] {
   display: none !important;
 }
-
-/*
- * El boton flotante de WhatsApp es `position: fixed`: en mobile se superpone
- * al contenido de la esquina inferior derecha. Se le abre un gutter para que
- * no tape texto (la senal "en vivo" del hero, el valor de los sliders).
- */
-@media (max-width: 639px) {
-  [data-wm-hero] .wm-container {
-    padding-bottom: 9.5rem;
-  }
-
-  .wm-wa-gutter {
-    padding-right: 3.75rem;
+::selection {
+  background: #ffda55;
+  color: #101113;
+}
+a,
+button,
+input,
+select,
+summary {
+  touch-action: manipulation;
+}
+button,
+a,
+summary,
+select,
+input[type="range"],
+input[type="checkbox"] {
+  cursor: pointer;
+}
+button,
+a {
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    border-color 0.18s;
+}
+:focus-visible {
+  outline: 3px solid #1971ff;
+  outline-offset: 4px;
+}
+.dark :focus-visible {
+  outline-color: var(--yellow);
+}
+.light :focus-visible {
+  outline-color: #1971ff;
+}
+button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+a svg,
+button svg {
+  flex-shrink: 0;
+}
+.wrap {
+  width: min(100% - 2 * var(--gap), 1640px);
+  margin-inline: auto;
+}
+.section {
+  padding-block: var(--space);
+}
+.split,
+.row,
+.actions,
+.tools,
+.brand,
+.wordmark,
+.activity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.split {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.row {
+  flex-wrap: wrap;
+}
+h1,
+h2,
+.display {
+  font: 400 clamp(2.5rem, 4.55vw, 5.9rem)/1.08 var(--title);
+  text-transform: uppercase;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(3rem, 6vw, 7.5rem);
+}
+h3 {
+  font-size: clamp(1.25rem, 1.75vw, 2rem);
+  line-height: 1.14;
+  font-weight: 730;
+  letter-spacing: -0.035em;
+}
+.eyebrow,
+.micro,
+.demo-label,
+.activity {
+  font-size: 0.74rem;
+  letter-spacing: 0.115em;
+  font-weight: 710;
+  line-height: 1.38;
+  text-transform: uppercase;
+}
+.micro {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.eyebrow:before {
+  content: "";
+  width: 25px;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, var(--yellow) 0 6px, transparent 6px 9px);
+  transform: skewX(-26deg);
+  margin-left: 3px;
+}
+.fine {
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.text-link {
+  display: inline-flex;
+  gap: 0.65em;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+}
+.text-link:hover {
+  text-decoration-thickness: 3px;
+}
+.btn,
+.square,
+.actions button,
+.drive-link,
+.heart-count {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.64em;
+  font-weight: 680;
+  line-height: 1.1;
+  font-size: 0.95rem;
+  min-height: 46px;
+}
+.btn {
+  padding: 0.9rem 1.4rem;
+  min-height: 52px;
+  border: 1px solid var(--line);
+  gap: 1.4em;
+  border-radius: 3px;
+}
+.btn.primary,
+.btn[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: var(--yellow);
+}
+.btn.primary:hover {
+  background: #ffe173;
+  border-color: #ffe173;
+}
+.btn:not(.primary):hover,
+.actions button:hover,
+.square:hover {
+  border-color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 9%, transparent);
+}
+.btn svg,
+.text-link svg,
+.drive-link svg {
+  transition: transform 0.25s var(--ease);
+}
+.btn:hover svg,
+.text-link:hover svg,
+.drive-link:hover svg {
+  transform: translateX(3px);
+}
+.square,
+.actions .save {
+  width: 46px;
+  flex: none;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  font-weight: 620;
+  font-size: 0.9rem;
+}
+.field select,
+.field input:not([type="range"]),
+.field-value {
+  font: 450 1rem/1.2 var(--body);
+  border: 1px solid #878c91;
+  background: #fffefa;
+  color: var(--ink);
+  border-radius: 3px;
+  min-height: 46px;
+  width: 100%;
+  padding: 9px 12px;
+}
+.field select {
+  padding-right: 25px;
+  text-overflow: ellipsis;
+}
+input[type="range"] {
+  width: 100%;
+  height: 36px;
+  accent-color: var(--ink);
+}
+@media (pointer: coarse) {
+  input[type="range"] {
+    height: 44px;
   }
 }
-
-/*
- * En mobile el CTA del hero se oculta: la barra fija de abajo ya tiene el
- * mismo boton. Un CTA sobre el fold, no dos.
- */
-@media (max-width: 639px) {
-  [data-wm-hero] .wm-btn {
+input[type="checkbox"] {
+  accent-color: var(--ink);
+  width: 20px;
+  height: 20px;
+}
+.preamble {
+  padding-block: clamp(38px, 4.6vw, 86px) clamp(28px, 3.1vw, 60px);
+}
+.preamble .fine {
+  max-width: 50ch;
+  font-size: 1rem;
+}
+.notice {
+  border: 1px solid var(--line);
+  padding: 18px 20px;
+  background: #f8eabb;
+  color: #312b1c;
+}
+.skip {
+  position: absolute;
+  left: 5%;
+  top: -8rem;
+  padding: 1rem;
+  background: var(--yellow);
+  z-index: 40;
+}
+.skip:focus {
+  top: 0;
+}
+.mast {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex-direction: column-reverse;
+  background: #101113;
+  border-bottom: 1px solid #ffffff20;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 78px;
+  gap: 16px;
+}
+.wordmark {
+  font: 900 clamp(1.15rem, 1.6vw, 1.85rem)/1 var(--body);
+  font-stretch: 117%;
+  letter-spacing: -0.055em;
+  transform: skewX(-9deg);
+  gap: 7px;
+  width: max-content;
+}
+.wordmark img {
+  transform: skewX(9deg);
+  width: 1.68em;
+}
+.top nav,
+.tools,
+.utility-links,
+.local-chat,
+.utility a,
+.top nav a {
+  display: flex;
+  align-items: center;
+}
+.top nav {
+  gap: clamp(16px, 2.1vw, 39px);
+}
+.top nav a,
+.drive-link {
+  min-height: 46px;
+  font-size: clamp(0.89rem, 1.05vw, 1.04rem);
+  font-weight: 550;
+  position: relative;
+  gap: 7px;
+}
+.top nav a[aria-current]:after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--yellow);
+}
+.top nav a:hover,
+.utility a:hover,
+.drive-link svg,
+.heart-count:hover,
+.drive-link:hover,
+footer a:hover {
+  color: var(--yellow);
+}
+.heart-count {
+  gap: 6px;
+  min-width: 44px;
+}
+.heart-count b {
+  font: 14px var(--mono);
+}
+.drive-link {
+  padding-left: clamp(14px, 1.6vw, 30px);
+  margin-left: 6px;
+}
+.drive-link:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: 22px;
+  border-left: 1px solid var(--line);
+}
+.utility {
+  font-size: 13px;
+  background: #1b1d20;
+  color: #c7cbce;
+}
+.utility .split {
+  min-height: 44px;
+}
+.utility-links {
+  gap: 24px;
+}
+.utility a {
+  gap: 7px;
+  min-height: 44px;
+}
+.studio-return {
+  font-weight: 550;
+  color: var(--paper);
+}
+.studio-return span {
+  color: var(--yellow);
+  font-size: 17px;
+}
+.demo-label {
+  display: inline-flex;
+  gap: 0.55em;
+  font: 600 11px var(--body);
+  letter-spacing: 0.11em;
+}
+.demo-label:before {
+  content: "";
+  display: inline-block;
+  background: var(--yellow);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin: auto 3px auto 0;
+}
+.demo-label span {
+  color: #b4b8bc;
+}
+.local-chat {
+  gap: 9px;
+}
+.local-chat span {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--line);
+  padding: 1px 5px;
+}
+.menu-btn {
+  display: none;
+}
+#mobile-nav {
+  background: var(--ink);
+  padding-bottom: 25px;
+  position: absolute;
+  top: 100%;
+  width: 100%;
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+}
+#mobile-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+#mobile-nav small {
+  color: var(--muted);
+}
+.sweep.active {
+  position: fixed;
+  inset: 0 auto auto 0;
+  height: 4px;
+  background: var(--yellow);
+  width: 100%;
+  animation: sweep 0.48s both;
+  z-index: 50;
+  pointer-events: none;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+::view-transition-old(root) {
+  animation-duration: 0.18s;
+}
+::view-transition-new(root) {
+  animation-duration: 0.32s;
+}
+footer {
+  font-size: 0.93rem;
+  padding-top: var(--space);
+  border-top: 1px solid var(--line);
+}
+.foot-grid {
+  display: grid;
+  gap: 2.5rem;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  padding-bottom: 4.5rem;
+}
+.foot-grid b {
+  display: block;
+  margin-bottom: 1em;
+}
+.foot-grid p {
+  margin-top: 22px;
+  max-width: 35ch;
+  color: var(--muted);
+}
+.foot-grid a:not(.wordmark) {
+  display: block;
+  padding-block: 6px;
+  color: #c1c5ca;
+}
+.foot-end {
+  border-top: 1px solid var(--line);
+  padding-block: 24px;
+  color: var(--muted);
+}
+@media (max-width: 999px) {
+  .top nav,
+  .utility .info-link {
     display: none;
   }
-}
-
-/* Sliders de los filtros: el pulgar usa el color de acento. */
-input[type="range"] {
-  accent-color: var(--wm-accent);
-}
-
-/* Ficha del auto: la foto grande con la banda de datos al costado. */
-.wm-ficha {
-  display: grid;
-  gap: 1.5rem;
-}
-
-@media (min-width: 1024px) {
-  .wm-ficha {
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-    gap: 3rem;
+  .menu-btn {
+    display: flex;
+  }
+  .foot-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .top {
+    min-height: 64px;
   }
 }
-
-/* Numeros tabulares en precios y cuotas. */
-.wm-precio {
-  font-variant-numeric: tabular-nums;
+@media (max-width: 900px) {
+  html:has(.tray:not(.minimized)) {
+    scroll-padding-bottom: 170px;
+  }
+}
+@media (max-width: 680px) {
+  .local-chat,
+  .demo-label span,
+  .drive-link {
+    display: none;
+  }
+  .tools {
+    gap: 4px;
+  }
+  .utility {
+    font-size: 12px;
+  }
+  .foot-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 2em 1em;
+    font-size: 0.86rem;
+  }
+  .foot-grid > div:first-child {
+    grid-column: 1/-1;
+  }
+  .eyebrow {
+    font-size: 0.69rem;
+    margin-bottom: 14px;
+  }
+  .btn {
+    padding-inline: 1rem;
+    font-size: 0.92rem;
+    gap: 0.8em;
+  }
+  .fine {
+    font-size: 0.854rem;
+  }
+  body:has(.tray:not(.minimized)) {
+    padding-bottom: calc(146px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sweep.active {
+    display: none;
+  }
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
