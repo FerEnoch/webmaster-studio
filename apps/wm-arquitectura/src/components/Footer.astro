@@ -1,0 +1,39 @@
+---
+import { appUrl } from "@lib/urls";
+import { arquitectura } from "../content/arquitectura";
+import Arrow from "./Arrow.astro";
+
+const { legal, nav } = arquitectura;
+---
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <a href={appUrl("/")} class="identity"><img width="38" height="38" src={appUrl("/favicon.svg")} alt=""/>{arquitectura.brand}</a>
+        <p>Arquitectura y dirección de obra<br/>Buenos Aires, Argentina</p>
+      </div>
+      <nav aria-label="Pie de página">
+        {nav.map(item => <a href={appUrl(item.href)}>{item.label}</a>)}
+        <a href={appUrl("/cotizacion")}>Solicitar presupuesto <Arrow size={16}/></a>
+      </nav>
+      <div>
+        <p class="meta">Webmaster Studio · Demo 03</p>
+        <p>Estudio y proyectos ficticios. Imágenes ilustrativas. Las consultas se simulan en este dispositivo.</p>
+        <a class="line-link" href="/demos/arquitectura-premium/" data-astro-reload>Ver la edición premium <Arrow size={17}/></a>
+      </div>
+    </div>
+    <div class="foot-legal">
+      <a href={appUrl("/legal")}>Información legal</a>
+      {legal.documents.map(doc => <a href={appUrl(doc.href)}>{doc.label}</a>)}
+      <a href={legal.consumerDefense.url} target="_blank" rel="noopener noreferrer">{legal.consumerDefense.label} ↗</a>
+      <details>
+        <summary>{legal.withdrawal.label}</summary>
+        <p>{legal.withdrawal.note}</p>
+        <p>{legal.withdrawal.resolution}</p>
+        <button class="line-link js-only" data-clear>Confirmar baja (demo)</button>
+        <p role="status"></p>
+      </details>
+      {import.meta.env.BASE_URL !== "/" && <a href="/" data-astro-reload>Volver al portfolio ↗</a>}
+    </div>
+  </div>
+</footer>

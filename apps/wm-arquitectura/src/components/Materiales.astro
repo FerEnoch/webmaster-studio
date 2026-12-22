@@ -1,0 +1,64 @@
+---
+import { appUrl } from "@lib/urls";
+import { materiales, numberLabel, obras } from "../content/arquitectura";
+import Arrow from "./Arrow.astro";
+const samples = materiales.map(material => ({ ...material, project: obras.find(o => o.id === material.obra)! }));
+---
+<section class="materials section wrap ruled" data-materials>
+  <div class="samples">
+    <p class="meta overline">Muestrario</p>
+    <h2>Materiales y terminaciones</h2>
+    <div class="swatches js-only" role="group" aria-label="Material de referencia">
+      {samples.map((sample,i) =>
+        <button data-sample={i} aria-pressed={i === 0} aria-controls={`sample-${sample.id}`}>
+          <span class:list={["swatch",sample.id]}></span>
+          {sample.nombre}
+        </button>
+      )}
+    </div>
+  </div>
+  {samples.map((sample, i) =>
+    <figure id={`sample-${sample.id}`} data-material={i}>
+      <img src={sample.project.despues.src} alt={sample.project.despues.alt} width="1200" height="800" loading="lazy" style={`object-position:${sample.posicion}`} />
+      <figcaption>
+        <span class="meta clay">M.{numberLabel(i)} / {sample.nombre}</span>
+        <p>{sample.texto}</p>
+        <a class="line-link" href={appUrl(`/obras/${sample.obra}`)}>{sample.project.title}<Arrow/></a>
+      </figcaption>
+    </figure>
+  )}
+</section>
+<style>
+  .materials { display: grid; grid-template-columns: 42% 52%; grid-template-rows: auto 1fr; gap: 2rem 6%; }
+  .samples { grid-area: 1/1; }
+  .materials figure { display: contents; }
+  .materials figure[hidden] { display: none; }
+  @media (scripting: enabled) {
+    .materials:not([data-ready]) figure:not(:first-of-type) { display: none; }
+  }
+  .materials img { grid-column: 2; grid-row: span 2; width: 100%; height: 100%; min-height: 0; max-height: 42rem; object-fit: cover; }
+  .materials figcaption { grid-column: 1; align-self: start; }
+  .materials p:not(.meta) { max-width: 44ch; margin: .72rem 0 1.15rem; }
+  .swatches { display: flex; gap: clamp(.85rem,2vw,2.5rem); margin-top: clamp(1.85rem,3vw,4.2rem); perspective: 60rem; }
+  .swatches button { font-size: .94rem; display: grid; gap: 1rem; text-align: left; font-weight: 600; }
+  .swatch {
+    width: clamp(4.5rem, 7.7vw, 9rem); aspect-ratio: 1;
+    border: 1px solid #35352e38;
+    box-shadow: 1px 4px 0 #b1aca1, 3px 7px 8px #3333262b;
+    transform: rotateX(12deg);
+    transition: transform .26s var(--ease), box-shadow .26s;
+  }
+  button:is([aria-pressed=true],:hover) { color: var(--clay); }
+  button:is([aria-pressed=true],:hover) .swatch { transform: translateY(-6px) rotateX(5deg); box-shadow: 1px 5px 0 #aea99d, 5px 13px 14px #33332627; }
+  button[aria-pressed=true] .swatch { outline: 1px solid var(--clay); outline-offset: 5px; }
+  .madera { background: var(--tooth), repeating-linear-gradient(94deg, #58230f1c 0 1px,transparent 2px 5px), repeating-linear-gradient(87deg,#925838,#ca8c58 8%,#ba7a48 14%,#9d5e35 16%); }
+  .vidrio { background: linear-gradient(130deg, #bdc9c5, #e8ece6 36%, #fafcf8 37% 47%, #e7eae5 48%, #b4c3be 96%, #eff1ed 97%); }
+  .acero { background: var(--tooth), repeating-linear-gradient(0deg,transparent 0 2px,#4346421a 2px 3px), linear-gradient(110deg,#777771,#dfded6,#737570); }
+  @media(max-width: 760px) {
+    .materials { display: flex; flex-direction: column; gap: 1.5rem; }
+    .swatches { gap: 1.6rem; }
+    .swatch { width: min(21vw, 7rem); }
+    .materials img { aspect-ratio: 1.55; height: auto; }
+    .materials figcaption { min-height: 13rem; }
+  }
+</style>

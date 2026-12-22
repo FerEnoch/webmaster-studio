@@ -1,0 +1,20 @@
+---
+import { poster, video, type Clip } from "@lib/media";
+interface Props { clip: Clip; description: string }
+const { clip, description } = Astro.props;
+---
+<div class="film">
+  <video playsinline muted preload="none" poster={poster(clip)} src={video(clip)} width="1280" height="720" aria-label={description}></video>
+  <button type="button" class="js-only" aria-label="Reproducir video" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="21" fill="currentColor" aria-hidden="true">
+      <path class="play" d="M6 3v18l15-9Z"/><path class="pause" d="M5 4h5v16H5zm9 0h5v16h-5z"/>
+    </svg>
+  </button>
+</div>
+<style>
+  .film { position: relative; width: 100%; aspect-ratio: 16/8; background: var(--sheet); }
+  video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
+  button { display: grid; place-content: center; position: absolute; right: 1rem; bottom: 1rem; width: 44px; height: 44px; background: var(--paper); }
+  button:hover { color: var(--clay); }
+  button[aria-pressed="true"] .play, button[aria-pressed="false"] .pause { display: none; }
+</style>

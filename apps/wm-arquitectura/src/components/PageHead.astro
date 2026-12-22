@@ -1,18 +1,19 @@
 ---
-/**
- * Cabecera de paginas internas: kicker + titular + bajada.
- */
-export interface Props {
-  kicker: string;
-  title: string;
-  subtitle?: string;
-}
-
+interface Props { kicker: string; title: string; subtitle?: string }
 const { kicker, title, subtitle } = Astro.props;
 ---
-
-<header class="wm-container pt-36 pb-12 sm:pt-44 sm:pb-16">
-  <p class="wm-kicker">{kicker}</p>
-  <h1 class="wm-display mt-6 text-[clamp(2.4rem,8vw,5.5rem)]">{title}</h1>
-  {subtitle ? <p class="mt-6 max-w-2xl text-lg text-muted">{subtitle}</p> : null}
+<header class="wrap page-intro columns">
+  <div><p class="meta overline">{kicker}</p><h1>{title}</h1></div>
+  {subtitle && <p class="lead">{subtitle}</p>}
+  <slot />
 </header>
+<style is:global>
+  .page-intro { padding: clamp(3rem,5vw,6.6rem) 0; align-items: end; }
+  .page-intro > div:first-child { grid-column: 1 / span 8; }
+  .page-intro > :last-child:not(:first-child) { grid-column: 9 / -1; }
+  .page-intro > p.lead { max-width: 38ch; padding-bottom: .25rem; }
+  @media(max-width: 900px) {
+    .page-intro > div:first-child, .page-intro > :last-child:not(:first-child) { grid-column: 1 / -1; }
+    .page-intro > p.lead { max-width: 55ch; }
+  }
+</style>

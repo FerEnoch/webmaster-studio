@@ -1,0 +1,32 @@
+---
+import { appUrl } from "@lib/urls";
+import { servicios, numberLabel, arquitectura } from "../content/arquitectura";
+import Arrow from "./Arrow.astro";
+const { compact = false } = Astro.props;
+---
+<section class="wrap section columns ruled services" id="servicios">
+  <div>
+    <p class="meta overline">{compact ? "Alcance" : "Honorarios de referencia"}</p>
+    <h2>{compact ? "Servicios" : "Modalidades de trabajo"}</h2>
+    <p>{arquitectura.legal.taxNote}</p>
+    <a class="line-link" href={appUrl(compact ? "/servicios" : "/cotizacion")}>
+      {compact ? "Ver servicios" : "Solicitar presupuesto"} <Arrow/>
+    </a>
+  </div>
+  <div class="fold-list">
+    {servicios.map((item, i) =>
+      <details open={!compact && i === 0}>
+        <summary><span class="meta">{numberLabel(i)}</span> {item.title}<span class="plus" aria-hidden="true"></span></summary>
+        <div class="fold-body">
+          <p class="meta clay">{item.kicker}</p>
+          <p>{item.body}</p>
+          <ul>{item.points.map(point => <li>{point}</li>)}</ul>
+          <dl>
+            {item.meta.map(({ label,value }) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
+            <div><dt>Honorarios</dt><dd>{item.price.amount}</dd></div>
+          </dl>
+        </div>
+      </details>
+    )}
+  </div>
+</section>

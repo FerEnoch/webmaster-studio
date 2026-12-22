@@ -1,0 +1,65 @@
+.front-title { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: clamp(2rem, 3.5vw, 5rem) 0 clamp(2rem, 3.15vw, 4.5rem); }
+.front-title h1 { font-size: min(10.35vw, 13.6rem); font-weight: 525; line-height: .98; white-space: nowrap; letter-spacing: -.062em; margin: -.04em 0 .045em -.052em; }
+.front-title > div { width: 26%; padding-top: .45rem; }
+.front-title p { font-size: clamp(1.12rem, 1.5vw, 2rem); font-weight: 510; letter-spacing: -.033em; line-height: 1.3; max-width: 29ch; }
+.front-title .line-link { gap: 1rem; padding-bottom: .32rem; margin-top: .35rem; color: var(--clay); }
+.front-title a:hover .arrow { transform: translateX(5px); }
+.drawing .compare-field {
+  height: clamp(40vw, calc(100svh - var(--head) - 17.2vw - 7.1rem), 49vw);
+  min-height: min(39vw, 45rem); max-height: 60rem;
+  container-type: size;
+  background: var(--sheet);
+}
+.integrated .drawing .compare-field { height: clamp(39vw, calc(100svh - var(--head) - 17.2vw - 10rem), 49vw); }
+.drawing-sized {
+  position: absolute; left: 50%; top: 59%; transform: translate(-50%, -59%);
+  width: max(100cqw, 150cqh); height: max(100cqh, 66.666667cqw);
+}
+.drawing-sized > * { width: 100%; height: 100%; display: block; }
+.drawing-sized img { object-fit: cover; }
+.paper-trace { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--split)) 0 0); background-color: #efede4; background-image: var(--tooth); }
+.duna-ink { mix-blend-mode: multiply; }
+.front-caption { display: flex; align-items: center; gap: clamp(1.25rem, 2.65vw, 4rem); min-height: clamp(5.35rem, 6.5vw, 7rem); border-bottom: 1px solid var(--line); }
+.front-work, .front-work a, .front-caption p { display: flex; align-items: center; }
+.front-work { gap: 1.45rem; }
+.front-work .meta { color: var(--clay); }
+.front-work a { font-size: clamp(1.25rem, 1.52vw, 2rem); letter-spacing: -.045em; font-weight: 640; gap: .54rem; }
+.front-caption p { gap: clamp(.55rem, 1vw, 1.4rem); font-size: clamp(.89rem, 1.02vw, 1.22rem); color: var(--muted); }
+.front-caption i { color: #a19f93; font-style: normal; }
+.front-caption .compare-controls { margin-left: auto; }
+@media (min-width: 1101px) and (min-aspect-ratio: 3/2) {
+  .front-title { padding-block: 2vw 1.65vw; }
+  .front-title h1 { font-size: min(10.15vw, 13.6rem); }
+  .front-caption { min-height: clamp(4.75rem, 5.25vw, 6.4rem); }
+}
+@media (max-width: 1100px) {
+  .front-title h1 { font-size: 10vw; }
+  .front-title > div { width: 30%; }
+  .front-caption { gap: 1.2rem; }
+  .front-work { gap: .8rem; }
+  .front-caption p { font-size: .84rem; gap: .48rem; }
+}
+@media (max-width: 960px) {
+  .front-caption { display: grid; grid-template-columns: 1fr auto; padding-block: 1rem; gap: .45rem 1.25rem; }
+  .front-caption .compare-controls { grid-area: 1 / 2 / 3; }
+  .front-title p { font-size: 1.04rem; }
+  .front-title > div { width: 32%; }
+  .drawing .compare-field, .integrated .drawing .compare-field { height: 57vw; }
+}
+@media (max-width: 700px) {
+  .front-title { display: block; padding: 2.35rem 0 1.65rem; }
+  .front-title h1 { font-size: 15vw; }
+  .front-title > div { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.1rem; }
+  .front-title p { font-size: clamp(.96rem,3.3vw,1.2rem); max-width: 25ch; }
+  .front-title .line-link { flex: none; font-size: .86rem; margin: 0; gap: .4rem; }
+  .front-caption { display: flex; flex-direction: column; align-items: start; gap: .4rem; padding: 1.3rem 0 0; }
+  .front-caption p { flex-wrap: wrap; font-size: clamp(.76rem, 3.25vw, .94rem); gap: .15rem .46rem; }
+  .front-caption .compare-controls { width: 100%; justify-content: space-between; margin: .75rem 0 0; border-top: 1px solid var(--line); padding-block: .32rem; }
+  .drawing .compare-field, .integrated .drawing .compare-field { height: clamp(83vw, 47svh, 112vw); }
+}
+@media (max-width: 367px) {
+  .front-title { padding: 1.65rem 0 1.25rem; }
+  .front-title h1 { font-size: 14.7vw; }
+  .front-caption p { gap: .15rem .28rem; }
+  .front-title > div { gap: .5rem; }
+}

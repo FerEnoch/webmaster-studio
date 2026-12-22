@@ -1,0 +1,96 @@
+---
+interface Props { sheets: string[] }
+const { sheets } = Astro.props;
+---
+<figure class="model">
+  <div class="model-head">
+    <span class="meta" data-ax-label>AX. 01 / 04</span>
+    <div role="group" aria-label="Despiece arquitectónico" class="model-modes js-only">
+      <button data-spread="0" aria-pressed="false">Conjunto</button>
+      <button data-spread="1" aria-pressed="true">Despiece</button>
+    </div>
+  </div>
+  <div class="spatial" role="img" aria-label="Axonometría ilustrativa de una vivienda de una planta, con patio lateral, frente vidriado y cubierta plana.">
+    <div class="stack">
+      {sheets.map((title,i) =>
+        <div class="sheet" style={`--depth:${(i-1.5)*13.8}cqw`} data-layer={i}>
+          <svg viewBox="0 0 600 560" fill="none" stroke="currentColor" stroke-linejoin="round">
+            <title>{title}</title>
+            {i === 0 && <>
+              <defs>
+                <pattern id="lawn" patternUnits="userSpaceOnUse" width="6" height="6">
+                  <circle cx="2" cy="2" r=".55" fill="currentColor" stroke="none"/>
+                </pattern>
+                <pattern id="slats" patternUnits="userSpaceOnUse" width="6" height="6">
+                  <path d="M1 0V6" stroke-width=".65" />
+                </pattern>
+                <pattern id="ribs" patternUnits="userSpaceOnUse" width="12" height="6">
+                  <path d="M0 0l12 6M-6 3l6 3m12-6 6 3" stroke-width=".52" />
+                </pattern>
+              </defs>
+              <path d="m13 275 237-119 338 169-238 119Z" fill="#d8d6c6" stroke="none" transform="translate(0 10)"/>
+              <path d="m13 275 237-119 338 169-238 119Z" fill="#f3f1e7"/>
+              <path d="m13 275 237-119 338 169-238 119Z" fill="url(#lawn)"/>
+              <path d="m13 275 337 169 238-119v7L350 451 13 282Z" fill="#c3c1b6"/>
+              <path d="m13 275 337 169v7L13 282Z" fill="#edeade"/>
+              <path d="M38 264 372 431m-208-80 232-117M45 293 277 177m44 252 237-119" stroke-dasharray="7 4" opacity=".62"/>
+              <path d="M60 275 250 180l300 150-190 95Z" fill="#e4e2d9" stroke-dasharray="6 4"/>
+              <path d="m104 294 80 40-22 11-80-40zm96 48 108 54-22 11-108-54z" fill="#efebdf"/>
+              <path d="m91 300 80 40m18 7 108 54"/>
+            </>}
+            {i === 1 && <>
+              <path d="M60 275 250 180l300 150-190 95Z" fill="#fffdf4"/>
+              <path d="m60 275 300 150 190-95v6l-190 95L60 281Z" fill="#c3bfb2"/>
+              <path d="m60 275 300 150v6L60 281Z" fill="#fffdf4"/>
+              <g transform="matrix(1 .5 -1 .5 250 180)">
+                <path d="M3 3h294v184H3z" stroke-width="5"/>
+                <path d="M6 90h79m24 0h34V6m0 85h23m30 0h99M95 4v35m0 22v28M223 4v86" stroke-width="4"/>
+                <path d="M7 6h82v11H7zm145 1h12v78h-12zM230 9h56v50h-56zM234 12h22v11h-22zm25 0h23v11h-23zM15 21h62v56H15zM16 60h60M18 63h26v10H18zm31 0h25v10H49zM108 9h27v43h-27zM102 58h35v24h-35Z"/>
+                <path d="M85 90v-24a24 24 0 0 1 24 24m57 1V61a30 30 0 0 1 30 30M223 91v-20a20 20 0 0 1 20 20" stroke-width=".8"/>
+                <path d="M9 97h96v12H9zm8 32h90v19H17zM207 111h68v17h-51v27h-17zm29 25h36v23h-36zm-105-20h54v36h-54z"/>
+                {[132,151,170].map(x=><path d={`M${x} 103h12v11h-12zm0 53h12v11h-12z`}/>)}
+                <path d="M111 95v88M190 95v88m-183-68h279m-279 55h279" stroke-dasharray="3 4" opacity=".5"/>
+              </g>
+            </>}
+            {i === 2 && <>
+              <path d="m60 275 190-95 300 150v-79L250 101 60 196Z" fill="#d8d5c8"/>
+              <path d="m60 275 190-95v-79L60 196Z" fill="#efebdf"/>
+              <path d="M69 265v-56l118-59v56Zm197-86v-58l106 53v58Zm158 78v-60l98 49v60Z" fill="#fffdf7"/>
+              <path d="M69 265v-56l118-59v56Zm197-86v-58l106 53v58Zm158 78v-60l98 49v60Z" fill="url(#ribs)"/>
+              <path d="m111 249 93-47 220 110-94 47v-72L111 177Z" fill="#e1ded3"/>
+              <path d="m111 249 93-47v-73l-93 48Z" fill="#f7f5e9"/>
+              <path d="m111 177 93-48 220 110-94 48Z" fill="#fffdf7"/>
+              <path d="m157 154 219 109m-161-34 91-47m-60 94 97-49"/>
+              <path d="M60 196 360 346l190-95-300-150Z M73 196l177-89 287 144-177 89Z" fill="#fcfaf2" fill-rule="evenodd"/>
+              <path d="m60 196 300 150v79L60 275Z" fill="#f9f7ed" fill-opacity=".75"/>
+              <path d="m60 196 80 40v79l-80-40zm240 120 60 30v79l-60-30Z" fill="#d8c7b3"/>
+              <path d="m60 196 80 40v79l-80-40zm240 120 60 30v79l-60-30Z" fill="url(#slats)"/>
+              <path d="m140 245 160 80v70l-160-80Z" fill="url(#ribs)"/>
+              {[140,180,220,260,300].map(x=><path d={`M${x} ${175+x/2}v70`} stroke-width="3"/>)}
+              <path d="m360 346 190-95v79l-190 95Z" fill="#c5c2b7"/>
+              <path d="m377 359 61-31v39l-61 31zm95-47 51-26v57l-51 26Z" fill="#f4f0e5"/>
+              <path d="m377 359 61-31v39l-61 31zm95-47 51-26v57l-51 26Z" fill="url(#slats)"/>
+              <path d="M409 344v38m88-82v56m-23-45v55l48-24m-144 16v38l58-29" stroke-width="2"/>
+            </>}
+            {i === 3 && <>
+              <path d="m47 192 203-102 314 157-204 102Z" fill="#fcfaf3" stroke-width="1.5"/>
+              <path d="M63 192 250 98l298 149-188 94Z" fill="url(#ribs)"/>
+              <path d="m47 192 313 157 204-102v11L360 360 47 203Z" fill="#e1ded3"/>
+              <path d="m47 192 313 157v11L47 203Z" fill="#fffdf7"/>
+              <path d="m199 193 61-31 94 47-61 31Z" fill="#d5d1c6"/>
+              <path d="m199 187 61-31 94 47-61 31Z" fill="#f9f6ee"/>
+              <path d="m210 187 50-25 83 41-50 25Z" fill="#dddcd2"/>
+              <path d="m199 187 94 47 61-31m-61 31v6m-58-40 50-26m-20 40 50-25M360 349v11"/>
+            </>}
+          </svg>
+        </div>
+      )}
+    </div>
+  </div>
+  <figcaption>
+    <div class="model-key js-only" role="group" aria-label="Seleccionar capa y etapa del proyecto">
+      {sheets.map((name,i) => <button data-piece={i} aria-pressed={i === 0}>{name}</button>)}
+    </div>
+    <span class="note">Axonometría ilustrativa de una vivienda · Sin escala</span>
+  </figcaption>
+</figure>

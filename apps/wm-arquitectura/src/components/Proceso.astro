@@ -1,146 +1,86 @@
 ---
-/**
- * Seccion "pinned": el proceso por etapas.
- *
- * La columna izquierda queda pegada (sticky) mientras la derecha va pasando
- * por las cuatro etapas. Un observer marca la etapa activa y la columna
- * izquierda la muestra: el proceso se lee como una sola cosa que avanza.
- */
-import type { Etapa } from "../content/arquitectura";
-
-export interface Props {
-  etapas: Etapa[];
-  kicker?: string;
-  title?: string;
-  body?: string;
-}
-
-const { etapas, kicker = "El proceso", title = "Cuatro etapas, siempre las mismas", body } = Astro.props;
+import Axonometria from "./Axonometria.astro";
+import { etapas, numberLabel } from "../content/arquitectura";
+const layers = [
+  ["Implantación", "El contorno de la parcela sitúa la vivienda y sus espacios exteriores."],
+  ["Distribución", "La planta relaciona los ambientes y permite estudiar los recorridos."],
+  ["Cerramientos", "Muros y aberturas definen el límite entre el interior y el patio."],
+  ["Cubierta", "La cubierta completa el volumen y deja una entrada de luz superior."],
+];
 ---
-
-<section id="proceso" class="wm-container relative py-20 sm:py-28">
-  <div class="grid gap-12 lg:grid-cols-[minmax(0,24rem)_1fr] lg:gap-20">
-    <!-- Columna fija: el estado del proceso -->
-    <div class="lg:sticky lg:top-32 lg:h-fit">
-      <p class="wm-kicker">{kicker}</p>
-      <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.4rem)]">{title}</h2>
-      {
-        body ? (
-          <p class="mt-5 max-w-sm text-muted">{body}</p>
-        ) : (
-          <p class="mt-5 max-w-sm text-muted">
-            El orden no cambia nunca. Es lo que permite decirte cuándo vas a tener cada cosa y
-            cuánto cuesta hasta ese momento.
-          </p>
-        )
-      }
-
-      <div class="mt-10 border-t border-line pt-6">
-        <p class="text-xs uppercase tracking-[0.18em] text-muted">Etapa</p>
-        <p
-          class="wm-display mt-2 text-6xl leading-none text-accent"
-          data-wm-etapa-numero
-          aria-hidden="true"
-        >
-          01
-        </p>
-        <p class="wm-display mt-3 text-2xl leading-tight" data-wm-etapa-nombre>
-          {etapas[0]?.title}
-        </p>
-        <p class="mt-2 text-sm text-muted" data-wm-etapa-duracion>{etapas[0]?.duracion}</p>
-      </div>
-
-      <ol class="mt-8 flex gap-2" data-wm-etapa-puntos aria-hidden="true">
-        {
-          etapas.map((_, i) => (
-            <li>
-              <span
-                class="block h-0.5 w-10 bg-line transition-colors"
-                data-wm-etapa-barra={i}
-              />
-            </li>
-          ))
-        }
-      </ol>
-    </div>
-
-    <!-- Columna que scrollea: las etapas -->
-    <ol class="border-t border-line">
-      {
-        etapas.map((etapa, i) => (
-          <li
-            class="border-b border-line py-10 sm:py-14"
-            data-wm-etapa={i}
-            data-wm-etapa-titulo={etapa.title}
-            data-wm-etapa-tiempo={etapa.duracion}
-          >
-            <div class="flex items-baseline gap-6">
-              <span class="wm-display text-4xl text-muted/60">{String(i + 1).padStart(2, "0")}</span>
-              <h3 class="wm-display text-[clamp(1.6rem,3.4vw,2.4rem)]">{etapa.title}</h3>
+<section class="wrap section process" id="proceso" data-process>
+  <Axonometria sheets={layers.map(([name]) => name)} />
+  <div class="process-steps">
+    <p class="meta overline">Método de trabajo</p>
+    <h2>Etapas del proyecto</h2>
+    <ol>
+      {etapas.map((stage,i) =>
+        <li>
+          <details name="etapa" open={i === 0}>
+            <summary aria-controls={`stage-${stage.id}`} data-stage={i}>
+              <h3><span class="meta">{numberLabel(i)}</span>{stage.title}<span aria-hidden="true">+</span></h3>
+            </summary>
+            <div id={`stage-${stage.id}`} class="stage-body">
+              <span class="meta clay">{stage.duracion}</span>
+              <p>{stage.body}</p>
+              <p><strong>Entrega:</strong> {stage.entrega}</p>
+              <p class="note"><strong>{layers[i][0]}.</strong> {layers[i][1]}</p>
             </div>
-
-            <p class="mt-5 max-w-2xl text-muted">{etapa.body}</p>
-
-            <ul class="mt-6 grid gap-2 text-sm text-muted sm:grid-cols-2">
-              {etapa.puntos.map((p) => (
-                <li class="flex gap-2">
-                  <span aria-hidden="true" class="text-accent">→</span>
-                  <span>{p}</span>
-                </li>
-              ))}
-            </ul>
-
-            <dl class="mt-8 flex flex-wrap gap-x-10 gap-y-3 border-t border-line pt-5 text-sm">
-              <div>
-                <dt class="text-xs uppercase tracking-[0.14em] text-muted">Duración</dt>
-                <dd class="mt-1 font-semibold">{etapa.duracion}</dd>
-              </div>
-              <div>
-                <dt class="text-xs uppercase tracking-[0.14em] text-muted">Te llevás</dt>
-                <dd class="mt-1 font-semibold">{etapa.entrega}</dd>
-              </div>
-            </dl>
-          </li>
-        ))
-      }
+          </details>
+        </li>
+      )}
     </ol>
   </div>
 </section>
-
-<script>
-  // La etapa activa se refleja en la columna fija. Solo cambia texto y color:
-  // nada de layout, nada de scroll.
-  const numeros = document.querySelector<HTMLElement>("[data-wm-etapa-numero]");
-  const nombre = document.querySelector<HTMLElement>("[data-wm-etapa-nombre]");
-  const duracion = document.querySelector<HTMLElement>("[data-wm-etapa-duracion]");
-  const barras = Array.from(document.querySelectorAll<HTMLElement>("[data-wm-etapa-barra]"));
-
-  const activar = (index: number) => {
-    if (numeros) numeros.textContent = String(index + 1).padStart(2, "0");
-    barras.forEach((barra, i) => {
-      barra.classList.toggle("bg-accent", i <= index);
-      barra.classList.toggle("bg-line", i > index);
-    });
-  };
-
-  const etapas = document.querySelectorAll<HTMLElement>("[data-wm-etapa]");
-  if (etapas.length && "IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (!visible) return;
-        const el = visible.target as HTMLElement;
-        const index = Number(el.dataset.wmEtapa ?? 0);
-        activar(index);
-        if (nombre) nombre.textContent = el.dataset.wmEtapaTitulo ?? "";
-        if (duracion) duracion.textContent = el.dataset.wmEtapaTiempo ?? "";
-      },
-      { rootMargin: "-45% 0px -45% 0px", threshold: 0 },
-    );
-    etapas.forEach((el) => observer.observe(el));
+<style is:global>
+  .process { display: grid; grid-template-columns: 1.15fr 1fr; gap: 6vw; align-items: center; }
+  .model { position: relative; background: var(--sheet); padding: clamp(1rem,2vw,2.5rem); background-image: var(--tooth); }
+  .model-head, .model-modes { display: flex; align-items: center; justify-content: space-between; gap: .85rem; }
+  .model-modes button { padding: .5rem .2rem; min-height: 44px; border-bottom: 1px solid transparent; font-weight: 600; font-size: .9rem; }
+  .model-modes [aria-pressed=true] { border-color: currentColor; color: var(--clay); }
+  .spatial { container-type: inline-size; margin-top: 1.3rem; aspect-ratio: 600/560; perspective: 260rem; position: relative; pointer-events: none; }
+  .spatial::before { content: ""; position: absolute; inset: 29% 8% 15%; border-inline: 1px dashed #8d897960; }
+  .stack, .sheet { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .stack { --spread: 1; transform: rotateX(55deg); }
+  .sheet {
+    color: #55564e;
+    transform: translateZ(calc(var(--depth) * var(--spread,1))) rotateX(-55deg);
+    transition: color .25s, opacity .25s;
   }
-
-  document.addEventListener("astro:page-load", () => activar(0));
-</script>
+  .sheet[data-active] { color: var(--clay); }
+  .model[data-separated] .sheet:not([data-active]) { opacity: .73; }
+  .sheet svg { width: 100%; height: 100%; }
+  .sheet:first-child svg { filter: drop-shadow(0 10px 9px #2e2a1e1c); }
+  .model figcaption { display: grid; gap: .85rem; margin-top: .7rem; }
+  .model-key { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+  .model-key button { border-top: 2px solid transparent; margin-top: -1px; font-size: clamp(.83rem, 1vw, 1.1rem); min-height: 44px; font-weight: 580; }
+  .model-key button:hover, .model-key [aria-pressed=true] { color: var(--clay); }
+  .model-key [aria-pressed=true] { border-color: currentColor; }
+  .model figcaption > span { text-align: center; }
+  .process-steps ol { margin-top: clamp(1.75rem,3.2vw,4rem); border-bottom: 1px solid var(--line); }
+  .process-steps li { border-top: 1px solid var(--line); }
+  .process-steps h3 { display: grid; grid-template-columns: 2.6rem 1fr auto; align-items: center; padding: 1.2rem 0; letter-spacing: -.04em; }
+  .process-steps details[open] summary { color: var(--clay); }
+  .process-steps h3 span:last-child { width: 1.1em; text-align: center; line-height: 1; margin-right: .28em; transition: transform .22s; font-weight: 350; }
+  .process-steps [open] h3 span:last-child { transform: rotate(45deg); }
+  .stage-body { margin: 0 0 1.75rem 2.6rem; max-width: 49ch; }
+  .stage-body p { margin-top: .64rem; }
+  .stage-body .note { margin-top: 1.05rem; }
+  @media(max-width: 1130px) {
+    .model-key { grid-template-columns: 1fr 1fr; border: none; gap: 0 .85rem; }
+    .model-key button { border-top: 1px solid var(--line); margin: 0; text-align: left; font-size: .875rem; }
+  }
+  @media(max-width:900px) {
+    .process { grid-template-columns: 1fr; gap: 1.45rem; }
+    .model { max-width: 35rem; width: 100%; justify-self: center; }
+    .process-steps { display: contents; }
+    .process-steps > p { order: -2; margin-bottom: -.5rem; }
+    .process-steps h2 { order: -1; }
+    .process-steps ol { margin-top: 0; }
+    .stage-body { margin-left: 0; }
+    .model figcaption { font-size: .78rem; }
+    .model-modes button { font-size: .83rem; }
+    .stack { transform: rotateX(61deg); }
+    .sheet { transform: translateZ(calc(var(--depth) * var(--spread,1))) rotateX(-61deg); }
+  }
+</style>
