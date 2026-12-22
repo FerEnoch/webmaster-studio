@@ -1,14 +1,4 @@
-/**
- * webmaster-kit — contrato de contenido.
- *
- * Una app de rubro (apps/wm-*) es un objeto `RubroContent` + un layout.
- * Todo lo que cambia entre rubros (textos, paleta, medios, legales) vive
- * en `src/content/<rubro>.ts`. Todo lo que NO cambia (navegación, hero,
- * ticket, cortina) vive en este kit.
- *
- * IMPORTANTE: las apps resuelven `@lib/*` -> `src/lib/*`.
- * Dentro del kit, `@lib/*` -> la raíz del kit (ver packages/webmaster-kit/tsconfig.json).
- */
+/** Tipos del catálogo, la agenda y los componentes locales del kit. */
 
 /** Paleta de un rubro: 1 color de fondo + 1 claro + 1 acento. */
 export interface Palette {
@@ -100,18 +90,6 @@ export interface CatalogItem {
   badge?: string;
 }
 
-/** Bloque de contenido de una página. */
-export interface Section {
-  id: string;
-  kicker?: string;
-  title: string;
-  body?: string;
-  /** Layout sugerido para renderizar los items. */
-  layout?: "grid" | "list" | "timeline" | "split";
-  items?: CatalogItem[];
-  cta?: { label: string; href: string };
-}
-
 /** Hero de portada. */
 export interface HeroContent {
   kicker: string;
@@ -136,23 +114,6 @@ export interface Slot {
   time: string;
   /** Lugares disponibles (se descuenta al confirmar). */
   places: number;
-}
-
-/** Conversión principal (la que termina en TICKET). */
-export interface Conversion {
-  /** Identificador: "turno", "reserva", "cotizacion". */
-  id: string;
-  kicker?: string;
-  title: string;
-  body?: string;
-  /** Nombres de los pasos, en orden. */
-  steps: string[];
-  /** Paso 1: qué se agenda (estudio, servicio, Lavado XL...). */
-  options: CatalogItem[];
-  /** Paso 2: horarios disponibles. */
-  slots: Slot[];
-  /** Aviso de demo (la app NO manda datos). */
-  demoNotice: string;
 }
 
 /** Datos legales (AR). */
@@ -184,40 +145,13 @@ export interface Legal {
 
 /** Datos de contacto. */
 export interface Contact {
-  /** Número internacional sin signos: "5491100000000". */
+  /** Sin destino en esta demostración. */
   whatsapp: string;
-  /** Número legible: "+54 11 0000-0000". */
+  /** Sin teléfono en esta demostración. */
   phone: string;
   email: string;
   address: string;
   /** "Lunes a viernes de 8 a 20 h" */
   hours: string;
   mapsUrl?: string;
-}
-
-/**
- * Contrato completo de una app de rubro.
- *
- * Las 8 apps (7 rubros + portfolio madre) implementan este mismo objeto.
- */
-export interface RubroContent {
-  /** Id del rubro (coincide con `packages/webmaster-kit/rubros.ts`). */
-  id: string;
-  /** Marca ficticia: "CLÍNICA AURA". */
-  brand: string;
-  /** Rubro: "Clínica general y diagnóstico por imágenes". */
-  rubro: string;
-  /** Bajada corta. */
-  tagline: string;
-  /** Objeción que la web responde ("«No quiero esperar 3 horas»"). */
-  objeccion: string;
-  theme: Theme;
-  nav: NavItem[];
-  hero: HeroContent;
-  sections: Section[];
-  conversion: Conversion;
-  legal: Legal;
-  contact: Contact;
-  /** Datos estructurados extra (se mergean al JSON-LD LocalBusiness). */
-  jsonLd?: Record<string, unknown>;
 }

@@ -1,449 +1,144 @@
-/**
- * VISITA — la conversion principal de CLAVE, en cuatro pasos.
- *
- *   1) Que propiedad te interesa
- *   2) Dia y hora
- *   3) Tus datos
- *   4) Confirmacion -> <Ticket/> (la firma del kit)
- *
- * Sin backend: el submit SIMULA y deja TODO el estado visible en el panel de
- * resumen. El aviso "Demo: no se envian datos" esta siempre a la vista.
- *
- * Es una isla React: `client:visible`.
- */
+import { useEffect, useRef, useState } from "react";
+import { brand, demoNotice, propiedades, slots } from "../content/inmobiliaria";
+import { findProperty, selectedProperty, usd } from "../lib/catalog";
+import Icon from "./Icon";
+import { Facts, Notes, Photo } from "./Shared";
 
-import {
-  useEffect,
-  useMemo,
-  useState,
-  type ChangeEvent,
-  type SyntheticEvent,
-} from "react";
-import Ticket from "./ui/Ticket";
-import { rubroWhatsapp } from "@lib/whatsapp";
-import type { Slot } from "@lib/types";
-import type { Propiedad } from "../content/inmobiliaria";
-
-export interface VisitaBookingProps {
-  brand: string;
-  title: string;
-  kicker?: string;
-  body?: string;
-  /** Nombres de los pasos (4). */
-  steps: string[];
-  /** Paso 1: las propiedades. */
-  options: Propiedad[];
-  /** Paso 2: los horarios. */
-  slots: Slot[];
-  /** Aviso de demo. */
-  demoNotice: string;
-  /** Texto del boton final. */
-  confirmLabel?: string;
-}
-
-type Form = { name: string; phone: string; email: string; notes: string };
-
-const EMPTY: Form = { name: "", phone: "", email: "", notes: "" };
-
-/** Codigo de pase a partir de la seleccion: mismo pase, mismo codigo. */
-function makeCode(brand: string, seed: string): string {
+const steps = ["Propiedad", "Día y hora", "Perfil de ejemplo", "Confirmación"];
+const days = [...new Set(slots.map(slot => slot.day))];
+const profiles = ["visita@example.com", "recorrido@example.com"];
+function makeCode(seed: string) {
   let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) % 100000;
-  const prefix =
-    brand
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((word) => word.replace(/[^A-Za-z]/g, "").slice(0, 3))
-      .join("")
-      .slice(0, 3)
-      .toUpperCase() || "WM";
-  return `${prefix}-${String(hash).padStart(5, "0")}`;
+  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) % 100000;
+  return `${brand.slice(0, 3)}-${String(hash).padStart(5, "0")}`;
 }
 
-export default function VisitaBooking({
-  brand,
-  title,
-  kicker,
-  body,
-  steps,
-  options,
-  slots,
-  demoNotice,
-  confirmLabel = "Confirmar la visita",
-}: VisitaBookingProps) {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-  const [optionId, setOptionId] = useState<string>(options[0]?.id ?? "");
-  const [slotId, setSlotId] = useState<string>("");
-  const [form, setForm] = useState<Form>(EMPTY);
-  const [error, setError] = useState<string>("");
+export default function VisitaBooking() {
+  const [step, setStep] = useState(0);
+  const [property, setProperty] = useState("");
+  const [time, setTime] = useState("");
+  const [profile, setProfile] = useState("");
+  const [error, setError] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const p = findProperty(property);
+  const slot = slots.find(item => item.id === time);
 
-  // Preseleccion por query (?prop=<id>) para llegar desde una ficha.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const prop = params.get("prop");
-    if (prop && options.some((o) => o.id === prop)) setOptionId(prop);
-  }, [options]);
-
-  const option = useMemo(() => options.find((o) => o.id === optionId), [options, optionId]);
-  const slot = useMemo(() => slots.find((s) => s.id === slotId), [slots, slotId]);
-
-  // Los horarios agrupados por dia.
-  const porDia = useMemo(() => {
-    const map = new Map<string, Slot[]>();
-    slots.forEach((s) => {
-      const list = map.get(s.day) ?? [];
-      list.push(s);
-      map.set(s.day, list);
-    });
-    return Array.from(map.entries());
-  }, [slots]);
-
-  const set =
-    (key: keyof Form) =>
-    (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setForm((prev) => ({ ...prev, [key]: event.target.value }));
-    };
-
-  // WhatsApp prearmado por rubro (plantilla del kit):Property con zona,
-  // nombre y turno, para que la conversacion empiece con los datos.
-  const whatsappHref = rubroWhatsapp("inmobiliaria", {
-    zona: option
-      ? `${option.zona}, ${option.title}${slot ? `, ${slot.day} ${slot.time}` : ""}`
-      : "",
-  });
-
-  const irAlTurno = (event: SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!option) {
-      setError("Elegí una propiedad para continuar.");
-      return;
+    const selected = selectedProperty(location.search);
+    if (selected) setProperty(selected.id);
+    else if (new URLSearchParams(location.search).has("prop")) {
+      setError("La propiedad indicada no está disponible. Selecciona otra del catálogo.");
+      history.replaceState(history.state, "", location.pathname + location.hash);
     }
-    setError("");
-    setStep(2);
-  };
+  }, []);
 
-  const irADatos = () => {
-    if (!slot) {
-      setError("Elegí un día y una hora para continuar.");
-      return;
+  function go(next: number) {
+    setError("");
+    setStep(next);
+    const title = heading.current!;
+    title.focus({ preventScroll: true });
+    if (title.getBoundingClientRect().top < 10 || title.getBoundingClientRect().top > 170) {
+      title.scrollIntoView({ block: "start" });
     }
+  }
+  function choose(id: string) {
+    setProperty(id);
+    setTime("");
     setError("");
-    setStep(3);
-  };
+    history.replaceState(history.state, "", `${location.pathname}${id ? `?prop=${id}` : ""}#visita`);
+  }
+  function reset() {
+    choose("");
+    setProfile("");
+    go(0);
+  }
+  function advance() {
+    if (!p) return setError("Selecciona una propiedad para ver los horarios.");
+    if (step >= 1 && !slot) return setError("Selecciona un día y un horario para continuar.");
+    if (step === 2 && !profiles.includes(profile)) return setError("Selecciona un perfil de ejemplo para confirmar.");
+    go(step + 1);
+  }
 
-  const confirmar = (event: SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!form.name.trim() || !form.phone.trim()) {
-      setError("Completa tu nombre y tu teléfono para confirmar.");
-      return;
-    }
-    setError("");
-    setStep(4);
-  };
-
-  const reset = () => {
-    setStep(1);
-    setSlotId("");
-    setForm(EMPTY);
-    setError("");
-  };
-
-  const code = makeCode(brand, `${optionId}|${slotId}|${form.phone}`);
-
-  return (
-    <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
-      {/* ── Columna principal: los pasos ───────────────────────── */}
-      <div className="wm-card">
-        {kicker ? <p className="wm-kicker">{kicker}</p> : null}
-        <h3 className="wm-display mt-4 text-2xl leading-tight">{title}</h3>
-        {body ? <p className="mt-3 text-sm text-muted">{body}</p> : null}
-
-        <ol className="mb-8 mt-8 flex flex-wrap gap-2">
-          {steps.map((name, i) => {
-            const n = (i + 1) as 1 | 2 | 3 | 4;
-            const state = step === n ? "current" : step > n ? "done" : "todo";
-            return (
-              <li
-                key={name}
-                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs uppercase tracking-[0.12em] ${
-                  state === "todo" ? "border-line text-muted" : "border-accent text-accent"
-                }`}
-              >
-                <span className="tabular-nums font-bold">{n}</span>
-                <span>{name}</span>
-              </li>
-            );
-          })}
-        </ol>
-
-        {error ? (
-          <p
-            role="alert"
-            className="mb-5 rounded-wm border border-accent px-4 py-3 text-sm text-accent"
-          >
-            {error}
-          </p>
-        ) : null}
-
-        {/* ── Paso 1: que propiedad ─────────────────────────── */}
-        {step === 1 ? (
-          <form onSubmit={irAlTurno}>
-            <fieldset>
-              <legend className="wm-kicker mb-4">1 · Que propiedad te interesa</legend>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {options.map((o) => (
-                  <label
-                    key={o.id}
-                    className={`cursor-pointer rounded-wm border p-4 transition-colors ${
-                      optionId === o.id ? "border-accent bg-soft" : "border-line hover:border-accent"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="propiedad"
-                      value={o.id}
-                      checked={optionId === o.id}
-                      onChange={() => setOptionId(o.id)}
-                      className="sr-only"
-                    />
-                    <span className="flex items-start justify-between gap-3">
-                      <span className="wm-display text-lg leading-tight">{o.title}</span>
-                      {o.badge ? <span className="wm-chip shrink-0">{o.badge}</span> : null}
-                    </span>
-                    <span className="mt-2 block text-xs uppercase tracking-[0.14em] text-muted">
-                      {o.zona} · {o.tipo} · {o.m2} m² · {o.ambientes} amb.
-                    </span>
-                    {o.price ? (
-                      <span className="mt-3 block text-sm font-semibold text-accent">
-                        {o.price.amount}
-                        {o.price.note ? (
-                          <span className="ml-1 font-normal text-muted">{o.price.note}</span>
-                        ) : null}
-                      </span>
-                    ) : null}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            {option?.imperfecciones?.length ? (
-              <div className="mt-6 rounded-wm border border-line p-4">
-                <p className="wm-kicker mb-3">Imperfecciones publicadas</p>
-                <ul className="space-y-1.5 text-sm text-muted">
-                  {option.imperfecciones.map((d) => (
-                    <li key={d} className="flex gap-2">
-                      <span aria-hidden="true" className="text-accent">
-                        →
-                      </span>
-                      <span>{d}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            <button type="submit" className="wm-btn mt-8 w-full">
-              Ver horarios
-            </button>
-          </form>
-        ) : null}
-
-        {/* ── Paso 2: dia y hora ────────────────────────────── */}
-        {step === 2 ? (
-          <div>
-            <p className="wm-kicker mb-4">2 · {steps[1] ?? "Elegí día y hora"}</p>
-
-            <div className="grid gap-6">
-              {porDia.map(([dia, lista]) => (
-                <div key={dia}>
-                  <p className="mb-2 text-xs uppercase tracking-[0.2em] text-muted">{dia}</p>
-                  <ul className="grid gap-3 sm:grid-cols-2">
-                    {lista.map((s) => {
-                      const selected = slotId === s.id;
-                      return (
-                        <li key={s.id}>
-                          <button
-                            type="button"
-                            onClick={() => setSlotId(s.id)}
-                            aria-pressed={selected}
-                            className={`flex w-full items-center justify-between gap-4 rounded-wm border px-4 py-3 text-left transition-colors ${
-                              selected
-                                ? "border-accent bg-soft"
-                                : "border-line hover:border-accent"
-                            }`}
-                          >
-                            <span>
-                              <span className="block text-sm font-semibold">{s.day}</span>
-                              <span className="wm-display block text-xl">{s.time}</span>
-                            </span>
-                            <span className={`text-xs ${s.places <= 3 ? "text-accent" : "text-muted"}`}>
-                              {s.places <= 3 ? `Quedan ${s.places}` : `${s.places} libres`}
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <button type="button" onClick={() => setStep(1)} className="wm-btn wm-btn--ghost w-full sm:w-auto">
-                Volver
-              </button>
-              <button type="button" onClick={irADatos} className="wm-btn w-full sm:w-auto">
-                Cargar mis datos
-              </button>
-            </div>
-          </div>
-        ) : null}
-
-        {/* ── Paso 3: tus datos ─────────────────────────────── */}
-        {step === 3 ? (
-          <form onSubmit={confirmar}>
-            <fieldset>
-              <legend className="wm-kicker mb-4">3 · {steps[2] ?? "Tus datos"}</legend>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block text-sm">
-                  <span className="text-muted">Nombre y apellido</span>
-                  <input
-                    required
-                    value={form.name}
-                    onChange={set("name")}
-                    placeholder="Ana Gomez"
-                    className="mt-1 w-full rounded-wm border border-line bg-bg px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
-                  />
-                </label>
-                <label className="block text-sm">
-                  <span className="text-muted">Teléfono</span>
-                  <input
-                    required
-                    type="tel"
-                    value={form.phone}
-                    onChange={set("phone")}
-                    placeholder="11 1234 5678"
-                    className="mt-1 w-full rounded-wm border border-line bg-bg px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
-                  />
-                </label>
-                <label className="block text-sm">
-                  <span className="text-muted">Email</span>
-                  <input
-                    type="email"
-                    value={form.email}
-                    onChange={set("email")}
-                    placeholder="ana@email.com"
-                    className="mt-1 w-full rounded-wm border border-line bg-bg px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
-                  />
-                </label>
-                <label className="block text-sm">
-                  <span className="text-muted">Nota para el asesor (opcional)</span>
-                  <input
-                    value={form.notes}
-                    onChange={set("notes")}
-                    placeholder="Lo que te interesa de la propiedad"
-                    className="mt-1 w-full rounded-wm border border-line bg-bg px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
-                  />
-                </label>
-              </div>
-            </fieldset>
-
-            <p className="mt-6 rounded-wm border border-line p-4 text-sm text-muted">
-              {demoNotice} Vas a ver un pase con un código: es lo que se vería en producción.
-            </p>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <button type="button" onClick={() => setStep(2)} className="wm-btn wm-btn--ghost w-full sm:w-auto">
-                Volver
-              </button>
-              <button type="submit" className="wm-btn w-full sm:w-auto">
-                {confirmLabel}
-              </button>
-            </div>
-          </form>
-        ) : null}
-
-        {/* ── Paso 4: el pase ───────────────────────────────── */}
-        {step === 4 && option && slot ? (
-          <div className="text-center">
-            <p className="wm-display text-4xl">Listo</p>
-            <p className="mt-3 text-muted">
-              Tu visita quedó agendada. Llevá este pase: con el código no te hacen esperar en
-              la puerta.
-            </p>
-
-            <div className="mt-8">
-              <Ticket
-                brand={brand}
-                title="Pase de visita"
-                subtitle={option.title}
-                code={code}
-                stamp="AGENDADA"
-                rows={[
-                  { label: "Propiedad", value: option.title },
-                  { label: "Zona", value: option.zona },
-                  { label: "Dia", value: slot.day },
-                  { label: "Horario", value: slot.time },
-                  { label: "Nombre", value: form.name },
-                  { label: "Telefono", value: form.phone },
-                ]}
-                note={
-                  option.imperfecciones?.length
-                    ? `Imperfecciones publicadas: ${option.imperfecciones.length}. Pedí el informe en la visita.`
-                    : undefined
-                }
-                demoNotice={demoNotice}
-              />
-            </div>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-              <a href={whatsappHref} className="wm-btn">
-                Mandar por WhatsApp
-              </a>
-              <button type="button" onClick={reset} className="wm-btn wm-btn--ghost">
-                Agendar otra visita
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </div>
-
-      {/* ── Resumen: TODO el estado visible ───────────────────── */}
-      <aside className="wm-card h-fit lg:sticky lg:top-28">
-        <p className="wm-kicker">Resumen de la simulacion</p>
-        <dl className="mt-5 grid gap-3 text-sm">
-          {[
-            ["Estado", step === 4 ? "Confirmado (demo)" : `Paso ${step} de 4`],
-            ["Propiedad", option?.title ?? "-"],
-            ["Zona", option?.zona ?? "-"],
-            ["Tipo", option?.tipo ?? "-"],
-            ["Dia", slot?.day ?? "-"],
-            ["Horario", slot?.time ?? "-"],
-            ["Nombre", form.name || "-"],
-            ["Telefono", form.phone || "-"],
-            ["Email", form.email || "-"],
-            ["Nota", form.notes || "-"],
-            ["Codigo", step === 4 ? code : "-"],
-          ].map(([label, value]) => (
-            <div
-              key={label}
-              className="flex items-baseline justify-between gap-4 border-b border-line pb-2"
-            >
-              <dt className="text-xs uppercase tracking-[0.14em] text-muted">{label}</dt>
-              <dd className="text-right font-medium">{value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <a href={whatsappHref} className="wm-btn mt-6 w-full">
-          Continuar por WhatsApp
-        </a>
-
-        <p className="mt-4 text-xs leading-relaxed text-muted">
-          {demoNotice} Esta pantalla muestra exactamente lo que se guardaría; en producción se
-          conecta a un backend y la visita se envía por email y WhatsApp.
-        </p>
-      </aside>
+  return <div className="booking">
+    <div className="booking-title">
+      <h2 ref={heading} tabIndex={-1}>Agendar una visita</h2>
+      <p>{demoNotice}</p>
     </div>
-  );
+    <ol className="steps">{steps.map((label, i) =>
+      <li key={label} data-done={step >= i} aria-current={step === i ? "step" : undefined}>
+        <span>0{i + 1}</span> {label}
+      </li>)}</ol>
+    {step === 3 && p && slot ? <div className="confirmation" role="status">
+      <div className="pass">
+        <Photo id={p.fotos[0]} sizes="460px" />
+        <div className="invitation">
+          <div className="pass-top"><b>{brand}</b><span className="overline">Pase de visita</span></div>
+          <h3>{p.title}</h3><p>{p.zona} · {p.tipo} · {p.m2} m² · {p.ambientes} ambientes</p>
+          <strong>{usd(p.precioUsd)}</strong>
+          <div className="pass-time"><span>{slot.day}</span><span>{slot.time} h</span></div>
+          <div className="stamp"><span>AGENDADA</span><b>{makeCode(`${p.id}|${slot.id}`)}</b></div>
+          <p>Confirmado (demo)</p><small>{demoNotice} Este pase es ficticio y no tiene validez para una visita real.</small>
+        </div>
+      </div>
+      <div className="booking-controls">
+        <button className="btn" onClick={reset}>Agendar otra visita <Icon name="right" /></button>
+        <button className="action" onClick={reset}>Descartar pase</button>
+      </div>
+    </div> : <div className="booking-layout" data-step={step + 1}>
+      <div className="booking-form">
+        {step === 0 && <fieldset>
+          <legend>Selección de propiedad</legend>
+          <select className="booking-select" aria-label="Propiedad para visitar" value={property} onChange={event => choose(event.target.value)}>
+            <option value="">Elegir propiedad</option>
+            {propiedades.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+          </select>
+          <div className="booking-list booking-properties">{propiedades.map(item => <label key={item.id}>
+            <input type="radio" name="propiedad" value={item.id} checked={property === item.id} onChange={() => choose(item.id)} />
+            <span><b>{item.zona}</b>{item.title}</span>
+          </label>)}</div>
+        </fieldset>}
+        {step === 1 && <>
+          <h3>Disponibilidad simulada</h3>
+          {days.map(day => <fieldset className="day" key={day}><legend>{day}</legend>
+            <div>{slots.filter(t => t.day === day).map(t => <button key={t.id} aria-pressed={t.id === time}
+              onClick={() => { setTime(t.id); setError(""); }}>
+              {t.time}<span>{t.places === 1 ? "Queda 1" : `Quedan ${t.places}`}</span>
+            </button>)}</div>
+          </fieldset>)}
+        </>}
+        {step === 2 && <fieldset>
+          <legend>Perfil de visita</legend>
+          <p>Estos perfiles son ficticios. El correo solo identifica el ejemplo y no recibirá mensajes.</p>
+          <div className="booking-list profiles">{profiles.map((email, index) => <label key={email}>
+            <input type="radio" name="perfil" checked={profile === email} onChange={() => { setProfile(email); setError(""); }} />
+            <span><b>Visitante {index + 1}</b>{email}</span>
+          </label>)}</div>
+          <p>La confirmación genera un pase de muestra en esta pantalla. El horario seguirá disponible.</p>
+        </fieldset>}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="booking-controls">
+          {step > 0 && <button className="action" onClick={() => go(step - 1)}><Icon name="left" />Volver</button>}
+          <button className="btn" onClick={advance}>
+            {["Ver horarios", "Continuar", "Confirmar visita"][step]} <Icon name="right" />
+          </button>
+        </div>
+      </div>
+      <aside className="recap" aria-label="Resumen de la visita">
+        {p ? <>
+          <div className="recap-home">
+            <Photo id={p.fotos[0]} sizes="160px" decorative />
+            <div><p className="overline">{p.zona} · {p.tipo}</p><h3>{p.title}</h3><strong>{usd(p.precioUsd)}</strong><Facts p={p} /></div>
+          </div>
+          {slot && <p className="recap-date"><Icon name="calendar" />{slot.day} · {slot.time} h</p>}
+          {step === 0 ? <><h4>Aspectos a considerar</h4><Notes p={p} /></> :
+            <details><summary>Revisar los {p.imperfecciones.length} aspectos a considerar</summary><Notes p={p} /></details>}
+        </> : <div className="recap-empty">
+          <Icon name="calendar" size={36} />
+          <h3>Antes de la visita</h3>
+          <p>Al seleccionar una propiedad podrás revisar el precio y las observaciones sobre su estado.</p>
+          <p>La agenda es ilustrativa. El recorrido se completa con un perfil de ejemplo.</p>
+        </div>}
+      </aside>
+    </div>}
+  </div>;
 }

@@ -1,0 +1,91 @@
+.tray, .feedback { position: fixed; z-index: 10; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; padding: 12px 18px; color: var(--paper); background: var(--deep); border-radius: 5px; max-width: calc(100vw - 28px); box-shadow: 0 6px 32px #0c251e30; }
+.feedback { width: max-content; z-index: 11; min-height: 50px; font-size: .9rem; }
+.feedback:empty { display: none; }
+.feedback button { text-decoration: underline; text-underline-offset: 4px; min-height: 36px; }
+body:has(.tray) .feedback { bottom: calc(112px + env(safe-area-inset-bottom)); }
+.tray > div, .tray button, .tray > div button { display: flex; align-items: center; gap: 10px; }
+.tray > div button { animation: collect .24s var(--ease); text-align: left; line-height: 1.3; font-size: .88rem; white-space: nowrap; min-height: 44px; }
+.tray small { color: var(--pale); display: block; }
+.tray img { width: 44px; height: 46px; border-radius: 2px; }
+.tray button:hover { color: #f1cfab; }
+.tray .btn { background: var(--pale); color: var(--deep); white-space: nowrap; padding: 12px 18px; min-height: 44px; }
+.tray .btn:hover { background: var(--paper); color: var(--deep); }
+.tray .tray-toggle { min-height: 44px; font-size: .93rem; }
+.tray[data-compact="true"] { left: auto; right: 12px; transform: none; padding-block: 3px; }
+.tray[data-compact="true"] .tray-toggle svg { transform: rotate(180deg); }
+body:has(.tray) #visit-selection { display: grid; place-items: center; padding-top: 20px; min-height: 94px; }
+#visit-selection .tray { position: static; transform: none; width: fit-content; }
+@keyframes collect { from { opacity: .45; transform: translateY(-16px) scale(1.08); } }
+dialog { position: fixed; inset: 0; margin: auto; border: 0; max-height: 93dvh; width: min(92vw,1160px); max-width: 100%; background: var(--paper); color: var(--ink); overscroll-behavior: contain; border-radius: 5px; }
+dialog::backdrop { background: #091e19b8; }
+dialog[open] { animation: open-panel .26s var(--ease); }
+@keyframes open-panel { from { transform: perspective(1100px) rotateX(-3deg) translateY(18px); clip-path: inset(0 6%); } to { transform: none; clip-path: inset(0); } }
+.modal-body { padding: clamp(20px,3vw,38px); }
+.modal-top, .comparison-actions, .comparison-actions label, .column-arrows { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.modal-top h2 { font-size: clamp(1.55rem,2.7vw,2.8rem); }
+.comparison-actions { margin-block: 12px 4px; }
+.comparison-actions label { min-height: 42px; cursor: pointer; font-weight: 540; font-size: .94rem; }
+.comparison-actions input { width: 18px; height: 18px; }
+.column-arrows { display: none; }
+.comparison-modal .modal-body { display: flex; flex-direction: column; max-height: 93dvh; }
+.comparison-scroll { margin-top: 14px; overflow: auto; border-top: 1px solid var(--line); overscroll-behavior-inline: contain; }
+.comparison-scroll table { width: 100%; table-layout: fixed; border-spacing: 0; border-collapse: separate; line-height: 1.45; font-size: .95rem; }
+.comparison-scroll [data-count="2"] { min-width: 562px; }
+.comparison-scroll [data-count="3"] { min-width: 780px; }
+.comparison-scroll th,.comparison-scroll td { padding: 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.comparison-scroll th { color: var(--forest); font-weight: 540; }
+.comparison-scroll tr > th:first-child { width: 178px; font-size: .89rem; background-color: var(--linen); }
+.comparison-scroll thead th { position: sticky; top: 0; z-index: 2; background: var(--paper); vertical-align: middle; }
+.comparison-scroll thead th:not(:first-child) { padding-right: 44px; font: 430 1.15rem/1.22 var(--display); }
+.comparison-scroll thead svg { display: inline; }
+.comparison-scroll .circle { position: absolute; top: 50%; right: 3px; transform: translateY(-50%); width: 36px; min-height: 36px; height: 36px; }
+.comparison-scroll img { height: auto; aspect-ratio: 1.85; }
+.comparison-scroll td[data-highlight="true"] { background: var(--pale); font-weight: 610; }
+.comparison-scroll td[data-highlight="true"] small { display: inline-block; margin-left: .8em; font-weight: 450; color: var(--forest); }
+.comparison-scroll li { padding-block: 6px; font-size: .9rem; }
+.comparison-scroll .notes li { gap: 8px; }
+.comparison-scroll .notes li:first-child { border: 0; }
+.diagram svg { width: 104px; margin-bottom: 8px; }
+.diagram small { margin-top: 9px; display: block; font-weight: 400; }
+dialog.viewer { width: min(1280px,96vw); background: var(--deep); }
+.viewer :is(h2, .circle, .photo-label) { color: var(--paper); }
+.viewer .modal-top h2 { font-size: 1.45rem; }
+.viewer .modal-body { padding: 18px 26px 22px; }
+.enlargement img { height: 69dvh; object-fit: contain; margin-top: 12px; }
+.enlargement .photo-label { max-width: 65%; }
+dialog.filter-modal { margin: auto 0 0; width: 100%; border-radius: 12px 12px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 940px) {
+  .column-arrows { display: flex; gap: 4px; }
+  .comparison-scroll tr > th:first-child { width: 126px; position: sticky; left: 0; z-index: 1; }
+  .comparison-scroll thead tr > th:first-child { z-index: 3; }
+  .comparison-scroll th, .comparison-scroll td { padding: 10px; }
+  .tray > div button span { display: none; }
+}
+@media (max-width: 630px) {
+  .tray { gap: 10px; padding: 9px 12px; justify-content: space-between; }
+  .tray > div button { position: relative; width: 40px; }
+  .tray > div button svg { background: var(--paper); color: var(--forest); border-radius: 50%; position: absolute; top: -3px; right: -3px; padding: 2px; }
+  .tray img { width: 100%; height: 40px; }
+  .tray .btn { padding-inline: 13px; font-size: .84rem; }
+  .tray .tray-toggle { gap: 4px; font-size: .82rem; }
+  .tray > div { gap: 6px; }
+  .tray .btn svg { display: none; }
+  .tray:not([data-compact="true"]) { width: max-content; }
+  dialog.comparison-modal { width: 100%; height: 100dvh; max-height: 100dvh; }
+  .comparison-modal .modal-body { max-height: 100dvh; padding: 16px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .comparison-scroll { scroll-snap-type: x mandatory; scroll-padding: 0 0 0 90px; }
+  .comparison-scroll [data-count="2"] { min-width: calc(200% - 90px); }
+  .comparison-scroll [data-count="3"] { min-width: calc(300% - 180px); }
+  .comparison-scroll tr > th:first-child { width: 90px; font-size: .77rem; padding-inline: 6px; }
+  .comparison-scroll thead th:not(:first-child) { font-size: 1rem; scroll-snap-align: none start; }
+  .comparison-scroll td { font-size: .86rem; }
+  .viewer .modal-body { padding: 12px; }
+  .enlargement img { height: 55dvh; }
+  .enlargement .photo-label { flex: 1; }
+  .comparison-modal .fine { font-size: .76rem; }
+}
+@media (max-width: 370px) {
+  .tray { gap: 6px; padding: 6px 8px; }
+  .tray > div button { width: 32px; }
+  .tray .btn { padding-inline: 9px; }
+}
