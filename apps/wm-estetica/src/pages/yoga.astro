@@ -1,182 +1,68 @@
 ---
-import { appUrl } from "@lib/urls";
 import Base from "../layouts/Base.astro";
-import PageHead from "../components/PageHead.astro";
-import LiveNow from "../components/ui/LiveNow.astro";
-import ClaseCard from "../components/ClaseCard.astro";
-import Recorrido from "../components/Recorrido.astro";
-import { estetica, fotos } from "../content/estetica";
-
-const clases = estetica.sections.find((s) => s.id === "yoga")!;
-const equipo = estetica.sections.find((s) => s.id === "equipo")!;
-
-const horario = clases.items?.map((c) => ({
-  titulo: c.title,
-  dia: c.meta?.find((m) => m.label === "Horario")?.value ?? "",
-  docente: c.meta?.find((m) => m.label === "Docente")?.value ?? "",
-  duracion: c.meta?.find((m) => m.label === "Duración")?.value ?? "",
-  precio: c.price?.amount ?? "",
-})) ?? [];
+import Arrow from "../components/Arrow";
+import Photo from "../components/Photo.astro";
+import Respiracion from "../components/Respiracion";
+import { appUrl } from "@lib/urls";
+import { available, bookingPath } from "@lib/agenda";
+import { clases, introPrice, pack, taxes, yogaCare, money } from "../content/estetica";
+import "../styles/yoga.css";
 ---
-
-<Base content={estetica} title={`Yoga · ${estetica.brand}`}>
-  <PageHead
-    kicker={clases.kicker ?? "Yoga"}
-    title="Clases por resultado, no por estilo"
-    subtitle={clases.body}
-  />
-
-  <!-- Señal en vivo -->
-  <div class="wm-container">
-    <div class="wm-card flex flex-wrap items-center justify-between gap-4 border-accent">
-      <p class="text-sm text-accent">
-        <LiveNow signal={{ label: "Próxima clase 19:15 · lugares", count: 5, min: 3, max: 7, unit: "libres" }} />
-      </p>
-      <p class="text-xs text-muted">Señal de demostración: los lugares fluctúan al azar.</p>
-    </div>
-  </div>
-
-  <!-- Las cuatro clases -->
-  <section class="wm-container py-16 sm:py-20">
-    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      {clases.items?.map((item, i) => <ClaseCard item={item} index={i} />)}
-    </div>
-
-    <p class="mt-8 max-w-2xl text-sm text-muted">
-      Todas las clases incluyen esterilla, bloques y cintas. La primera vez que
-      venís, la clase es de nivelación: te decimos cómo hacer cada postura y
-      no pasa nada.
-    </p>
-  </section>
-
-  <!-- Horarios de la semana -->
-  <section class="border-y border-line">
-    <div class="wm-container py-16 sm:py-20">
-      <header class="max-w-2xl">
-        <p class="wm-kicker">La semana</p>
-        <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.2rem)]">
-          Cuándo sale cada clase
-        </h2>
-      </header>
-
-      <div class="mt-10 overflow-x-auto">
-        <table class="w-full min-w-[42rem] border-collapse text-left">
-          <thead>
-            <tr class="border-b border-line text-xs uppercase tracking-[0.16em] text-muted">
-              <th scope="col" class="py-4 pr-4 font-medium">Clase</th>
-              <th scope="col" class="py-4 pr-4 font-medium">Horario</th>
-              <th scope="col" class="py-4 pr-4 font-medium">Docente</th>
-              <th scope="col" class="py-4 pr-4 font-medium">Duración</th>
-              <th scope="col" class="py-4 font-medium">Precio</th>
-            </tr>
-          </thead>
-          <tbody>
-            {
-              horario.map((h) => (
-                <tr class="border-b border-line/70">
-                  <th scope="row" class="py-4 pr-4 font-semibold">
-                    {h.titulo}
-                  </th>
-                  <td class="py-4 pr-4 text-muted">{h.dia}</td>
-                  <td class="py-4 pr-4 text-muted">{h.docente}</td>
-                  <td class="py-4 pr-4 text-muted">{h.duracion}</td>
-                  <td class="py-4 font-semibold text-accent">{h.precio}</td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
+<Base title="Clases de yoga" description="Prácticas de movimiento y respiración, horarios de la semana y precios por clase.">
+  <header class="yoga-intro">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">Sala de movimiento</p>
+        <h1>Clases <em>de yoga</em></h1>
+        <p class="note">Prácticas grupales de 60 y 75 minutos. La primera clase incluye una nivelación. La sala cuenta con esterillas, bloques y cintas.</p>
+        <div class="actions">
+          <a class="button" href="#horarios">Ver horarios <Arrow down /></a>
+          <a class="text-link" href="#respiracion">Guía de respiración</a>
+        </div>
       </div>
-
-      <p class="mt-6 text-sm text-muted">
-        Pack de 8 clases: $ 148.000 (equivale a $ 18.500 por clase). Vence a los
-        60 días. <a href={appUrl("/reservar")} class="font-semibold text-accent underline underline-offset-4">
-          Reservar mi lugar
-        </a>
-      </p>
+      <div data-photo><Photo eager name="movimiento" /></div>
     </div>
-  </section>
-
-  <!-- SECCIÓN PINNED: el recorrido del espacio + la promo -->
-  <Recorrido
-    fotos={{ salon: fotos.salon, tratamiento: fotos.tratamiento, sala: fotos.sala }}
-    promo={{
-      titulo: "Primera clase",
-      precio: "$ 9.900",
-      cuerpo:
-        "Tu primera clase de yoga sale a ese precio. Incluye esterilla, props y la charla previa de diez minutos con el docente. Sin pack, sin compromiso.",
-      cta: { label: "Reservar la primera clase", href: "/reservar" },
-    }}
-  />
-
-  <!-- Los docentes -->
-  <section class="wm-container py-16 sm:py-20">
-    <header class="max-w-2xl">
-      <p class="wm-kicker">Quién da cada clase</p>
-      <h2 class="wm-display mt-5 text-[clamp(1.8rem,4.5vw,2.8rem)]">
-        {equipo.title}
-      </h2>
+  </header>
+  <section id="horarios" class="wrap timetable section">
+    <header>
+      <div><p class="eyebrow">Semana de ejemplo · 20 al 25</p><h2>Horarios de la semana</h2></div>
+      <p class="fine">Docentes ficticios y cupos simulados.<br />{taxes}</p>
     </header>
-
-    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        equipo.items?.map((item) => (
-          <article class="wm-card">
-            <h3 class="wm-display text-xl leading-tight">{item.title}</h3>
-            <p class="mt-3 text-sm leading-relaxed text-muted">{item.body}</p>
-            {item.meta?.length ? (
-              <p class="mt-4 text-xs uppercase tracking-[0.14em] text-muted">
-                {item.meta.map((m) => `${m.label}: ${m.value}`).join(" · ")}
-              </p>
-            ) : null}
-          </article>
-        ))
-      }
-    </div>
+    {clases.map(item =>
+      <article class="practice">
+        <div><h3>{item.title}</h3><p>{item.teacher} · {item.minutes} min</p></div>
+        <p>{item.description} {item.notes[0]}</p>
+        <div class="class-times">
+          {available(item.id).map(slot => <a href={appUrl(bookingPath(item, slot.id))} aria-label={`Elegir ${item.title}, ${slot.day} a las ${slot.time}, ${slot.places} cupos`}>
+            {slot.day} · {slot.time} <span>{slot.places} cupos</span>
+          </a>)}
+        </div>
+        <div class="class-price">
+          <span class="price">{money(item.price)}</span>
+          <a class="text-link" aria-label={`Reservar ${item.title}`} href={appUrl(bookingPath(item))}>Elegir clase <Arrow /></a>
+        </div>
+      </article>)}
+    <p class="note yoga-care">{yogaCare} Las prácticas no sustituyen la atención médica o psicológica.</p>
   </section>
-
-  <!-- La clase en fotos -->
-  <section class="relative overflow-hidden border-y border-line">
-    <div class="wm-grade wm-grain wm-vignette absolute inset-0">
-      <img
-        src={fotos.clase}
-        alt="Clase de yoga grupal en el estudio de LUMEN (imagen de demostración)."
-        loading="lazy"
-        decoding="async"
-        class="h-full w-full object-cover"
-      />
+  <Respiracion client:visible />
+  <section class="wrap section yoga-prices">
+    <div>
+      <p class="eyebrow">Tarifas de referencia</p>
+      <h2>Primera clase<br /> <em>y pack</em></h2>
+      <p class="note">La agenda de demostración permite reservar clases sueltas a precio regular. Las siguientes modalidades se presentan solo como información.</p>
     </div>
-    <div
-      class="pointer-events-none absolute inset-0"
-      style="background: linear-gradient(to right, var(--wm-bg) 0%, color-mix(in oklab, var(--wm-bg) 70%, transparent) 55%, transparent 100%)"
-    >
-    </div>
-    <div class="wm-container relative py-24 sm:py-32">
-      <p class="wm-kicker">Antes de la clase</p>
-      <h2 class="wm-display mt-5 max-w-2xl text-[clamp(2rem,5vw,3.4rem)]">
-        Si nunca hiciste yoga
-      </h2>
-      <p class="mt-5 max-w-lg text-muted">
-        Vení diez minutos antes. Te mostramos el espacio, te damos una esterilla
-        y te explicamos las tres posiciones que vamos a usar. Nadie te mira de
-        forma rara: en la sala de 14 hay más gente que no sabe para dónde mira.
-      </p>
-      <a href={appUrl("/reservar")} class="wm-btn mt-8">Reservar mi clase</a>
-    </div>
-  </section>
-
-  <!-- Cierre -->
-  <section class="wm-container pb-24">
-    <div class="rounded-wm-lg border border-line p-8 sm:p-14">
-      <p class="wm-kicker">Primera vez</p>
-      <h2 class="wm-display mt-5 max-w-2xl text-[clamp(1.8rem,4.5vw,2.8rem)]">
-        La primera clase sale a $ 9.900
-      </h2>
-      <p class="mt-4 max-w-xl text-muted">
-        Reservás el turno, elegís la clase y te llevás el pase. Si no te sirvió
-        la primera, no tenés que comprar nada más.
-      </p>
-      <a href={appUrl("/reservar")} class="wm-btn mt-8">Reservar mi clase</a>
+    <div>
+      <dl>
+        <div>
+          <dt>Primera clase <span class="price">{money(introPrice)}</span></dt>
+          <dd>Incluye diez minutos de conversación previa con el docente, esterilla y elementos de apoyo.</dd>
+        </div>
+        <div>
+          <dt>Pack de {pack.classes} clases <span class="price">{money(pack.price)}</span></dt>
+          <dd>Equivale a <b class="price">{money(pack.price / pack.classes)}</b> por clase. La vigencia es de {pack.days} días corridos desde la primera clase.</dd>
+        </div>
+      </dl>
+      <a href="#horarios" class="text-link">Elegir una clase suelta <Arrow /></a>
     </div>
   </section>
 </Base>

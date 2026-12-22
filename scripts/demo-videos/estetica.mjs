@@ -22,10 +22,8 @@
  *   ctx.scrollOffsetOf(el,n)  — scrollY destino para dejar a `el` a n px del top
  *   ctx.hold(s) / ctx.expect  — pausa y aserciones de Playwright
  *
- * Los medios de esta demo son remotos (hero de Mixkit, comparativa de
- * Unsplash): antes de begin() el recorrido hace una pasada de calentamiento
- * por el home para llevarlos al cache del navegador, así el film pinta
- * frames reales al cruzarlos. No fabrica ningún estado: solo visita.
+ * Antes de begin() se comprueban la escultura o su render estático
+ * y las dos capas de la fotografía local durante una visita real.
  */
 
 const AD_ISLAND = 'astro-island[component-url*="AntesDespues"]:not([ssr])';
@@ -60,30 +58,37 @@ export default {
 
   /**
    * Tres beats sobre la web real, con cortes de ruta entre escenas (S11):
-   * 01 la grilla de seis tratamientos con precio final → 02 las cuatro clases
-   * de yoga por resultado → 03 la comparativa antes/después del home,
+   * 01 el catálogo de seis tratamientos con precio final → 02 las cuatro clases
+   * de yoga con horarios → 03 la comparativa antes/después del home,
    * arrastrada en cámara (con su aviso de simulación siempre visible).
    */
   async capture(ctx) {
     const { page, expect, goto, hold, holdUntil, begin, mark, tap, poster, smoothScroll, scrollOffsetOf, motion } = ctx;
     const ad = page.locator("#antes-despues .wm-ad__frame");
-    // El hero de la home es video real: no entra a cámara hasta que rueda.
-    const heroRolling = () => page.waitForFunction(() => {
-      const video = document.querySelector("[data-wm-hero] video");
-      return Boolean(video && video.readyState >= 2 && video.currentTime > 0.25);
-    }, undefined, { timeout: 10_000 });
+    const sculptureReady = async () => {
+      const art = page.locator("[data-wm-hero] .sculpture");
+      await expect(art).toBeInViewport();
+      await page.waitForFunction(() => {
+        const sculpture = document.querySelector("[data-wm-hero] .sculpture");
+        const poster = sculpture?.querySelector("img");
+        const canvas = sculpture?.querySelector("canvas");
+        if (!poster?.complete || !poster.naturalWidth || !poster.getBoundingClientRect().width) return false;
+        if (sculpture.dataset.render === "poster") return getComputedStyle(poster).opacity === "1";
+        return sculpture.dataset.render === "glass" && canvas?.width > 0 && canvas.height > 0 &&
+          getComputedStyle(canvas).opacity === "1" && canvas.getContext("webgl2")?.isContextLost() === false;
+      }, undefined, { timeout: 10_000 });
+    };
     const comparisonLoaded = () => page.waitForFunction(() => {
-      const img = document.querySelector(".wm-ad__img");
-      return Boolean(img && img.complete && img.naturalWidth > 0);
+      const photos = [...document.querySelectorAll(".wm-ad__img")];
+      return photos.length === 2 && photos.every(img => img.complete && img.naturalWidth > 0);
     }, undefined, { timeout: 10_000 });
 
     // ── Calentamiento (gratis: antes de begin) ────────────────────────
-    // Los medios remotos de la home (video del hero, foto de la promesa y
-    // foto de la comparativa) y la isla React entran al cache del navegador
+    // Los medios de portada y la isla React entran al cache del navegador
     // en una pasada espejo de la del film. El tiempo antes de begin() no
     // cuenta para la película.
     await goto("");
-    await heroRolling();
+    await sculptureReady();
     const adAt = await scrollOffsetOf(ad, 140);
     await smoothScroll(adAt);
     await page.locator(AD_ISLAND).waitFor({ state: "attached" });
@@ -91,7 +96,7 @@ export default {
 
     // ── Beat 01 · Conocé los tratamientos y precios ──────────────────
     await goto("estetica/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Seis tratamientos, precios a la vista");
+    await expect(page.getByRole("heading", { level: 1, name: "Tratamientos de estética" })).toBeVisible();
     begin();
     mark("Conocé los tratamientos y precios");
     await hold(0.8);
@@ -100,6 +105,7 @@ export default {
     const gridAt = await scrollOffsetOf(limpieza, 150);
     await smoothScroll(gridAt);
     await expect(limpieza).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2 }).filter({ has: page.getByRole("button") })).toHaveCount(6);
     await expect(page.getByText("$ 62.000", { exact: true })).toBeVisible();
     // Poster: la grilla de tratamientos con los precios a la vista.
     await poster();
@@ -109,7 +115,7 @@ export default {
     await goto("yoga/");
 
     // ── Beat 02 · Explorá las clases de yoga ───────────────────────
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Clases por resultado, no por estilo");
+    await expect(page.getByRole("heading", { level: 1, name: "Clases de yoga" })).toBeVisible();
     mark("Explorá las clases de yoga");
     await hold(0.4);
 
@@ -117,20 +123,22 @@ export default {
     const clasesAt = await scrollOffsetOf(descanso, 150);
     await smoothScroll(clasesAt);
     await expect(descanso).toBeVisible();
+    await expect(page.locator("#horarios").getByRole("article")).toHaveCount(4);
     await hold(1.65);
 
     // ── Beat 03 · Compará el antes y el después ───────────────────
     // S11: corte de ruta a la home desde el reposo de las clases.
     await goto("");
     await expect(page.locator("[data-wm-hero]")).toBeVisible();
-    await heroRolling();
+    await sculptureReady();
     mark("Compará el antes y el después");
 
-    // Vuelo real por la home hasta la comparativa pinned (isla incluida).
+    // Vuelo real por la home hasta la comparativa (isla incluida).
     const filmAdAt = await scrollOffsetOf(ad, 140);
     await smoothScroll(filmAdAt);
     await page.locator(AD_ISLAND).waitFor({ state: "attached" });
     await comparisonLoaded();
+    await expect(page.getByText(/La comparación es ilustrativa/).first()).toBeInViewport();
 
     // Press real sobre el tirador (registra el cue del ripple) y arrastre
     // continuo: revelar el "antes", sostenerlo y limpiar hacia el
@@ -152,6 +160,7 @@ export default {
       await hold(0.15);
     }
     await page.mouse.up();
+    await expect(page.getByRole("slider")).toHaveAttribute("aria-valuenow", "16");
     await hold(1.2);
     // S10: el sello confirma la comparativa ya descansada en el "después"
     // (los dwells del arrastre corren el cue al final del beat, sin cola

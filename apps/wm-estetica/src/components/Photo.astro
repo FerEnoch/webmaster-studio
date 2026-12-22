@@ -1,0 +1,7 @@
+---
+import { photo, type Photo } from "@lib/media";
+interface Props { name: Photo; eager?: boolean; sizes?: string; }
+const { name, eager, sizes } = Astro.props;
+const { srcSet, ...image } = photo(name, sizes);
+---
+<img {...image} srcset={srcSet} loading={eager ? "eager" : "lazy"} decoding="async" />

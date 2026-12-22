@@ -1,167 +1,57 @@
-/**
- * ANTES / DESPUÉS — la comparativa de la sección "pinned".
- *
- * Es una SIMULACIÓN visual: una sola foto de stock con dos tratamientos de
- * color (el "antes" desaturado y el "después" con luz). El aviso de demo
- * viaja siempre visible al lado del control, no escondido en el pie.
- *
- * Accesible: el tirador es un `role="slider"` con teclado (flechas, home,
- * end) y el puntero se captura para que el arrastre no se corte.
- */
+import { useRef, useState, type PointerEvent } from "react";
+import { comparison } from "../content/estetica";
+import { photo } from "../lib/media";
+import Arrow from "./Arrow";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
-} from "react";
+const start = 42;
+const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
-export interface AntesDespuesProps {
-  /** URL de la foto (misma para los dos estados: es una simulación de color). */
-  src: string;
-  /** Texto alternativo de la foto. */
-  alt: string;
-  /** Etiqueta del estado inicial. */
-  antes?: string;
-  /** Etiqueta del estado final. */
-  despues?: string;
-  /** Aviso de demo (visible al lado del control). */
-  nota?: string;
-}
-
-const clamp = (value: number) => Math.min(100, Math.max(0, value));
-
-export default function AntesDespues({
-  src,
-  alt,
-  antes = "Antes",
-  despues = "Después",
-  nota,
-}: AntesDespuesProps) {
-  const [pos, setPos] = useState(42);
-  const [arrastrando, setArrastrando] = useState(false);
-  const frame = useRef<HTMLDivElement>(null);
-  const sweep = useRef<number | null>(null);
-
-  /**
-   * Barrido de entrada: la comparativa arranca mostrando SOLO el "antes" y
-   * se revela hacia el "después" una vez (y no con reduced-motion).
-   * El reposo es 42: el corte queda un poco a la izquierda del centro.
-   */
-  useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) return;
-
-    const desde = performance.now();
-    const duracion = 1100;
-    const tick = (ahora: number) => {
-      const t = Math.min(1, (ahora - desde) / duracion);
-      // ease-out-quart
-      const eased = 1 - Math.pow(1 - t, 4);
-      setPos(100 - 58 * eased); // 100 -> 42
-      if (t < 1) sweep.current = requestAnimationFrame(tick);
-    };
-    sweep.current = requestAnimationFrame(tick);
-    return () => {
-      if (sweep.current !== null) cancelAnimationFrame(sweep.current);
-    };
-  }, []);
-
-  const mover = useCallback((clientX: number) => {
-    const el = frame.current;
-    if (!el) return;
-    const caja = el.getBoundingClientRect();
-    setPos(clamp(((clientX - caja.left) / caja.width) * 100));
-  }, []);
-
-  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setArrastrando(true);
-    mover(event.clientX);
-  };
-
-  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!arrastrando) return;
-    mover(event.clientX);
-  };
-
-  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    setArrastrando(false);
-  };
-
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    const salto = event.shiftKey ? 10 : 3;
-    if (event.key === "ArrowLeft") setPos((p) => clamp(p - salto));
-    else if (event.key === "ArrowRight") setPos((p) => clamp(p + salto));
-    else if (event.key === "Home") setPos(0);
-    else if (event.key === "End") setPos(100);
-    else return;
-    event.preventDefault();
-  };
-
-  return (
-    <div className="wm-ad">
-      <div
-        ref={frame}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        className="wm-ad__frame"
-      >
-        {/* Estado "después": la foto tal cual, con luz cálida. */}
-        <img src={src} alt={alt} className="wm-ad__img wm-ad__img--fin" loading="lazy" decoding="async" />
-
-        {/* Estado "antes": la misma foto, desaturada, recortada desde la izquierda. */}
-        <div
-          className="wm-ad__antes"
-          style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
-          aria-hidden="true"
-        >
-          <img src={src} alt="" className="wm-ad__img wm-ad__img--inicio" loading="lazy" decoding="async" />
-        </div>
-
-        <span className="wm-ad__label wm-ad__label--inicio">{antes}</span>
-        <span className="wm-ad__label wm-ad__label--fin">{despues}</span>
-
-        {/* El aviso de demo va DENTRO del marco: si queda abajo, con el
-            recorte 1:1 se va del pliegue y la comparativa parece real. */}
-        <span className="wm-ad__demo">Simulación visual · no son fotos reales</span>
-
-        {/* Tirador */}
-        <div className="wm-ad__handle" style={{ left: `${pos}%` }} aria-hidden="true">
-          <span className="wm-ad__line" />
-          <span className="wm-ad__grip">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="m9 7-5 5 5 5M15 7l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-        </div>
-
-        <button
-          type="button"
-          role="slider"
-          aria-label="Comparar antes y después"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(pos)}
-          aria-valuetext={`${Math.round(pos)}% de la foto en estado ${antes.toLowerCase()}`}
-          onKeyDown={onKeyDown}
-          style={{ left: `${pos}%` }}
-          className="wm-ad__btn"
-        />
+export default function AntesDespues() {
+  const [value, setValue] = useState(start);
+  const control = useRef<HTMLButtonElement>(null);
+  const pointer = useRef<number | null>(null);
+  function move(e: PointerEvent<HTMLDivElement>) {
+    if (pointer.current !== e.pointerId) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setValue(clamp((e.clientX - rect.left) * 100 / rect.width));
+  }
+  return <div className="wrap compare-grid">
+    <div className="compare-copy">
+      <p className="eyebrow">Estudio de luz</p>
+      <h2>Antes y después<br /><em>del color</em></h2>
+      <p id="comparison-note">{comparison}</p>
+      <p className="fine">El separador se mueve con el dedo, el mouse o las flechas del teclado.</p>
+      <div className="compare-controls">
+        <button aria-label="Ver solo tono cálido" onClick={() => setValue(0)}><Arrow /></button>
+        <span>{value} %</span>
+        <button aria-label="Ver solo tono frío" onClick={() => setValue(100)}><Arrow /></button>
+        <button onClick={() => setValue(start)}>Restablecer</button>
       </div>
-
-      <p className="mt-4 text-sm text-muted">
-        <strong className="text-fg">Simulación, no un resultado real.</strong>{" "}
-        {nota ??
-          "El antes y el después se generan con un filtro de color sobre una foto de stock: no son fotos de clientas ni resultados del estudio."}
-      </p>
     </div>
-  );
+    <div className="wm-ad__frame" onPointerDown={e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      pointer.current = e.pointerId;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      control.current?.focus({ preventScroll: true });
+      move(e);
+    }} onPointerMove={move} onLostPointerCapture={() => { pointer.current = null; }}>
+      <img {...photo("retrato")} className="wm-ad__img" loading="lazy" />
+      <img {...photo("retrato")} alt="" className="wm-ad__img cool" loading="lazy" style={{ clipPath: `inset(0 ${100-value}% 0 0)` }} />
+      <div className="compare-labels"><span>Antes · Frío</span><span>Después · Cálido</span></div>
+      <span className="compare-disclaimer">Simulación de color · Una misma fotografía</span>
+      <div className="divider" style={{ left: `${value}%` }}></div>
+      <button ref={control} className="wm-ad__btn" role="slider" aria-label="Proporción de tono frío"
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} aria-valuetext={`${value} % frío, ${100-value} % cálido`}
+        aria-describedby="comparison-note" style={{ left: `clamp(25px, ${value}%, 100% - 25px)` }}
+        onKeyDown={e => {
+          const delta = e.shiftKey ? 10 : 1;
+          const steps: Record<string, number> = { ArrowLeft: -delta, ArrowRight: delta, ArrowUp: delta, ArrowDown: -delta, PageDown: -10, PageUp: 10, Home: -100, End: 100 };
+          if (!Object.hasOwn(steps, e.key)) return;
+          e.preventDefault();
+          setValue(clamp(value + steps[e.key]));
+        }}>
+        <svg aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" viewBox="0 0 32 20" width="28"><path d="M11 3 4 10l7 7m10-14 7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>;
 }

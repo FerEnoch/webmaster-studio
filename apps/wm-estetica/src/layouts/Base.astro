@@ -1,34 +1,98 @@
 ---
-/**
- * Wrapper thin sobre el BaseLayout del kit.
- * Toda pagina de la app usa este layout y le pasa el contenido del rubro.
- */
-import BaseLayout from "../components/ui/BaseLayout.astro";
-import StickyCta from "../components/StickyCta.astro";
-import type { RubroContent } from "@lib/types";
+import { ClientRouter } from "astro:transitions";
+import { appPath, appUrl } from "@lib/urls";
+import { requireRubro } from "@lib/rubros";
+import Mark from "../components/Mark.astro";
+import Arrow from "../components/Arrow";
 import "../styles/global.css";
 
-export interface Props {
-  content: RubroContent;
-  title?: string;
-  description?: string;
-  ogType?: string;
-}
-
-const { content, title, description, ogType } = Astro.props;
+interface Props { title: string; description?: string }
+const studio = requireRubro("estetica");
+const { title, description = studio.tagline } = Astro.props;
+const path = appPath(Astro.url.pathname);
+const integrated = import.meta.env.BASE_URL !== "/";
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const image = new URL(appUrl("/lumen/orbita.webp"), Astro.site).href;
+const name = `${title} · LUMEN`;
+const links = [
+  ["Estética", "/estetica"], ["Yoga", "/yoga"], ["Horarios", "/yoga/#horarios"],
+  ["El espacio", "/#espacio"], ["Contacto", "/contacto"],
+];
 ---
-
-<BaseLayout
-  title={title ?? `${content.brand} · ${content.rubro}`}
-  description={description ?? content.tagline}
-  brand={content.brand}
-  theme={content.theme}
-  nav={content.nav}
-  legal={content.legal}
-  contact={content.contact}
-  ogType={ogType}
-  jsonLd={content.jsonLd}
->
-  <StickyCta />
-  <slot />
-</BaseLayout>
+<!doctype html>
+<html lang="es-AR" data-page={path.slice(1) || "inicio"}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{name}</title>
+    <meta name="description" content={`${description} Demostración ficticia de Webmaster Studio.`} />
+    <meta name="theme-color" content={path === "/" ? studio.palette.bg : "#f8f5ee"} />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={appUrl("/lumen.svg")} type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LUMEN · Demostración" />
+    <meta property="og:title" content={name} />
+    <meta property="og:description" content={`${description} Estudio ficticio.`} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org", "@type": "WebPage", name, url: canonical,
+      description: `Demostración ficticia. ${description}`, inLanguage: "es-AR",
+    })} />
+    <ClientRouter />
+  </head>
+  <body>
+    <a href="#contenido" class="skip">Ir al contenido</a>
+    <header class="mast" data-wm-header>
+      <div class="mast-inner wrap">
+        <a class="brand" href={appUrl("/")} aria-label="LUMEN · Inicio"><Mark />LUMEN</a>
+        <button class="menu-toggle" aria-label="Menú de navegación" aria-expanded="false" aria-controls="navigation">
+          <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" aria-hidden="true"><path d="M1 8h22M1 16h22"/></svg>
+        </button>
+        <nav id="navigation" aria-label="Principal">
+          {links.map(([label, href]) => <a href={appUrl(href)} aria-current={path === href ? "page" : undefined}>{label}</a>)}
+          {integrated && <a class="studio-return" href="/" data-astro-reload>Volver al portfolio <Arrow /></a>}
+        </nav>
+        <a class="reserve-link" data-book href={appUrl("/reservar")} aria-current={path === "/reservar" ? "page" : undefined}>Reservar turno <Arrow /></a>
+      </div>
+    </header>
+    <main id="contenido" tabindex="-1"><slot /></main>
+    <footer class="base">
+      <div class="wrap">
+        <div class="footer-head">
+          <a class="brand" href={appUrl("/")}><Mark />LUMEN</a>
+          <a class="text-link" data-book href={appUrl("/reservar")}>Consultar disponibilidad <Arrow /></a>
+        </div>
+        <nav aria-label="Pie de página">
+          {links.map(([label, href]) => <a href={appUrl(href)}>{label}</a>)}
+          <a href={appUrl("/#selector")}>Buscar por preferencias</a>
+          <a href={appUrl("/contacto/#faq")}>Preguntas frecuentes</a>
+          <a href={appUrl("/legal")}>Información legal</a>
+          <a href={appUrl("/legal/#baja")}>Cancelaciones</a>
+        </nav>
+        <div class="footer-end">
+          <span>Demostración de Webmaster Studio · Estudio ficticio y reservas simuladas.</span>
+          {integrated && <a href="/" data-astro-reload>Volver al portfolio <Arrow /></a>}
+        </div>
+      </div>
+    </footer>
+    <div class="light-sweep" aria-hidden="true"></div>
+    <script>
+      import { init } from "../lib/motion";
+      let teardown: (() => void) | undefined;
+      document.addEventListener("astro:page-load", () => {
+        teardown?.();
+        teardown = init();
+      });
+      document.addEventListener("astro:before-swap", () => {
+        teardown?.();
+        teardown = undefined;
+      });
+      document.addEventListener("astro:after-swap", () => {
+        document.querySelector(".light-sweep")?.classList.add("reveal");
+      });
+    </script>
+  </body>
+</html>

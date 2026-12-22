@@ -1,0 +1,26 @@
+---
+import { faq } from "../content/estetica";
+import { appUrl } from "@lib/urls";
+interface Props { full?: boolean }
+const { full = false } = Astro.props;
+---
+<section class="wrap section faq" id="faq">
+  <h2>Preguntas <em>frecuentes</em></h2>
+  <div>
+    {faq.slice(0, full ? faq.length : 3).map(([question, answer]) =>
+      <details><summary>{question}</summary><p class="note">{answer}</p></details>)}
+    {!full && <a href={appUrl("/contacto/#faq")} class="text-link">Ver todas las preguntas</a>}
+  </div>
+</section>
+<style>
+  .faq { display: grid; grid-template-columns: .88fr 1.12fr; gap: clamp(2rem,5vw,7rem); border-top: 1px solid var(--rule); }
+  .faq h2 { font-size: clamp(2.7rem,5vw,5.5rem); }
+  details { border-block-end: 1px solid var(--rule); }
+  details:first-child { border-top: 1px solid var(--rule); }
+  summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.5rem 0; font-size: clamp(1.02rem,1.3vw,1.32rem); font-weight: 600; }
+  summary::after { content: "+"; font: 400 1.75rem/1 var(--serif); }
+  details[open] summary::after { content: "−"; }
+  details p { padding-bottom: 2rem; }
+  a { margin-top: 1.25rem; }
+  @media(max-width: 800px) { .faq { grid-template-columns: 1fr; } }
+</style>

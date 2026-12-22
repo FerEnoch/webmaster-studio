@@ -1,139 +1,65 @@
 ---
 import Base from "../layouts/Base.astro";
-import PageHead from "../components/PageHead.astro";
-import { estetica } from "../content/estetica";
-
-const { legal } = estetica;
+import { cancellation, comparison, laserCare, money, pack, sena, taxes, yogaCare } from "../content/estetica";
+import { appUrl } from "@lib/urls";
 ---
-
-<Base content={estetica} title={`Legal · ${estetica.brand}`}>
-  <PageHead
-    kicker="Información legal"
-    title="Precios finales, seña, privacidad y baja"
-    subtitle="Datos de la empresa, precios, condiciones de la reserva y cómo pedir la baja de tus datos."
-  />
-
-  <section class="wm-container pb-20">
-    <div class="grid gap-12 lg:grid-cols-[1fr_1.4fr]">
-      <aside class="rounded-wm-lg border border-line p-6">
-        <p class="wm-kicker">La empresa</p>
-        <dl class="mt-5 space-y-3 text-sm">
-          <div>
-            <dt class="text-xs uppercase tracking-[0.14em] text-muted">Razón social</dt>
-            <dd class="mt-1">{legal.company}</dd>
-          </div>
-          <div>
-            <dt class="text-xs uppercase tracking-[0.14em] text-muted">CUIT</dt>
-            <dd class="mt-1">{legal.cuit}</dd>
-          </div>
-          <div>
-            <dt class="text-xs uppercase tracking-[0.14em] text-muted">Domicilio</dt>
-            <dd class="mt-1">{legal.address}</dd>
-          </div>
-          <div>
-            <dt class="text-xs uppercase tracking-[0.14em] text-muted">Teléfono</dt>
-            <dd class="mt-1">{legal.phone}</dd>
-          </div>
-          <div>
-            <dt class="text-xs uppercase tracking-[0.14em] text-muted">Email</dt>
-            <dd class="mt-1">{legal.email}</dd>
-          </div>
-        </dl>
-
-        <p class="mt-6 border-t border-line pt-4 text-xs text-muted">
-          Demo de portfolio: la razón social, el CUIT y el domicilio son
-          ficticios.
-        </p>
-      </aside>
-
-      <div class="space-y-12">
-        <article id="precios">
-          <p class="wm-kicker">Precios</p>
-          <h2 class="wm-display mt-4 text-3xl">Precios finales con impuestos</h2>
-          <p class="mt-4 text-muted">{legal.taxNote}</p>
-          <p class="mt-4 text-muted">
-            El precio que ves en cada tratamiento y en cada clase es el que
-            pagás: no se suman cargos en recepción. La seña de la reserva online
-            se descuenta del total, nunca se cobra aparte.
-          </p>
-        </article>
-
-        <article id="terminos">
-          <p class="wm-kicker">Condiciones</p>
-          <h2 class="wm-display mt-4 text-3xl">Términos y condiciones</h2>
-          <ul class="mt-5 space-y-3">
-            {
-              legal.terms?.map((t) => (
-                <li class="flex gap-3 text-muted">
-                  <span aria-hidden="true" class="text-accent">→</span>
-                  <span>{t}</span>
-                </li>
-              ))
-            }
-          </ul>
-        </article>
-
-        <article id="cortesia">
-          <p class="wm-kicker">Lo que prometemos</p>
-          <h2 class="wm-display mt-4 text-3xl">Fotos y resultados</h2>
-          <p class="mt-4 text-muted">
-            La comparativa de antes y después que aparece en esta web es una
-            simulación visual generada con un filtro de color sobre una foto de
-            stock. No son imágenes de clientas ni resultados reales del estudio.
-            Las reseñas, los turnos libres y la ocupación que se muestran son
-            datos de demostración.
-          </p>
-        </article>
-
-        <article id="privacidad">
-          <p class="wm-kicker">Privacidad</p>
-          <h2 class="wm-display mt-4 text-3xl">Política de privacidad</h2>
-          <ul class="mt-5 space-y-3">
-            {
-              legal.privacy?.map((t) => (
-                <li class="flex gap-3 text-muted">
-                  <span aria-hidden="true" class="text-accent">→</span>
-                  <span>{t}</span>
-                </li>
-              ))
-            }
-          </ul>
-        </article>
-
-        <article id="baja">
-          <p class="wm-kicker">Arrepentimiento y baja</p>
-          <h2 class="wm-display mt-4 text-3xl">Botón de baja</h2>
-          <p class="mt-4 text-muted">{legal.withdrawal.note}</p>
-          <p class="mt-3 text-sm text-muted">{legal.withdrawal.resolution}</p>
-          <p class="mt-5 text-sm text-muted">
-            El botón está en el pie de página de todas las páginas. También
-            podés escribirnos a{" "}
-            <a href={`mailto:${legal.email}`} class="text-accent underline underline-offset-4">
-              {legal.email}
-            </a>{" "}
-            y lo tramitamos por email.
-          </p>
-        </article>
-
-        <article id="defensa">
-          <p class="wm-kicker">Defensa del Consumidor</p>
-          <h2 class="wm-display mt-4 text-3xl">Ante un problema</h2>
-          <p class="mt-4 text-muted">
-            Si algo no salió como esperabas, escribinos primero: resolvemos en
-            el momento. Si no llegamos a un acuerdo, podés iniciar un reclamo
-            ante{" "}
-            <a
-              href={legal.consumerDefense.url}
-              target="_blank"
-              rel="noreferrer noopener"
-              class="text-accent underline underline-offset-4"
-            >
-              {legal.consumerDefense.label}
-            </a>
-            .
-          </p>
-        </article>
-      </div>
+<Base title="Información legal" description="Condiciones de la simulación local, privacidad y precios de referencia.">
+  <div class="wrap section legal">
+    <header>
+      <p class="eyebrow">Lumen · Demostración</p>
+      <h1>Información <em>legal</em></h1>
+      <nav aria-label="Información legal">
+        <a href="#terminos">Condiciones de reserva</a>
+        <a href="#precios">Precios y seña</a>
+        <a href="#baja">Cancelaciones</a>
+        <a href="#privacidad">Privacidad</a>
+        <a href="#cortesia">Fotografías y servicios</a>
+      </nav>
+    </header>
+    <div>
+      <article id="terminos">
+        <h2>Condiciones de reserva</h2>
+        <p>LUMEN es una marca ficticia del portfolio de Webmaster Studio. Los horarios, cupos y perfiles del equipo son de ejemplo. El sitio no representa un establecimiento real.</p>
+        <p>La simulación termina al generar un pase con código. No se contrata ningún servicio, se ocupa un turno ni se procesa un pago.</p>
+      </article>
+      <article id="precios">
+        <h2>Precios y seña</h2>
+        <p>{taxes} La seña ilustrativa de {money(sena)} se aplica a todos los turnos de la agenda. {cancellation}</p>
+        <p>El pack de {pack.classes} clases de yoga vence a los {pack.days} días corridos desde la primera clase. El pack de seis sesiones de láser tiene una vigencia de 12 meses y se descuenta una sesión por inasistencia dentro del plazo de 48 horas.</p>
+        <p>La agenda incluye los seis tratamientos principales y las cuatro clases a tarifa regular. El pack de yoga, la primera clase y las modalidades breves de manicura y masaje son referencias informativas.</p>
+      </article>
+      <article id="baja">
+        <h2>Cancelaciones</h2>
+        <p>La opción «Cancelar reserva simulada» al pie del pase borra la selección de esa vista. También se puede salir de la página. No hay una compra que anular ni un importe que devolver.</p>
+        <a class="text-link" href={appUrl("/reservar")}>Ir a la agenda</a>
+      </article>
+      <article id="privacidad">
+        <h2>Privacidad</h2>
+        <p>La demo no solicita datos personales ni de salud. Las preferencias del buscador y el comprobante se mantienen en la memoria de la página. La aplicación no los guarda en el dispositivo ni los envía a terceros.</p>
+        <p>El enlace a la agenda puede incluir el identificador de una actividad y el de un horario de demostración. Como cualquier dirección visitada, puede aparecer en el historial del navegador. No se crea una cuenta ni se envían recordatorios.</p>
+      </article>
+      <article id="cortesia">
+        <h2>Fotografías y servicios</h2>
+        <p>Las fotografías de Unsplash son ilustrativas. Las personas retratadas no representan al equipo ni a pacientes. {comparison}</p>
+        <p>La información es general. Para evaluar la conveniencia de una actividad o un tratamiento hace falta consultar con un profesional cualificado. {laserCare}</p>
+        <p>{yogaCare} La guía de respiración es opcional y no sustituye la atención profesional.</p>
+      </article>
+      <article id="defensa">
+        <h2>Información al consumidor</h2>
+        <a href="https://www.argentina.gob.ar/produccion/defensadelconsumidor" rel="noreferrer noopener" target="_blank" class="text-link">Defensa del Consumidor (sitio oficial)</a>
+      </article>
     </div>
-  </section>
+  </div>
 </Base>
+<style>
+  .legal { display: grid; grid-template-columns: 1fr 1.3fr; align-items: start; gap: clamp(3rem,7vw,9rem); padding-top: clamp(3rem,6vw,6rem); }
+  h1 { font-size: clamp(3.3rem,6vw,7rem); }
+  h2 { font-size: clamp(2rem,3.3vw,3.9rem); margin-bottom: 1.5rem; }
+  header { position: sticky; top: calc(var(--nav) + 15px); }
+  nav { display: grid; justify-items: start; margin-top: 2rem; }
+  nav a { padding: .65rem 0; text-decoration: underline; text-underline-offset: .32rem; }
+  article { max-width: 65ch; }
+  article + article { padding-top: 2.5rem; margin-top: 2.5rem; border-top: 1px solid var(--rule); }
+  article p { color: var(--dim); margin-bottom: 1rem; line-height: 1.8; }
+  @media(max-width:800px) { .legal { grid-template-columns: 1fr; } header { position: static; } }
+</style>

@@ -1,82 +1,20 @@
-/**
- * Helpers de medios + pool de IDs VERIFICADOS.
- *
- * REGLA DEL REPO: no se scrapea mixkit.co. Se usan los IDs de esta tabla,
- * que fueron verificados con `curl -sI -m 15 <url>` (HTTP 200) y revisados
- * por poster. Maximo 6 videos y 8 fotos por app.
- *
- * - Video Mixkit:  https://assets.mixkit.co/videos/{id}/{id}-720.mp4
- * - Poster Mixkit: https://assets.mixkit.co/videos/{id}/{id}-thumb-720-0.jpg
- * - Foto Unsplash:  https://images.unsplash.com/photo-{id}?auto=format&fit=crop&w={w}
- */
+import { appUrl } from "./urls";
 
-/** URL del video 720p de Mixkit. */
-export function video(id: number): string {
-  return `https://assets.mixkit.co/videos/${id}/${id}-720.mp4`;
+// Local WebP renditions of the original Unsplash photographs (unsplash.com/license).
+const photos = {
+  retrato: ["1601412436009-d964bd02edbc", "Retrato de estudio sobre fondo oscuro", 1500],
+  facial: ["1570172619644-dfd03ed5d881", "Aplicación de una mascarilla con pincel", 800],
+  aceite: ["1515377905703-c4788e51af15", "Aceite de un frasco de vidrio ámbar sobre la palma de una mano", 800],
+  movimiento: ["1518611012118-696072aa579a", "Práctica grupal sobre esterillas junto a los ventanales", 800],
+  sala: ["1560750588-73207b1ef5b8", "Ambiente de descanso con madera, vegetación y luz natural", 961],
+  materiales: ["1540555700478-4be289fbecef", "Toalla de algodón junto a un dispensador y tulipanes", 800],
+} as const;
+
+export type Photo = keyof typeof photos;
+export function photo(name: Photo, sizes = "(max-width: 720px) 100vw, 50vw") {
+  const path = appUrl(`/lumen/${name}-1200.webp`);
+  return {
+    src: path, srcSet: `${path.replace("1200.", "540.")} 540w, ${path} 1200w`,
+    sizes, alt: photos[name][1], width: 1200, height: photos[name][2],
+  };
 }
-
-/** URL del poster de un video de Mixkit. */
-export function poster(id: number): string {
-  return `https://assets.mixkit.co/videos/${id}/${id}-thumb-720-0.jpg`;
-}
-
-/** URL de una foto de Unsplash. */
-export function img(id: string, w = 1200, h?: number): string {
-  const extra = h ? `&h=${h}` : "";
-  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}${extra}&q=75`;
-}
-
-/**
- * Pool de medios verificados por rubro.
- *
- * `videos`: ids de Mixkit (720p). `photos`: ids de Unsplash.
- * Todos devuelven HTTP 200 (video + poster). Revisá el poster antes de
- * usarlo (el id no garantiza que la imagen sea del rubro).
- *
- * Cuando agregues un medio nuevo, verifica y sumalo aca:
- *   curl -sI -m 15 "https://assets.mixkit.co/videos/1234/1234-720.mp4"
- *   curl -sI -m 15 "https://assets.mixkit.co/videos/1234/1234-thumb-720-0.jpg"
- */
-export const VERIFIED: Record<string, { videos: number[]; photos: string[] }> = {
-  concesionario: {
-    videos: [4189, 4191, 4207, 4227],
-    photos: [
-      "1515187029135-18ee286d815b",
-      "1493238792000-8113da705763",
-      "1503376780353-7e6692767b70",
-      "1449965408869-eaa3f722e40d",
-    ],
-  },
-  lavadero: {
-    videos: [4345, 4189],
-    photos: ["1637430308606-86576d8fef3c", "1600661653561-629509216228", "1558618666-fcd25c85cd64", "1521543387600-c745f8e83d77"],
-  },
-  estetica: {
-    // Pool sincronizado con el contenido real (2026-11-19): sin resorts ni
-    // fitness. Hero 4258 (relaxing), rodillo 4210, labios 4212. Las 8 fotos
-    // son las de `fotos` en content/estetica.ts, todas HTTP 200.
-    videos: [4258, 4210, 4212],
-    photos: [
-      "1601412436009-d964bd02edbc", // piel (comparativa)
-      "1570172619644-dfd03ed5d881", // tratamiento en curso
-      "1515377905703-c4788e51af15", // producto (sérum)
-      "1599447421416-3414500d18a5", // sala de yoga
-      "1518611012118-696072aa579a", // clase grupal
-      "1560750588-73207b1ef5b8", // salón cálido
-      "1573497019940-1c28c88b4f3e", // equipo (retrato)
-      "1540555700478-4be289fbecef", // insumos del gabinete
-    ],
-  },
-  universidad: {
-    videos: [3099, 3119, 3120, 3056],
-    photos: ["1519452575417-564c1401ecc0", "1541339907198-e08756dedf3f", "1562774053-701939374585", "1523240795612-9a054b0db644"],
-  },
-  inmobiliaria: {
-    videos: [3090, 3092, 3046, 3056],
-    photos: ["1560518883-ce09059eeffa", "1512917774080-9991f1c4c750", "1600596542815-ffad4c1539a9", "1600607687939-ce8a6c25118c"],
-  },
-  arquitectura: {
-    videos: [3256, 3091, 3093, 3036],
-    photos: ["1487958449943-2429e8be8625", "1497366754035-f200968a6e72", "1600585154340-be6161a56a0c", "1518005020951-eccb494ad742"],
-  },
-};

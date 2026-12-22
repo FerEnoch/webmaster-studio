@@ -8,10 +8,13 @@ import { appConfig } from "../../scripts/site-config.mjs";
 
 export default defineConfig({
   ...appConfig("estetica"),
+  devToolbar: { enabled: false },
   server: { port: 3023, host: true },
   preview: { port: 3023, host: true },
   integrations: [react()],
   vite: {
+    // A production Astro check must not replace the running server's JSX dev runtime.
+    cacheDir: `node_modules/.vite-${process.env.NODE_ENV === "production" ? "production" : "development"}`,
     // Tailwind v4 como plugin de Vite (no PostCSS).
     plugins: [tailwindcss()],
     resolve: {

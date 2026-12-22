@@ -1,0 +1,65 @@
+.treatment-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; padding: clamp(3rem,5.6vw,7rem) 0 3rem; }
+.treatment-title h1 { font-size: clamp(3.7rem,6.65vw,8.3rem); }
+.treatment-title em, .before em { color: var(--wine); }
+.treatment-title .fine { max-width: 28ch; }
+.explorer { display: grid; grid-template-columns: 1fr 1.04fr; gap: 2.75rem 5vw; align-items: start; padding-bottom: var(--space); }
+.zones { grid-column: 1/-1; display: flex; justify-content: space-between; border-block: 1px solid var(--rule); }
+.zones button { display: flex; gap: 1rem; padding: 1.15rem .5rem; align-items: center; position: relative; font-weight: 600; transition: color .26s; }
+.zones button:is(:hover,[aria-pressed="true"]) { color: var(--wine); }
+.zones button[aria-pressed="true"]::after { content: ""; height: 2px; background: currentColor; position: absolute; bottom: -1px; inset-inline: 0; }
+.index-list { position: sticky; top: calc(var(--nav) + 12px); }
+.index-list .label { color: var(--wine); display: block; margin-bottom: 1.3rem; }
+.index-list h2 { font-size: clamp(1.6rem,2.15vw,2.55rem); line-height: 1.16; letter-spacing: -.015em; text-wrap: initial; }
+.index-list button {
+  width: 100%; display: grid; grid-template-columns: auto 1fr auto 20px; gap: 1rem; align-items: center;
+  text-align: left; padding: 1.16rem .8rem; border-top: 1px solid var(--rule); transition: background .22s;
+}
+.index-list h2:last-of-type { border-bottom: 1px solid var(--rule); }
+.index-list .price, .index-list small,.index-number { font-family: "Manrope Variable", sans-serif; letter-spacing: 0; font-size: clamp(.95rem,1.2vw,1.25rem); }
+.index-list small,.index-number { font-weight: 500; font-size: .77rem; color: var(--dim); display: block; }
+.index-list small { margin-top: .27rem; }
+.index-list .arrow { rotate: 45deg; width: 17px; }
+.index-list button:hover { background: #f1e8e2; }
+.index-list button[aria-pressed="true"] { background: var(--petal); color: #622f37; }
+.index-list button[aria-pressed="true"] .arrow { rotate: 0deg; }
+.index-list .fine { margin-top: 1.4rem; max-width: 54ch; }
+.treatment-photo { height: clamp(230px,23vw,425px); position: relative; background: var(--petal); overflow: hidden; }
+.treatment-photo img { width: 100%; height: 100%; object-position: 50% 39%; animation: develop .55s var(--ease); }
+.treatment-photo .label { position: absolute; bottom: 1rem; left: 1rem; padding: .48rem .8rem; background: var(--paper); font-size: .65rem; }
+@keyframes develop { from { transform: scale(1.045); opacity: .72; } }
+.facial-options { display: flex; gap: 1.35rem; }
+.facial-options button { font-size: .84rem; min-height: 46px; border-bottom: 2px solid transparent; }
+.facial-options [aria-pressed="true"] { border-color: currentColor; color: var(--wine); font-weight: 700; }
+.treatment-copy { animation: detail .36s var(--ease); padding-top: 1.45rem; }
+.treatment-copy .display { font-size: clamp(2.3rem,3.45vw,4rem); }
+.treatment-copy .price { margin: .7rem 0 1.15rem; color: var(--wine); }
+.treatment-copy ul { list-style: disc; display: grid; gap: .58rem; padding-left: 1.18rem; font-size: .94rem; margin: 1rem 0; }
+.treatment-copy .actions { margin-top: 1.5rem; }
+.treatment-copy .text-link { display: none; }
+.before { background: var(--petal); padding-block: calc(var(--space) * .76); }
+.before .wrap { display: grid; grid-template-columns: 1fr 1.04fr; gap: 2rem 5vw; }
+.before p { margin-bottom: 1rem; }
+@media(max-width: 1150px) {
+  .index-list button { gap: .6rem; padding-inline: .4rem; }
+  .zones button { gap: .5rem; }
+}
+@media(max-width: 840px) {
+  .treatment-title { display: block; padding-bottom: 1.4rem; }
+  .treatment-title .fine { margin-top: 1.2rem; max-width: none; }
+  .explorer,.before .wrap { grid-template-columns: 1fr; gap: 1.7rem; }
+  .explorer #detalle { grid-row: 2; padding-bottom: 1.8rem; }
+  .index-list { position: static; }
+  .zones button { flex-direction: column; font-size: .78rem; padding: .85rem .2rem; }
+  .treatment-copy .text-link { display: inline-flex; }
+  .treatment-photo { height: clamp(210px,53vw,360px); }
+  .index-list .arrow { rotate: -45deg; }
+}
+@media(max-width: 480px) {
+  .zones svg { width: 32px; height: 32px; }
+  .zones button { font-size: .69rem; }
+  .index-list button { grid-template-columns: 1fr auto 15px; }
+  .index-number { display: none; }
+  .index-list h2 { font-size: 1.46rem; }
+  .index-list .price { font-size: .86rem; }
+  .treatment-title h1 { font-size: 3.45rem; }
+}
