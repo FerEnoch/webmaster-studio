@@ -1,10 +1,11 @@
-// Run with node --test against the integrated local preview, in fresh Chrome contexts.
+// Run from the repo root against the integrated local preview, in fresh Chrome contexts:
+// TRAMA_URL=http://127.0.0.1:4321/demos/tiendas-ecommerce/ node --test apps/wm-tiendas-ecommerce/tests/storefront.browser.mjs
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
 import { CART_KEY, PRODUCTS, formatPrice } from "../src/lib/shop.ts";
 
-const base = "http://127.0.0.1:3029/demos/tiendas-ecommerce/";
+const base = process.env.TRAMA_URL ?? "http://127.0.0.1:3029/demos/tiendas-ecommerce/";
 const hoodie = "producto/hoodie-capucha/";
 let browser;
 before(async () => { browser = await chromium.launch({ channel: "chrome" }); });
@@ -200,8 +201,25 @@ test("failed removal is recoverable and confirmation only ever produces one loca
 });
 
 test("the built 404 offers local recovery and the storefront has no direct commercial contacts", async (t) => {
-  const p = await visit(t, "404/");
+  // The integrated preview serves the root site's 404 for missing routes, not TRAMA's static page.
+  const p = await visit(t, "404.html");
+  assert.equal(p.url(), base + "404.html");
+  assert.equal(await text(p, "h1"), "Página no encontrada");
   assert.equal(await p.locator("main a[href*='/carrito/']").count(), 1);
+  for (const [name, path, heading] of [
+    ["Ver mi carrito", "carrito/", "Lo que elegiste"],
+    ["Volver al catálogo", "catalogo/", "Catálogo"],
+  ]) {
+    const link = p.locator("main").getByRole("link", { name, exact: true });
+    assert.equal(await link.getAttribute("href"), new URL(path, base).pathname);
+    await link.click();
+    assert.equal(p.url(), base + path);
+    assert.equal(await text(p, "h1"), heading);
+    await p.goBack();
+  }
+  const missing = await p.request.get(base + "ruta-inexistente/", { maxRedirects: 0 });
+  assert.equal(missing.status(), 404);
+
   for (const path of ["", "contacto/", "legal/", "envios/"]) {
     await p.goto(base + path);
     assert.doesNotMatch(await p.content(), /mailto:|tel:|wa\.me|Fitz Roy|\+54\s?11/);
