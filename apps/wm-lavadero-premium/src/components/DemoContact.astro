@@ -1,0 +1,13 @@
+---
+import { demoContactHref } from "@lib/demo-contact";
+
+interface Props {
+  class: string;
+}
+---
+
+<a href={demoContactHref} aria-label="Consulta de prueba" class={Astro.props.class}>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+    <path d="M20 5H4v11h4v4l5-4h7zM8 9h8m-8 3h5" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+</a>

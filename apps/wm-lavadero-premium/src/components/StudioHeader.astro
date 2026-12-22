@@ -1,0 +1,114 @@
+---
+import { isIntegratedDemo, type StudioNavItem } from "@lib/navigation";
+import type { NavItem } from "@lib/types";
+import { demoContactHref } from "@lib/demo-contact";
+import { appUrl } from "@lib/urls";
+
+interface Props {
+  brand: string;
+  nav: StudioNavItem[];
+  booking: NavItem;
+}
+
+const { brand, nav, booking } = Astro.props;
+---
+
+<header class="gg-studio-header" data-wm-header>
+  <div class="wm-container gg-header-layout">
+    <a class="gg-wordmark" href={appUrl("/")}>
+      <span class="gg-wordmark-name">{brand}</span>
+      <span class="gg-wordmark-note">Demo de portfolio</span>
+    </a>
+    <button class="gg-menu-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="wm-menu-mobile">
+      <span class="sr-only">Menú</span>
+      <span class="gg-menu-icon" aria-hidden="true"></span>
+    </button>
+    <nav class="gg-studio-nav" id="wm-menu-mobile" aria-label="Principal" data-wm-menu-panel data-open="false">
+      <ul>
+        {nav.map(({ href, label, current }) => (
+          <li><a href={href} aria-current={current ? "page" : undefined} data-wm-menu-link>{label}</a></li>
+        ))}
+        <li class="gg-nav-mobile"><a href={demoContactHref} data-wm-menu-link>Consulta de prueba</a></li>
+        {isIntegratedDemo && (
+          <li><a class="gg-studio-return" href="/" data-astro-reload data-wm-menu-link>
+            Ir a Webmaster Studio <span aria-hidden="true">↗</span>
+          </a></li>
+        )}
+      </ul>
+    </nav>
+    <a class="gg-btn gg-header-book" href={appUrl(booking.href)} aria-label={booking.label}>
+      <span class="gg-book-full">{booking.label}</span>
+      <span class="gg-book-compact" aria-hidden="true">Reservar</span>
+    </a>
+  </div>
+</header>
+
+<script>
+  import { isPlainLinkClick } from "../lib/navigation";
+
+  // One disclosure for touch and keyboard, backed by normal links when JS is off.
+  let dispose = () => {};
+
+  function setupHeader() {
+    dispose();
+    const header = document.querySelector<HTMLElement>(".gg-studio-header");
+    const panel = header?.querySelector<HTMLElement>("[data-wm-menu-panel]");
+    const toggle = header?.querySelector<HTMLButtonElement>("[data-nav-toggle]");
+    if (!header || !panel || !toggle) return;
+
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    const desktop = matchMedia("(min-width: 56rem)");
+    const open = () => panel.dataset.open === "true";
+    const setOpen = (value: boolean, restoreFocus = false) => {
+      if (restoreFocus) toggle.focus({ preventScroll: true });
+      panel.dataset.open = String(value);
+      toggle.setAttribute("aria-expanded", String(value));
+      if (value) {
+        const firstLink = panel.querySelector<HTMLElement>("[aria-current='page']") ?? panel.querySelector("a");
+        firstLink?.focus({ preventScroll: true });
+      }
+    };
+
+    const updateSurface = () => { header.dataset.scrolled = String(window.scrollY > 24); };
+    header.dataset.ready = "true";
+    updateSurface();
+    window.addEventListener("scroll", updateSurface, { passive: true, signal });
+    desktop.addEventListener("change", () => {
+      if (desktop.matches) {
+        if (document.activeElement === toggle) panel.querySelector<HTMLElement>("a")?.focus();
+        setOpen(false);
+      } else if (panel.contains(document.activeElement)) {
+        toggle.focus();
+      }
+    }, { signal });
+
+    toggle.addEventListener("click", () => setOpen(!open()), { signal });
+    panel.addEventListener("click", (event) => {
+      if (open() && isPlainLinkClick(event) && event.target instanceof Element && event.target.closest("a")) {
+        setOpen(false, true);
+      }
+    }, { signal });
+    document.addEventListener("keydown", (event) => {
+      if (!open() || event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      setOpen(false, true);
+    }, { signal });
+    document.addEventListener("focusin", (event) => {
+      if (open() && event.target instanceof Node && event.target !== toggle && !panel.contains(event.target)) {
+        setOpen(false);
+      }
+    }, { signal });
+    document.addEventListener("pointerdown", (event) => {
+      if (open() && event.target instanceof Node && !header.contains(event.target)) {
+        const restoreFocus = panel.contains(document.activeElement);
+        setOpen(false, restoreFocus);
+      }
+    }, { signal });
+    dispose = () => listeners.abort();
+  }
+
+  setupHeader();
+  document.addEventListener("astro:before-swap", () => dispose());
+  document.addEventListener("astro:after-swap", setupHeader);
+</script>

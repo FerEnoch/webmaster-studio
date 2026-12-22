@@ -1,0 +1,103 @@
+---
+import { isIntegratedDemo, type StudioNavItem } from "@lib/navigation";
+import type { LavaderoContent } from "../content/lavadero-premium";
+import { demoContactHref } from "@lib/demo-contact";
+import { appUrl } from "@lib/urls";
+
+interface Props {
+  brand: string;
+  nav: StudioNavItem[];
+  legal: LavaderoContent["legal"];
+  hours: string;
+}
+
+const { brand, nav, legal, hours } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer class="gg-studio-footer">
+  <div class="wm-container">
+    <div class="gg-footer-layout">
+      <div class="gg-footer-brand">
+        <p class="gg-display">{brand}</p>
+        <p>Marca ficticia · Demo de portfolio</p>
+        <a href={demoContactHref} class="gg-text-link">Consulta de prueba <span aria-hidden="true">↗</span></a>
+      </div>
+
+      <nav aria-label="Pie de página">
+        <p class="gg-label">Secciones</p>
+        <ul class="gg-footer-nav">
+          {nav.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}
+        </ul>
+      </nav>
+
+      <div>
+        <p class="gg-label">Horarios de muestra</p>
+        <ul class="gg-footer-contact">
+          {hours.split(" · ").map((schedule) => <li>{schedule}</li>)}
+        </ul>
+      </div>
+    </div>
+
+    <div class="gg-footer-legal">
+      {legal.pricesIncludeTaxes && (
+        <p>{legal.taxNote ?? "Todos los precios publicados incluyen impuestos."}</p>
+      )}
+      {legal.withdrawal.enabled && (
+        <details>
+          <summary>{legal.withdrawal.label}</summary>
+          <div class="gg-withdrawal">
+            <p>{legal.withdrawal.note}</p>
+            <p>{legal.withdrawal.resolution}</p>
+            <form data-wm-baja-form autocomplete="off">
+              <label>DNI
+                <input required inputmode="numeric" placeholder="00.000.000" />
+              </label>
+              <label>Email de la compra
+                <input required type="email" placeholder="cliente@example.invalid" />
+              </label>
+              <button type="submit" class="gg-btn gg-btn--ghost" disabled>Simular baja</button>
+              <p>Simulación local. No se envían datos.</p>
+            </form>
+            <p data-wm-baja-done hidden tabindex="-1">
+              Solicitud simulada. En la demo no se guarda ningún dato.
+            </p>
+          </div>
+        </details>
+      )}
+    </div>
+
+    <div class="gg-footer-colophon">
+      <ul>
+        {legal.documents.map((doc) => <li><a href={appUrl(doc.href)}>{doc.label}</a></li>)}
+        <li><a href={legal.consumerDefense.url} target="_blank" rel="noreferrer noopener">{legal.consumerDefense.label}</a></li>
+      </ul>
+      {isIntegratedDemo && <a href="/" data-astro-reload>Volver al portfolio <span aria-hidden="true">↗</span></a>}
+      <p>&copy; {year} {brand}</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Run before the ClientRouter's bubbling submit listener. No demo data leaves this form.
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches("[data-wm-baja-form]")) return;
+    event.preventDefault();
+
+    const done = form.parentElement?.querySelector<HTMLElement>("[data-wm-baja-done]");
+    if (!done) return;
+    form.reset();
+    form.hidden = true;
+    done.hidden = false;
+    done.focus({ preventScroll: true });
+  }, { capture: true });
+
+  function enableWithdrawal() {
+    const button = document.querySelector<HTMLButtonElement>("[data-wm-baja-form] button");
+    if (button) button.disabled = false;
+  }
+
+  enableWithdrawal();
+  document.addEventListener("astro:page-load", enableWithdrawal);
+</script>
