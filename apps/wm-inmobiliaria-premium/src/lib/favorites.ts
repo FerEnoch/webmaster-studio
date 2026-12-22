@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { propertySlugs } from "./properties";
 
-export const FAVORITES_KEY = "estudio-real-state:favorites:v1";
+const FAVORITES_KEY = "estudio-real-state:favorites:v1";
 export const FAVORITES_EVENT = "estudio-real-state:favorites-changed";
 
 export function readFavorites(): string[] {
@@ -12,7 +12,10 @@ export function readFavorites(): string[] {
       : [];
     if (JSON.stringify(parsed) !== JSON.stringify(valid)) localStorage.setItem(FAVORITES_KEY, JSON.stringify(valid));
     return valid;
-  } catch {
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      try { localStorage.removeItem(FAVORITES_KEY); } catch { /* Storage is blocked. */ }
+    }
     return [];
   }
 }
@@ -25,7 +28,8 @@ export function toggleFavorite(slug: string): string[] {
     localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
     window.dispatchEvent(new CustomEvent(FAVORITES_EVENT, { detail: next }));
   } catch {
-    // Storage can be unavailable in privacy modes; the UI remains non-destructive.
+    window.dispatchEvent(new Event("estudio-real-state:storage-error"));
+    return current;
   }
   return next;
 }
@@ -37,9 +41,11 @@ export function useFavorites() {
     sync();
     window.addEventListener(FAVORITES_EVENT, sync);
     window.addEventListener("storage", sync);
+    window.addEventListener("pageshow", sync);
     return () => {
       window.removeEventListener(FAVORITES_EVENT, sync);
       window.removeEventListener("storage", sync);
+      window.removeEventListener("pageshow", sync);
     };
   }, []);
   return favorites;

@@ -1,128 +1,123 @@
 import { useState } from "react";
-import { alquilerSugerido, cuotaMensual, estimarValuacion } from "../lib/experiences";
+import { ARS_PER_USD, RENT_FACTOR, valuationTerms } from "../lib/experiences";
 import { formatPrice, type Property } from "../lib/properties";
+import { calculate, defaults, fields, number, usd, valid, type Field, type Inputs, type Scenario } from "../lib/scenarios";
+import Visit from "./Visit";
+import Icon from "./Icon";
+import "../styles/finance.css";
 
-/**
- * Simulaciones locales: tasación, cuota y visita. No piden datos personales,
- * no hacen red, no guardan ni envían nada. Todo cálculo ocurre en el navegador.
- */
-export default function Simulators({ property }: { property: Property }) {
-  const [m2, setM2] = useState(property.m2);
-  const [entrada, setEntrada] = useState(30);
-  const [tasa, setTasa] = useState(8);
-  const [anos, setAnos] = useState(20);
-  const [dia, setDia] = useState("Sábado");
-  const [turno, setTurno] = useState("11:00");
-  const [resultadoVisita, setResultadoVisita] = useState<string | null>(null);
+type Props = { property: Property };
+type Entry = { field: Field; values: Inputs; change: (next: Inputs) => void };
 
-  const valuacion = estimarValuacion(m2, property.type, property.barrio);
-  const precioUSD = property.currency === "USD" ? property.price : Math.round(property.price / 1200);
-  const cuota = cuotaMensual(precioUSD, entrada, tasa, anos);
-  const alquiler = alquilerSugerido(precioUSD, property.currency);
+function Amount({ field, values, change }: Entry) {
+  const { label, min, max, step, key } = fields[field];
+  const invalid = !valid(field, values[field]);
+  return <label className="amount">
+    {label}
+    <input type="number" inputMode={step === 1 ? "numeric" : "decimal"} required {...{min,max,step}}
+      {...{[`data-${key}`]:""}} value={values[field]} onChange={e => change({...values,[field]:e.target.value})}
+      aria-invalid={invalid} aria-describedby={invalid ? `error-${key}` : undefined} />
+    {invalid && <span id={`error-${key}`} role="alert">De {number(min)} a {number(max)}, en pasos de {number(step)}.</span>}
+  </label>;
+}
 
-  return (
-    <div className="grid gap-5 lg:grid-cols-3">
-      <form
-        data-simulator-valuacion
-        aria-label="Simulador de valuación"
-        onSubmit={(e) => e.preventDefault()}
-        className="rounded-[24px] bg-sand p-6"
-      >
-        <p className="text-xs tracking-[0.2em] text-ink/50 uppercase">Tasación orientativa</p>
-        <h3 className="mt-2 font-serif text-2xl">¿Cuánto vale una así?</h3>
-        <label className="mt-4 block text-sm">
-          Superficie (m²)
-          <input
-            type="number"
-            min={20}
-            max={10000}
-            value={m2}
-            data-valuacion-m2
-            onChange={(e) => setM2(Math.max(20, Number(e.target.value) || 20))}
-            className="mt-2 w-full rounded-2xl border border-ink/15 bg-white/80 px-4 py-3"
-          />
-        </label>
-        <p data-valuacion-resultado className="mt-4 rounded-2xl bg-ink p-4 text-sm text-ivory" aria-live="polite">
-          Estimación sintética: USD {valuacion.toLocaleString("es-AR")} para {m2} m² en {property.barrio}. No reemplaza una tasación profesional.
-        </p>
-        <p className="mt-3 text-xs text-ink/55">Simulación local. No se guarda ni se envía nada.</p>
-      </form>
+function Chart({ rows, currency = "USD" }: { rows: [string, number][]; currency?: string }) {
+  const scale = Math.max(1, ...rows.map(([,value]) => value));
+  return <figure className="ledger-chart">
+    <svg role="img" aria-label={rows.map(([name,value]) => `${name}: ${currency} ${number(value)}`).join(". ")}
+      viewBox="0 0 400 36" preserveAspectRatio="none">
+      {rows.map(([label,value],i) => <g key={label}>
+        <rect width="400" height="12" y={i*22} fill="currentColor" opacity=".09" />
+        <rect className="ledger-bar" width={400*value/scale} height="12" y={i*22} />
+      </g>)}
+    </svg>
+    <figcaption>{rows.map(([label,value]) => <div key={label}><span>{label}</span><b>{currency} {number(value)}</b></div>)}</figcaption>
+  </figure>;
+}
 
-      <form
-        data-simulator-credito
-        aria-label={property.op === "Alquiler" ? "Simulador de alquiler" : "Simulador de crédito"}
-        onSubmit={(e) => e.preventDefault()}
-        className="rounded-[24px] bg-sand p-6"
-      >
-        <p className="text-xs tracking-[0.2em] text-ink/50 uppercase">
-          {property.op === "Alquiler" ? "Alquiler sugerido" : "Cuota hipotecaria"}
-        </p>
-        <h3 className="mt-2 font-serif text-2xl">
-          {property.op === "Alquiler" ? "¿Cuánto saldría alquilarla?" : "¿Cuánto pagarías por mes?"}
-        </h3>
-        {property.op === "Alquiler" ? (
-          <p data-credito-resultado className="mt-4 rounded-2xl bg-ink p-4 text-sm text-ivory" aria-live="polite">
-            Alquiler sintético sugerido: {property.currency} {alquiler.toLocaleString("es-AR")} por mes. Precio publicado: {formatPrice(property)}.
-          </p>
-        ) : (
-          <>
-            <div className="mt-4 grid grid-cols-3 gap-3 text-sm">
-              <label>
-                Entrada %
-                <input type="number" min={0} max={90} value={entrada} data-credito-entrada onChange={(e) => setEntrada(Number(e.target.value))} className="mt-2 w-full rounded-2xl border border-ink/15 bg-white/80 px-3 py-2" />
-              </label>
-              <label>
-                Tasa %
-                <input type="number" min={0} max={30} step={0.5} value={tasa} data-credito-tasa onChange={(e) => setTasa(Number(e.target.value))} className="mt-2 w-full rounded-2xl border border-ink/15 bg-white/80 px-3 py-2" />
-              </label>
-              <label>
-                Años
-                <input type="number" min={5} max={30} value={anos} data-credito-anos onChange={(e) => setAnos(Number(e.target.value))} className="mt-2 w-full rounded-2xl border border-ink/15 bg-white/80 px-3 py-2" />
-              </label>
-            </div>
-            <p data-credito-resultado className="mt-4 rounded-2xl bg-ink p-4 text-sm text-ivory" aria-live="polite">
-              Cuota sintética: USD {cuota.toLocaleString("es-AR")}/mes con {entrada}% de entrada a {anos} años. Solo una guía, sin bancos ni datos reales.
-            </p>
-          </>
-        )}
-        <p className="mt-3 text-xs text-ink/55">Cálculo en tu navegador. Sin red, sin cuentas, sin historial.</p>
-      </form>
+function Scenarios({ a, b, property, clear }: Props & { a: Scenario; b: Scenario; clear: () => void }) {
+  const sale = property.op === "Venta";
+  const rows: [string, keyof Scenario, string][] = [
+    ["Superficie (m²)", "size", ""], ["Tasación", "estimate", "USD"],
+    ...(sale ? [
+      ["Entrada (%)","deposit",""], ["Entrada","advance","USD"], ["Capital financiado","principal","USD"],
+      ["Tasa anual (%)","rate",""], ["Plazo (años)","years",""], ["Intereses aprox.","interest","USD"],
+    ] : [["Base del alquiler","basis","USD"]]) as [string,keyof Scenario,string][],
+    [sale ? "Cuota mensual" : "Referencia mensual","monthly",property.currency],
+  ];
+  return <section className="scenarios" aria-labelledby="scenario-heading">
+    <div className="split"><h3 id="scenario-heading">Comparación de escenarios</h3>
+      <button type="button" className="text-link" onClick={clear}>Quitar referencia <Icon name="close" /></button>
+    </div>
+    {b.estimate === null || b.monthly === null ? <p role="status">Para comparar, hay que corregir los campos marcados.</p> :
+      <table>
+        <caption>El escenario B se actualiza con los campos de arriba. La diferencia es B menos A.</caption>
+        <thead><tr><th scope="col">Concepto</th><th scope="col">A · Fijo</th><th scope="col">B · Actual</th><th scope="col">Diferencia</th></tr></thead>
+        <tbody>{rows.map(([label,key,unit]) => {
+          const delta = b[key]! - a[key]!;
+          return <tr key={key}>
+            <th scope="row">{label} {unit && <small>({unit})</small>}</th>
+            <td>{number(a[key]!)}</td><td>{number(b[key]!)}</td><td>{delta > 0 ? "+" : ""}{number(delta)}</td>
+          </tr>;
+        })}</tbody>
+      </table>}
+  </section>;
+}
 
-      <form
-        data-simulator-visita
-        aria-label="Simulador de visita"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setResultadoVisita(`Listo: tu visita simulada quedó para el ${dia} a las ${turno}. No agendamos nada real ni pedimos tus datos.`);
-        }}
-        className="rounded-[24px] bg-ink p-6 text-ivory"
-      >
-        <p className="text-xs tracking-[0.2em] text-ivory/50 uppercase">Coordinar visita (demo)</p>
-        <h3 className="mt-2 font-serif text-2xl">Probá el flujo completo</h3>
-        <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-          <label>
-            Día
-            <select value={dia} onChange={(e) => setDia(e.target.value)} data-visita-dia className="mt-2 w-full rounded-2xl border border-ivory/20 bg-transparent px-3 py-2">
-              {["Sábado", "Domingo", "Lunes", "Martes"].map((d) => <option key={d} className="text-black">{d}</option>)}
-            </select>
-          </label>
-          <label>
-            Turno
-            <select value={turno} onChange={(e) => setTurno(e.target.value)} data-visita-turno className="mt-2 w-full rounded-2xl border border-ivory/20 bg-transparent px-3 py-2">
-              {["10:00", "11:00", "15:30", "17:00"].map((t) => <option key={t} className="text-black">{t}</option>)}
-            </select>
-          </label>
+export default function Simulators({ property: p }: Props) {
+  const [values,setValues] = useState(() => defaults(p));
+  const [saved,setSaved] = useState<Scenario | null>(null);
+  const { basePorM2, factorBarrio } = valuationTerms(p.type,p.barrio);
+  const current = calculate(p,values);
+  const { estimate, monthly, advance, principal, interest, size } = current;
+  const sale = p.op === "Venta";
+  const amount = (field: Field) => <Amount field={field} values={values} change={setValues} />;
+  return <>
+    <div className="finance">
+      <form data-simulator-valuacion aria-label="Simulador de valuación" autoComplete="off" onSubmit={e => e.preventDefault()}>
+        <p className="eyebrow">01 · {p.barrio}</p>
+        <h3>Tasación orientativa</h3>
+        <div className="entries">
+          {amount("size")}
+          <p>Base por m² <strong>{usd(basePorM2)}</strong></p>
+          <p>Factor de zona <strong>× {number(factorBarrio)}</strong></p>
         </div>
-        <button type="submit" data-visita-confirmar className="mt-4 w-full rounded-full bg-brass px-4 py-3 text-sm text-white">
-          Simular reserva
-        </button>
-        {resultadoVisita && (
-          <p data-visita-resultado className="mt-4 rounded-2xl bg-ivory/10 p-4 text-sm" aria-live="polite">
-            {resultadoVisita}
-          </p>
-        )}
-        <p className="mt-3 text-xs text-ivory/55">Aviso de demo: no hay atención comercial ni envío de datos.</p>
+        <p className="estimate" data-valuacion-resultado aria-live="polite">
+          {estimate !== null ? <>Estimación sintética: <strong>{usd(estimate)}</strong> para {size} m²</> : "Superficie fuera del intervalo admitido."}
+        </p>
+        {estimate !== null && <Chart rows={[
+          [sale ? "Precio publicado" : "Estimación inicial",sale ? p.price : calculate(p,defaults(p)).estimate!],
+          ["Tasación orientativa",estimate],
+        ]} />}
+        <p className="caveat">Superficie × valor base por tipo × factor de zona. El cálculo se redondea al dólar más cercano. No reemplaza una tasación profesional.</p>
+      </form>
+      <form data-simulator-credito aria-label={sale ? "Simulador de crédito" : "Simulador de alquiler"} autoComplete="off" onSubmit={e => e.preventDefault()}>
+        <p className="eyebrow">02 · {formatPrice(p)}</p>
+        <h3>{sale ? "Crédito hipotecario" : "Alquiler de referencia"}</h3>
+        <div className="entries">
+          {sale ? <>{amount("deposit")}{amount("rate")}{amount("years")}</> :
+            <>{amount("basis")}<p>Factor mensual<strong>{number(RENT_FACTOR*100)} %</strong></p></>}
+        </div>
+        <p className="estimate" data-credito-resultado aria-live="polite">
+          {monthly !== null ? <>{sale ? "Cuota sintética" : "Alquiler sintético sugerido"}: <strong>{p.currency} {number(monthly)}</strong> /mes</> : "Hay valores fuera del intervalo admitido."}
+        </p>
+        {monthly !== null && (sale ? <>
+          <Chart rows={[["Entrada",advance],["Capital financiado",principal]]} />
+          <p className="caveat">Tasa fija sobre el saldo del precio publicado, en {current.years*12} cuotas. Intereses aproximados: {usd(interest)}. Sin gastos, seguros ni ofertas bancarias.</p>
+        </> : <>
+          <Chart currency={p.currency} rows={[["Alquiler publicado",p.price],["Referencia del ejercicio",monthly]]} />
+          <p className="caveat">La base inicial es el alquiler mensual convertido a USD a una tasa ficticia de {number(ARS_PER_USD)} ARS por dólar. Se redondea en USD antes y después de aplicar el factor. El resultado en ARS puede ser muy bajo y carece de valor de mercado.</p>
+        </>)}
       </form>
     </div>
-  );
+    <div className="scenario-actions">
+      <button className="button" disabled={estimate === null || monthly === null} onClick={() => setSaved(current)}>
+        {saved ? "Reemplazar escenario A" : "Fijar escenario A"}<Icon name="compare" />
+      </button>
+      <p role="status">{saved ? "Escenario A fijado. Al editar los valores cambia el escenario B." : "Se pueden comparar dos escenarios mientras esta ficha esté abierta."}</p>
+      <button className="text-link" onClick={() => { setValues(defaults(p)); setSaved(null); }}>Restablecer cálculos</button>
+    </div>
+    {saved && <Scenarios property={p} a={saved} b={current} clear={() => setSaved(null)} />}
+    <Visit property={p} current={current} saved={saved} />
+  </>;
 }

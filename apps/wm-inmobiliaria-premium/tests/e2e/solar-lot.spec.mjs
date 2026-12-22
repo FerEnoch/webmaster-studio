@@ -6,6 +6,114 @@ const LOTE = `${HOME}propiedades/lote-pilar-del-este/`;
 // Keep the global sticky header and nav out of cropped component artifacts only.
 const shotStyle = "body > header, .skip-link, [data-detail-nav] { visibility: hidden; }";
 
+test("WebGL draws on demand and pauses while the plan is selected", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    window.drawCalls = 0;
+    for (const method of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
+      const draw = WebGL2RenderingContext.prototype[method];
+      WebGL2RenderingContext.prototype[method] = function (...args) {
+        window.drawCalls++;
+        return draw.apply(this, args);
+      };
+    }
+  });
+  await page.goto(`${CASA}#terreno`);
+  const lot = page.locator("[data-solar-scene]");
+  const viewer = lot.getByRole("img", { name: "Maqueta ilustrativa del lote en 3D" });
+  await expect(viewer).toBeVisible();
+  const frames = count => page.evaluate(async n => {
+    for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame);
+    return window.drawCalls;
+  }, count);
+  const initial = await frames(4);
+  expect(initial).toBeGreaterThan(0);
+  expect(await frames(20)).toBe(initial);
+  await viewer.press("ArrowRight");
+  const rotated = await frames(4);
+  expect(rotated).toBeGreaterThan(initial);
+  await lot.getByRole("button", { name: "Plano 2D" }).click();
+  await lot.getByRole("button", { name: "Verano" }).click();
+  await lot.getByRole("slider").fill("9");
+  expect(await frames(20)).toBe(rotated);
+  await lot.getByRole("button", { name: "Maqueta 3D" }).click();
+  expect(await frames(4)).toBeGreaterThan(rotated);
+  await expect(lot.locator("canvas")).toHaveCount(1);
+});
+
+test("square references preserve metric scale in the plan and change the rendered volume", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [url, modelArea] of [[LOTE,1200],[`${HOME}propiedades/lote-villa-la-angostura/`,4960]]) {
+    await page.goto(`${url}#terreno`);
+    const lot = page.locator("[data-solar-scene]");
+    const canvas = lot.locator("canvas");
+    const select = name => lot.getByRole("button", { name, exact:true }).click();
+    await expect(canvas).toBeVisible();
+    const initial = await canvas.screenshot({style:shotStyle});
+    await select("Vista superior");
+    const overhead = await canvas.screenshot({style:shotStyle});
+    expect(await changedPixels(page,initial,overhead)).toBeGreaterThan(.05);
+    await select("Plano 2D");
+    // Measure the rendered fill: the boundary and footprint have different stroke widths.
+    const size = locator => locator.evaluate(element => {
+      const { width, height } = element.getBoundingClientRect();
+      return { width, height };
+    });
+    const bounds = await size(lot.locator("[data-lot-boundary]"));
+    for (const value of [100,200,300]) {
+      await select(`${value} m²`);
+      const rect = await size(lot.locator("[data-lot-footprint] rect").first());
+      expect(rect.width).toBeCloseTo(rect.height,1);
+      expect((rect.width*rect.height)/(bounds.width*bounds.height)).toBeCloseTo(value/modelArea,4);
+    }
+    await select("Maqueta 3D");
+    const bigger = await canvas.screenshot({style:shotStyle});
+    expect(await changedPixels(page,overhead,bigger)).toBeGreaterThan(.003);
+    await select("200 m²");
+    await select("Axonométrica");
+    expect(await changedPixels(page,initial,await canvas.screenshot({style:shotStyle}))).toBeLessThan(.003);
+    await expect(lot.getByRole("button",{name:"Reproducir el día"})).toHaveCount(0);
+  }
+});
+
+test("solar reference, playback, measures and guides are synchronized without WebGL", async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const context = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind,...args) {
+      return kind === "webgl2" ? null : context.call(this,kind,...args);
+    };
+  });
+  await page.goto(`${CASA}#terreno`);
+  const lot = page.locator("[data-solar-scene]");
+  const hour = lot.getByRole("slider");
+  const select = name => lot.getByRole("button",{name,exact:true}).click();
+  await expect(lot.getByRole("button",{name:"Reintentar vista 3D"})).toBeEnabled();
+  await select("Fijar referencia");
+  await select("Verano");
+  await select("Mañana");
+  await select("Alternar · Invierno 15:30");
+  await expect(hour).toHaveAttribute("aria-valuetext","15:30");
+  await select("Alternar · Verano 09:00");
+  await expect(hour).toHaveAttribute("aria-valuetext","09:00");
+  await lot.getByLabel("Medidas",{exact:true}).uncheck();
+  await expect(lot.getByText("22 m",{exact:true})).toHaveCount(0);
+  await lot.getByLabel("Guías solares").uncheck();
+  await expect(lot.locator("[data-lot-sun]")).toHaveCount(0);
+  await expect(lot.locator("[data-lot-shadow]")).toBeVisible();
+  await select("Reproducir el día");
+  await page.clock.fastForward(500);
+  await expect(hour).toHaveAttribute("aria-valuetext","09:30");
+  await select("Pausar");
+  await page.clock.fastForward(2000);
+  await expect(hour).toHaveAttribute("aria-valuetext","09:30");
+  await select("Detener");
+  await expect(hour).toHaveAttribute("aria-valuetext","06:00");
+  await select("Reintentar vista 3D");
+  await expect(lot.getByRole("button",{name:"Reintentar vista 3D"})).toBeEnabled();
+  await expect(lot.locator("canvas")).toHaveCount(0);
+});
+
 async function expectPlan(page, front, depth) {
   const lot = page.locator("[data-solar-scene]");
   const plan = lot.getByRole("img", { name: /Plano ilustrativo del lote/ });
@@ -204,7 +312,8 @@ test.describe("plano interactivo", () => {
     await page.goto(LOTE);
     const { lot, plan } = await expectPlan(page, 30, 40);
     await plan.scrollIntoViewIfNeeded();
-    await expect(lot.getByText("No pudimos abrir la maqueta 3D. Podés seguir con el plano.")).toBeVisible();
+    await expect(lot.getByText("Maqueta 3D no disponible. El plano conserva los controles solares.")).toBeVisible();
+    await expect(lot.getByRole("button", { name: "Reintentar vista 3D" })).toBeEnabled();
     const planBox = await plan.boundingBox();
     expect(planBox.x).toBeGreaterThanOrEqual(0);
     expect(planBox.x + planBox.width).toBeLessThanOrEqual(320);

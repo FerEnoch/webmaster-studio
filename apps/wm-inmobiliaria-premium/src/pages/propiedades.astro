@@ -4,6 +4,6 @@ import Catalog from "../components/Catalog";
 import { parseCatalogQuery } from "../lib/catalog";
 const initialQuery = parseCatalogQuery(Astro.url.searchParams);
 ---
-<Base title="Propiedades — Estudio Real State" description="Explorá ocho propiedades destacadas por operación, tipo, ambientes y precio.">
+<Base title="Propiedades — Estudio Real State" description="Ocho propiedades para comparar por operación, tipo, ambientes y precio.">
   <Catalog initialQuery={initialQuery} client:load />
 </Base>

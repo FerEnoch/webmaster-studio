@@ -19,7 +19,8 @@ test("brand and working five-step hero/search behavior", async ({ page }, testIn
   await page.goto(BASE);
   await expect(page).toHaveTitle(/Estudio Real State/);
   await expect(page.getByRole("link", { name: "Estudio Real State", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Recorré tu próxima casa antes de visitarla\./ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Casa Laguna" })).toBeVisible();
+  await expect(page.locator("[data-hero-step]")).toContainText("USD 680.000");
   await expect(page.locator("[data-hero-frame]")).toHaveCount(5);
   await page.screenshot({ path: testInfo.outputPath("home-top-desktop.png"), fullPage: false, animations: "disabled" });
 
@@ -37,12 +38,14 @@ test("brand and working five-step hero/search behavior", async ({ page }, testIn
     distance: hero.clientHeight - window.innerHeight,
   }));
   await page.evaluate(({ top, distance }) => window.scrollTo(0, top + distance * 0.5), metrics);
-  await expect(page.locator("[data-hero-step]")).toContainText("03 — Recorrés");
-  await expect(page.locator("[data-hero-step]")).toContainText("Cada ambiente, en primera persona");
+  await expect(page.locator('[data-hero-frame="3"]')).toHaveAttribute("aria-current","step");
+  await expect(page.locator("[data-hero-step]")).toContainText("Terreno con vista al lago");
+  await expect(page.locator(".hero-lens img")).toHaveAttribute("src", /angostura-lake/);
   await page.screenshot({ path: testInfo.outputPath("hero-step3-desktop.png"), fullPage: false, animations: "disabled" });
   await page.evaluate(({ top, distance }) => window.scrollTo(0, top + distance), metrics);
-  await expect(page.locator("[data-hero-step]")).toContainText("05 — Te quedás");
-  await expect(page.locator("[data-hero-step]")).toContainText("Antes de visitarla");
+  await expect(page.locator('[data-hero-frame="5"]')).toHaveAttribute("aria-current","step");
+  await expect(page.locator("[data-hero-step]")).toContainText("Casa Minimal");
+  await expect(page.locator("[data-hero-step] a").first()).toHaveAttribute("href",`${BASE}propiedades/casa-minimal-canning/`);
   const all = page.getByRole("link", { name: /Ver todas las propiedades/ });
   await expect(all).toBeVisible();
   await expect(all).toBeInViewport({ ratio: 1 });
@@ -153,16 +156,18 @@ test("local images, mobile touch, keyboard and reduced-motion usability", async 
     await page.goto(`${ORIGIN}${BASE}`);
     expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await expect(page.getByRole("heading", { name: /Recorré tu próxima casa antes de visitarla\./ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Casa Laguna" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Buscar/ })).toBeVisible();
     await expect.poll(() => page.locator("[data-hero-frame] img").evaluateAll((images) => images.every((image) => image.complete && image.naturalWidth > 0))).toBe(true);
     expect(await page.locator("img").evaluateAll((images) => images.every((image) => new URL(image.currentSrc || image.src).hostname === "127.0.0.1"))).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`home-${profile.name}-reduced.png`), fullPage: false, animations: "disabled" });
 
-    const fifth = page.getByRole("button", { name: "05 — Te quedás", exact: true });
+    const fifth = page.getByRole("button", { name: "05 — Casa Minimal", exact: true });
     await fifth.focus();
     await page.keyboard.press("Enter");
-    await expect(page.locator("[data-hero-step]")).toContainText("05 — Te quedás");
+    await expect(page.locator("[data-hero-step]")).toContainText("Casa Minimal");
+    await expect(fifth).toHaveAttribute("aria-current","step");
+    await expect(page.locator(".hero-lens img")).toHaveAttribute("src", /canning-minimal/);
     await page.getByRole("button", { name: "Alquiler", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Alquiler", exact: true })).toHaveAttribute("aria-pressed", "true");

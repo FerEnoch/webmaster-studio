@@ -5,12 +5,14 @@ export function propertyHref(slug: string): string {
   return appUrl(`/propiedades/${slug}/`);
 }
 
-export const imageWidths = [480, 960, 1600] as const;
+const imageWidths = [480, 960, 1600] as const;
+export const heroSizes = "(orientation:portrait) 120svh, 100vw";
 
 export function imagePath(key: string, width: number = 960): string {
   return appUrl(`/images/${key}-${width}.webp`);
 }
 
 export function imageSrcSet(key: string): string {
-  return imageWidths.map((width) => `${imagePath(key, width)} ${width}w`).join(", ");
+  const pixels = key === "laguna-kitchen" ? [320, 640, 1067] : imageWidths;
+  return imageWidths.map((width, i) => `${imagePath(key, width)} ${pixels[i]}w`).join(", ");
 }
