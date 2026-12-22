@@ -67,14 +67,14 @@ export const RUBROS: Rubro[] = [
     slug: "lavadero-premium",
     nombre: "Lavadero Premium",
     rubro: "Autolavado con bar",
-    tagline: "La experiencia Gloss & Glass: luz, bar y detalle.",
-    objeccion: "«Quiero el lavado premium, no el básico»",
+    tagline: "Lavado a mano y tratamientos de pintura con café de especialidad durante el turno.",
+    objeccion: "«¿Qué incluye cada tratamiento de pintura?»",
     demoUrl: "/demos/lavadero-premium/",
     port: 3031,
     palette: { bg: "#101114", fg: "#EDEAE2", accent: "#D08A3E" },
     whatsapp: {
-      phone: "5491190123456",
-      template: "Hola, quiero reservar la experiencia Gloss & Glass el {dia}.",
+      phone: "",
+      template: "Hola, quisiera consultar por un turno para el {dia}.",
     },
   },
   {

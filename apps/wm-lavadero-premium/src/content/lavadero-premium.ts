@@ -1,8 +1,7 @@
 /**
  * Contenido de GLOSS & GLASS — lavadero de autos con bar, edición PREMIUM.
  *
- * MARCA FICTICIA. Todos los datos (dirección, teléfonos, precios, CUIT,
- * horarios) son inventados para demostración de portfolio.
+ * Marca, precios y horarios ilustrativos. La demo no tiene sede ni destinatario.
  *
  * Segundo ejemplo del rubro: la misma idea (el auto entra al lavado y la
  * espera se convierte en consumo en la barra) con tratamiento cinematográfico
@@ -12,9 +11,14 @@
 
 import { img, pex, poster, video } from "@lib/media";
 import { RUBROS } from "@lib/rubros";
-import type { CatalogItem, RubroContent, Section } from "@lib/types";
+import type { CatalogItem, Contact, Legal, RubroContent, Section } from "@lib/types";
 
 const rubro = RUBROS.find((r) => r.id === "lavadero-premium")!;
+
+export type LavaderoContent = Omit<RubroContent, "legal" | "contact" | "jsonLd"> & {
+  legal: Omit<Legal, "cuit" | "address" | "email" | "phone">;
+  contact: Pick<Contact, "hours">;
+};
 
 export const brand = "GLOSS & GLASS";
 
@@ -29,11 +33,11 @@ export const tamanos: CatalogItem[] = [
     id: "compacto",
     title: "Compacto",
     kicker: "Hatch o sedán",
-    body: "Cronos, Gol, Onix, Corolla. Hasta 4,20 m de largo. Espuma activa, lavado a mano y secado sin contacto.",
+    body: "Hatchbacks y sedanes de hasta 4,20 m. El lavado exterior incluye espuma activa y secado sin contacto.",
     points: [
       "Espuma activa y lavado a mano",
       "Secado sin contacto con aire filtrado",
-      "Vidrios y llantas con detalle",
+      "Limpieza de vidrios y llantas",
     ],
     meta: [
       { label: "Lavado", value: "45 min" },
@@ -46,11 +50,11 @@ export const tamanos: CatalogItem[] = [
     id: "camioneta",
     title: "Camioneta o SUV",
     kicker: "Desde 4,20 m",
-    body: "Hilux, Ranger, Amarok o SUV mediano o grande. Doble pasada de espuma y aspiración completa de caja.",
+    body: "Pickups y SUV medianos o grandes. Incluye doble pasada de espuma y aspirado de la caja en pickups.",
     points: [
       "Doble pasada de espuma activa",
       "Secado sin contacto con aire filtrado",
-      "Aire comprimido en burletes y rueda",
+      "Aire comprimido en burletes y ruedas",
     ],
     meta: [
       { label: "Lavado", value: "60 min" },
@@ -66,7 +70,7 @@ export const tamanos: CatalogItem[] = [
     points: [
       "Equipo de dos técnicos",
       "Doble pasada de secado",
-      "Interior de carga aspirado y perfumado",
+      "Aspirado y aromatización del área de carga",
     ],
     meta: [
       { label: "Lavado", value: "75 min" },
@@ -82,7 +86,7 @@ export const servicios: CatalogItem[] = [
     id: "express",
     title: "Gloss Signature",
     kicker: "Nivel 1",
-    body: "El lavado de todos los días con estándar de detalle: espuma activa, guante de microfibra, secado sin contacto y sellado rápido de brillo.",
+    body: "Lavado exterior con espuma activa, guante de microfibra y sellado rápido de la pintura.",
     points: [
       "Espuma activa y lavado a mano",
       "Secado sin contacto con aire filtrado",
@@ -99,7 +103,7 @@ export const servicios: CatalogItem[] = [
     id: "completo",
     title: "Gloss Integral",
     kicker: "Nivel 2",
-    body: "Exterior completo más interior de punta a punta: aspirado profundo, tapizados con vapor, cueros hidratados y cera de carnauba.",
+    body: "Lavado exterior e interior con aspirado profundo, vapor para tapizados, hidratación de cueros y cera de carnauba.",
     points: [
       "Todo lo del Signature",
       "Interior con vapor e hidratación de cueros",
@@ -115,10 +119,10 @@ export const servicios: CatalogItem[] = [
     id: "premium",
     title: "Gloss Cerámica",
     kicker: "Nivel 3",
-    body: "Detalle técnico con corrección de pintura y sellado cerámico de 12 meses. El auto sale del box como de un salón.",
+    body: "Lavado integral con corrección de marcas finas en la pintura y sellado cerámico de 12 meses.",
     points: [
       "Todo lo del Integral",
-      "Corrección de micro-rayas",
+      "Corrección de rayas superficiales",
       "Sellado cerámico de 12 meses",
     ],
     meta: [
@@ -134,25 +138,25 @@ export const addons: CatalogItem[] = [
   {
     id: "encerado",
     title: "Sellado rápido de brillo",
-    body: "Polímero en spray que sella la pintura: brillo espejo y protección por unas cuatro semanas.",
+    body: "Sellador en aerosol para realzar el brillo y proteger la pintura durante unas cuatro semanas.",
     price: { amount: precio(14900), note: "adicional, final" },
   },
   {
     id: "interior",
     title: "Interior profundo",
-    body: "Butacas, alfombras, cielorraso y baúl con vapor seco y producto neutro. Sin perfumes invasivos.",
+    body: "Limpieza de butacas, alfombras, cielorraso y baúl con vapor seco y producto neutro.",
     price: { amount: precio(18900), note: "adicional, final" },
   },
   {
     id: "vapor",
     title: "Higienización con vapor",
-    body: "Vapor a 140 grados en asientos, alfombras y climatizador. Saca olor, ácaros y bacterias.",
+    body: "Tratamiento con vapor a 140 °C en asientos, alfombras y climatizador para reducir olores.",
     price: { amount: precio(21900), note: "adicional, final" },
   },
   {
     id: "detalle",
     title: "Corrección + cerámico",
-    body: "Pulido de corrección en un paso y sellado cerámico de 12 meses. Solo con turno de Cerámica.",
+    body: "Pulido de corrección en un paso y sellado cerámico de 12 meses. Disponible con Gloss Cerámica.",
     price: { amount: precio(54900), note: "adicional, final" },
   },
 ];
@@ -183,11 +187,11 @@ export const paquetes: CatalogItem[] = [
   {
     id: "semanal",
     title: "Club Gloss Mensual",
-    kicker: "Para el auto que circula",
+    kicker: "Lavado semanal",
     body: "Un Signature por semana con turno fijo y café de especialidad incluido en cada visita.",
     points: [
       "4 lavados Signature al mes",
-      "Turno fijo: siempre el mismo horario",
+      "Un horario fijo por semana",
       "Café de especialidad de cortesía",
     ],
     meta: [
@@ -195,16 +199,16 @@ export const paquetes: CatalogItem[] = [
       { label: "Seña por turno", value: precio(6980) },
     ],
     price: { amount: precio(104700), note: "4 lavados al mes, final con impuestos" },
-    badge: "Ahorrá 25%",
+    badge: "25% de descuento",
   },
   {
     id: "quincenal",
     title: "Club Gloss Integral",
-    kicker: "Auto + interior, siempre",
-    body: "Cada 15 días, Integral con interior y sellado. El auto vuelve a estar como el día que lo sacaste.",
+    kicker: "Lavado quincenal",
+    body: "Un Gloss Integral cada 15 días, con limpieza interior y sellado.",
     points: [
       "2 lavados Integrales al mes",
-      "Turno fijo con prioridad de box",
+      "Turno fijo con prioridad en el box",
       "Sellado rápido en cada visita",
     ],
     meta: [
@@ -217,8 +221,8 @@ export const paquetes: CatalogItem[] = [
   {
     id: "detalle",
     title: "Cerámica Anual",
-    kicker: "Una vez, bien hecho",
-    body: "Un Gloss Cerámica al año con corrección y sellado. Con foto antes y después en tu pase.",
+    kicker: "Tratamiento anual",
+    body: "Un Gloss Cerámica al año con registro fotográfico antes y después de la corrección.",
     points: [
       "1 lavado Cerámica por año",
       "Foto antes y después",
@@ -238,56 +242,56 @@ export const carta: CatalogItem[] = [
     id: "espresso",
     title: "Espresso doble",
     kicker: "Café de especialidad",
-    body: "Blend de la casa, tueste medio, extracción pesada. Sale con agua con gas.",
+    body: "Mezcla de la casa de tueste medio, servida con agua con gas.",
     price: { amount: precio(4200) },
   },
   {
     id: "cortado",
     title: "Cortado",
     kicker: "Café de especialidad",
-    body: "Espresso cortado con leche vaporizada sedosa. Corto, como corresponde.",
+    body: "Espresso con un toque de leche vaporizada.",
     price: { amount: precio(4900) },
   },
   {
     id: "capuccino",
     title: "Cappuccino italiano",
     kicker: "Café de especialidad",
-    body: "Espuma firme, cacao amargo y canela de Ceylán. Para esperar sin apuro.",
+    body: "Espresso con espuma de leche, cacao amargo y canela de Ceilán.",
     price: { amount: precio(6800) },
   },
   {
     id: "medialunas",
     title: "Medialunas de manteca (x2)",
-    kicker: "Para esperar",
-    body: "Horneadas a las 9 y a las 16. Con dulce de leche o solas.",
+    kicker: "Panadería y cocina",
+    body: "Dos medialunas, solas o con dulce de leche. Salen del horno a las 9 y a las 16 h.",
     price: { amount: precio(5900) },
   },
   {
     id: "tostado",
     title: "Tostado de la casa",
-    kicker: "Para esperar",
-    body: "Queso brie y pesto sobre pan de masa madre. Se arma mientras tu auto entra al box.",
+    kicker: "Panadería y cocina",
+    body: "Queso brie y pesto en pan tostado de masa madre.",
     price: { amount: precio(9900) },
   },
   {
     id: "limonada",
     title: "Tónica de la casa 0.0",
     kicker: "Sin alcohol",
-    body: "Tónica artesanal, romero y pomelo rosado. La más pedida de la barra: manejar también es un plan.",
+    body: "Tónica artesanal con romero y pomelo rosado.",
     price: { amount: precio(7500) },
   },
   {
     id: "cerveza",
     title: "Spritz sin alcohol",
     kicker: "Sin alcohol",
-    body: "Aperitivo italiano 0.0 con espumante sin alcohol y naranja deshidratada. Mismo ritual, cero graduación.",
+    body: "Aperitivo italiano 0.0, espumante sin alcohol y naranja deshidratada.",
     price: { amount: precio(8900) },
   },
   {
     id: "vermut",
     title: "Vermut de la casa",
     kicker: "Con alcohol · +18",
-    body: "Rosso con hielo, oliva y naranja. Solo de 17 a 21 h y solo si no manejás: te pedimos un taxi.",
+    body: "Vermut rosso con hielo, oliva y naranja. Disponible de 17 a 21 h para mayores de 18 años que no conduzcan.",
     price: { amount: precio(9500) },
   },
 ];
@@ -295,9 +299,8 @@ export const carta: CatalogItem[] = [
 /** ── Secciones estáticas ────────────────────────────────────────────── */
 const lavados: Section = {
   id: "lavados",
-  kicker: "Por tamaño de auto",
-  title: "El precio depende del tamaño, no del apuro",
-  body: "Decinos cuánto mide tu auto y te decimos cuánto sale. El precio publicado es final: sin sorpresas en el mostrador ni letra chica en el box.",
+  title: "Lavado por tamaño de vehículo",
+  body: "La categoría del vehículo determina el precio base y la duración del lavado.",
   layout: "grid",
   items: tamanos,
 };
@@ -305,8 +308,8 @@ const lavados: Section = {
 const serviciosSection: Section = {
   id: "servicios",
   kicker: "Tres niveles",
-  title: "Elegí el tratamiento según el estado del auto",
-  body: "Todos los niveles incluyen espuma activa, lavado a mano con guante de microfibra y secado sin contacto. La diferencia es hasta dónde se llega.",
+  title: "Niveles de tratamiento",
+  body: "Todos los niveles incluyen lavado a mano y secado sin contacto. Las opciones más completas suman limpieza interior o corrección de pintura.",
   layout: "grid",
   items: servicios,
 };
@@ -314,8 +317,8 @@ const serviciosSection: Section = {
 const paquetesSection: Section = {
   id: "paquetes",
   kicker: "Club Gloss",
-  title: "Membresía con turno fijo y precio cerrado",
-  body: "Producto listo, no un presupuesto a medir. Pagás el 20% de seña al reservar y el resto cuando retirás el auto.",
+  title: "Planes con turno fijo",
+  body: "Los planes incluyen un turno fijo. La seña del 20% se descuenta del total al retirar el vehículo.",
   layout: "grid",
   items: paquetes,
 };
@@ -323,53 +326,52 @@ const paquetesSection: Section = {
 const barSection: Section = {
   id: "bar",
   kicker: "La barra",
-  title: "Mientras tu auto se lava, la barra es tuya",
-  body: "El bar no es la sala de espera: es la mitad del servicio. Carta corta, café de especialidad y opciones sin alcohol con el mismo cuidado que las con alcohol. Si tomás, no manejás: te pedimos el taxi.",
+  title: "Café y carta de bar",
+  body: "El lavado incluye un café de especialidad durante el turno. La carta ofrece panadería, cocina y bebidas con y sin alcohol.",
   layout: "list",
   items: carta,
 };
 
 const faq: Section = {
   id: "faq",
-  kicker: "Dudas",
-  title: "Lo que todos preguntan antes de reservar",
+  title: "Preguntas frecuentes",
   layout: "list",
   items: [
     {
       id: "f1",
       title: "¿Cuánto tarda el tratamiento?",
-      body: "Un Signature de auto compacto tarda 45 minutos; una camioneta, 60. El Integral va de 90 a 120 minutos y el Cerámica de 180 a 240. Cuando reservás te decimos la hora exacta en que queda listo.",
+      body: "Un Signature de auto compacto tarda 45 minutos; una camioneta, 60. El Integral va de 90 a 120 minutos y el Cerámica de 180 a 240. La hora de entrega depende del estado del vehículo y del trabajo en el box.",
     },
     {
       id: "f2",
       title: "¿Puedo esperar en la barra mientras lavan el auto?",
-      body: "Es el plan: el turno incluye café de especialidad mientras dura el lavado. La barra abre de martes a domingo, de 10 a 22 h, y la carta sin alcohol tiene el mismo peso que la con alcohol.",
+      body: "Sí. El turno incluye un café de especialidad en la barra, donde también hay bebidas sin alcohol y opciones para comer.",
     },
     {
       id: "f3",
       title: "¿Cómo se paga la seña?",
-      body: "La seña es el 20% del total y se toma al reservar, por transferencia o en efectivo cuando llegás. Se descuenta del total el día del lavado.",
+      body: "La seña es del 20% y se descuenta del total. En un turno real puede pagarse por transferencia o en efectivo al llegar. La demo no realiza cobros.",
     },
     {
       id: "f4",
       title: "¿Qué pasa si llego tarde?",
-      body: "Podés dejar el auto con el responsable de turno hasta dos horas después de la hora reservada. Pasada esa ventana, el auto queda en el box hasta que llegues y te avisamos por WhatsApp.",
+      body: "Hay un margen de llegada de hasta dos horas después del horario reservado. Si el auto ya está en el box, queda allí hasta el retiro.",
     },
     {
       id: "f5",
       title: "¿La seña se devuelve si cancelo?",
-      body: "Si avisás con más de 4 horas de anticipación, te devolvemos la seña completa. Con menos de 4 horas, la seña se consume en el turno reservado.",
+      body: "Con al menos 4 horas de anticipación, la seña se devuelve completa. Con menos de 4 horas, se aplica al turno reservado.",
     },
     {
       id: "f6",
       title: "¿Los datos de esta web son reales?",
-      body: "No. Es una demo de portfolio: la marca, los precios, la dirección y la carta son ficticios, y las reservas no envían datos a ningún servidor.",
+      body: "La marca, los precios y la carta son ilustrativos. La demo no tiene sede comercial ni envía los datos ingresados.",
     },
   ],
 };
 
 /** ── Contenido completo ────────────────────────────────────────────── */
-export const lavadero: RubroContent = {
+export const lavadero: LavaderoContent = {
   id: rubro.id,
   brand,
   rubro: rubro.rubro,
@@ -395,11 +397,10 @@ export const lavadero: RubroContent = {
     { label: "Legal", href: "/legal" },
   ],
   hero: {
-    kicker: "Lavadero + bar · Edición premium",
-    title: ["El auto impecable.", "Vos, en la barra."],
-    subtitle:
-      "Reservás en 30 segundos, dejás el auto en el box y te sentás en la barra hasta que esté listo. Luz de salón sobre la pintura, café de especialidad en la mano.",
-    cta: { label: "Reservar mi lavado", href: "/reservar" },
+    kicker: "Lavado y cuidado de pintura",
+    title: ["Detailing", "y café de especialidad"],
+    subtitle: "El turno incluye lavado a mano y un café de especialidad en la barra.",
+    cta: { label: "Reservar lavado", href: "/reservar" },
     secondaryCta: { label: "Armar mi tratamiento", href: "/servicios" },
     video: {
       src: video(47833),
@@ -412,10 +413,10 @@ export const lavadero: RubroContent = {
   sections: [lavados, serviciosSection, paquetesSection, barSection, faq],
   conversion: {
     id: "reserva",
-    kicker: "Reservá tu tratamiento",
-    title: "Reservá tu tratamiento en cuatro pasos",
-    body: "Elegís el tamaño de tu auto, el nivel con sus extras, el turno y pagás la seña. Te queda un pase con código, la hora exacta de entrega y el monto de la seña.",
-    steps: ["Tu auto", "Tratamiento y extras", "Turno y seña", "Tu pase"],
+    kicker: "Reserva de demostración",
+    title: "Reserva de lavado",
+    body: "La simulación genera un pase con el turno, el código y el importe de la seña.",
+    steps: ["Vehículo", "Tratamiento y extras", "Turno y seña", "Pase"],
     options: tamanos,
     slots: [
       { id: "h1", day: "Jueves 20", time: "09:00", places: 3 },
@@ -432,19 +433,15 @@ export const lavadero: RubroContent = {
     demoNotice: "Demo: no se envían datos.",
   },
   legal: {
-    company: "Gloss & Glass S.A.S. (ficticia)",
-    cuit: "30-71988452-3",
-    address: "Gorriti 4380, Palermo, CABA",
-    email: "hola@glossandglass.demo",
-    phone: "+54 11 4899-1122",
+    company: brand,
     pricesIncludeTaxes: true,
     taxNote:
-      "Todos los precios publicados son precios finales e incluyen el IVA. La seña del 20% se descuenta del total y no se recarga con impuestos.",
+      "Los precios incluyen IVA. La seña del 20%, sin recargos impositivos, se descuenta del total del tratamiento.",
     withdrawal: {
       enabled: true,
       label: "Botón de baja · Cancelar una reserva online",
       note:
-        "Si reservaste un tratamiento online, podés cancelarlo sin costo desde acá. Completá el código de tu pase y el email de la reserva: se anula el turno y se devuelve la seña si avisaste con más de 4 horas de anticipación.",
+        "El formulario simula la cancelación con un DNI y un email de prueba. Si se cancela con al menos 4 horas de anticipación, la seña se devuelve completa.",
       resolution: "Resolución 316/2018 y 271/2020 — Botón de arrepentimiento para compras online.",
     },
     consumerDefense: {
@@ -458,32 +455,23 @@ export const lavadero: RubroContent = {
       { label: "Política de cancelaciones", href: "/legal#cancelaciones" },
     ],
     privacy: [
-      "Los datos que dejás en esta web (nombre, teléfono, email y patente) se usan únicamente para coordinar tu turno y avisarte por WhatsApp o email.",
-      "No se comparten con terceros ni con fines comerciales.",
-      "Pedí la baja de tus datos desde el botón de baja del pie de página: se elimina todo en un plazo máximo de 10 días.",
-      "Esta web es una demostración de portfolio: los formularios no envían información a ningún servidor.",
+      "La demo funciona con datos de prueba; no hace falta ingresar información personal.",
+      "Los datos de prueba de la reserva aparecen en el pase de muestra.",
+      "El formulario del pie de página simula una solicitud de baja. No crea un trámite.",
+      "Los formularios no envían información a ningún servidor.",
     ],
     terms: [
       "La seña del 20% se toma al confirmar la reserva y se descuenta del precio final del tratamiento.",
-      "El horario queda confirmado recién cuando recibís el pase con código.",
-      "El tiempo de entrega es un estimado: puede variar según el estado del auto y la carga del box.",
-      "Si no podés asistir, avisanos con al menos 4 horas de anticipación para liberar el turno y devolverte la seña.",
-      "El tratamiento interior requiere que retires tus objetos personales del auto antes de dejarlo en el box.",
-      "La barra es de consumo libre: el pase del tratamiento no incluye bebidas, salvo el café de especialidad del turno.",
-      "Mayores de 18 años para el consumo de bebidas alcohólicas en la barra. Si tomás, no manejás.",
+      "El pase con código muestra el horario seleccionado en la simulación.",
+      "La hora de entrega es orientativa y depende del estado del vehículo y del trabajo en el box.",
+      "Con al menos 4 horas de anticipación, la cancelación libera el turno y la seña se devuelve completa.",
+      "El tratamiento interior requiere que el vehículo esté libre de objetos personales.",
+      "El turno incluye un café de especialidad. El resto de la carta se cobra aparte.",
+      "Las bebidas alcohólicas son para mayores de 18 años. Quienes tomen alcohol pueden coordinar un taxi o retirar el auto más tarde.",
     ],
   },
   contact: {
-    whatsapp: rubro.whatsapp.phone,
-    phone: "+54 11 4899-1122",
-    email: "hola@glossandglass.demo",
-    address: "Gorriti 4380, Palermo, CABA",
-    hours: "Lavadero: lunes a sábado de 8 a 20 h · Barra: martes a domingo de 10 a 22 h",
-    mapsUrl: "https://maps.google.com/?q=Gorriti+4380+Palermo",
-  },
-  jsonLd: {
-    "@type": ["LocalBusiness", "AutomotiveBusiness"],
-    priceRange: "$$$",
+    hours: "Lavadero: lunes a sábado de 8 a 20 h · Barra: martes a sábado de 10 a 22 h; domingos de 10 a 20 h",
   },
 };
 
