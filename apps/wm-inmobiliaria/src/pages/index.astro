@@ -1,211 +1,73 @@
 ---
 import { appUrl } from "@lib/urls";
+import { propiedades } from "../content/inmobiliaria";
 import Base from "../layouts/Base.astro";
-import PageHero from "../components/ui/PageHero.astro";
+import Cover from "../components/Cover";
 import PropertyCard from "../components/PropertyCard";
-import InformePinned from "../components/InformePinned.astro";
-import BandaVideo from "../components/BandaVideo.astro";
-import VisitaFlow from "../components/VisitaFlow.astro";
-import EquipoCard from "../components/EquipoCard.astro";
-import { brand, clips, fotos, inmobiliaria, propiedades } from "../content/inmobiliaria";
+import Neighborhoods from "../components/Neighborhoods";
+import Budget from "../components/Budget";
+import VisitaBooking from "../components/VisitaBooking";
+import Icon from "../components/Icon";
 
-const [propiedadesSection, imperfecciones, financiacion, faq, equipo] = inmobiliaria.sections;
-
-const destacadas = propiedades.filter((p) => p.destacado).slice(0, 3);
+const faq = [
+  ["¿Cómo puedo guardar y comparar propiedades?", "El corazón guarda una propiedad en Favoritos. El botón Comparar la agrega a una selección de hasta tres fichas. Con dos ya puedes consultar las diferencias."],
+  ["¿Qué incluye el precio publicado?", "Los ejemplos incluyen impuestos, gastos de escritura y comisión según el catálogo. Las expensas son mensuales y se indican por separado cuando hay información."],
+  ["¿Cómo se calcula el valor por metro cuadrado?", "Se divide el precio publicado en dólares por la superficie informada para la propiedad. La superficie del terreno se presenta por separado. El resultado se redondea al dólar más cercano."],
+  ["¿Dónde se informa el estado de cada inmueble?", "La sección «Aspectos a considerar» de cada ficha reúne las observaciones disponibles. También se pueden leer en el comparador y en la agenda antes de confirmar."],
+  ["¿Las fotografías corresponden a inmuebles en venta?", "Las fotografías son ilustraciones de referencia. CLAVE, sus propiedades y los valores publicados forman parte de una demostración comercial."],
+  ["¿Qué sucede al confirmar una visita?", "La página genera un pase de ejemplo con el día y el horario. No se envían correos ni se reserva un turno real. Puedes descartarlo en la misma pantalla."],
+];
 ---
-
-<Base content={inmobiliaria}>
-  <PageHero hero={inmobiliaria.hero} brand={brand} />
-
-  <!-- 1) La objecion, respondida de entrada. -->
-  <section class="wm-container py-16 sm:py-20">
-    <div class="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-      <div>
-        <p class="wm-kicker">La promesa</p>
-        <p class="wm-display mt-5 text-[clamp(1.8rem,4.4vw,3rem)] leading-tight">
-          {inmobiliaria.objeccion}
-        </p>
-        <p class="mt-6 max-w-xl text-muted">
-          Por eso en cada ficha de CLAVE están las fotos reales, el mapa de
-          imperfecciones y el precio final con impuestos. Si algo de la casa no
-          te gusta, lo leés antes de ir, no cuando ya estás parado en la puerta.
-        </p>
-        <div class="mt-8 flex flex-wrap gap-4">
-          <a href="#visita" class="wm-btn">Agendar una visita</a>
-          <a href={appUrl("/propiedades")} class="wm-btn wm-btn--ghost">Ver las 6 propiedades</a>
-        </div>
-      </div>
-
-      <div class="wm-grade wm-grain wm-vignette overflow-hidden rounded-wm-lg">
-        <img
-          src={fotos.llaves}
-          alt="Llaves sobre una mesa junto a una maqueta de casa (imagen de demostración)."
-          loading="lazy"
-          decoding="async"
-          class="aspect-[4/3] w-full object-cover"
-        />
+<Base>
+  <Cover client:load />
+  <section class="showcase" id="propiedades">
+    <div class="wrap section">
+      <header class="section-head">
+        <div><p class="overline rule">Selección de CLAVE</p><h2>Casas con espacio exterior</h2></div>
+        <a class="action" href={appUrl("/propiedades")}>Ver todo el catálogo <Icon name="right" /></a>
+      </header>
+      <div class="collection" data-reveal>
+        {propiedades.filter(p => p.destacado).map(p => <PropertyCard p={p} client:load />)}
       </div>
     </div>
   </section>
-
-  <!-- 2) Propiedades destacadas -->
-  <section class="wm-container py-16 sm:py-20" id="propiedades">
-    <header class="max-w-2xl">
-      <p class="wm-kicker">{propiedadesSection.kicker}</p>
-      <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">
-        {propiedadesSection.title}
-      </h2>
-      <p class="mt-5 text-muted">{propiedadesSection.body}</p>
-    </header>
-
-    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {destacadas.map((p, i) => <PropertyCard property={p} index={i} />)}
-    </div>
-
-    <p class="mt-8 text-sm text-muted">
-      <a href={appUrl("/propiedades")} class="font-semibold text-accent underline underline-offset-4">
-        Filtrar las seis propiedades por zona, tipo, precio y ambientes
-      </a>
-    </p>
+  <section class="wrap section" id="barrios">
+    <header class="section-head"><div><p class="overline rule">Buenos Aires</p><h2>Propiedades por barrio</h2></div></header>
+    <Neighborhoods client:load />
   </section>
-
-  <!-- 3) Seccion "pinned": como llega una propiedad a esta pagina -->
-  <InformePinned
-    title="Cómo llega una propiedad a esta página"
-    body="Escribimos la ficha antes de tomar el precio. Por eso el orden es siempre el mismo y por eso no publicamos fotos que no correspondan a la unidad."
-    foto={{
-      src: fotos.llaves,
-      alt: "Maqueta de casa con llaves (imagen de demostración).",
-    }}
-  />
-
-  <!-- 4) Banda de video: el barrio importa tanto como la casa -->
-  <BandaVideo
-    src={clips.edificio.src}
-    poster={clips.edificio.poster}
-    alt="Barrio con casas y jardines visto desde arriba (imagen de demostración)."
-    kicker="Zonas"
-    title="El barrio es parte de la ficha"
-    body="Publicamos en cinco barrios donde conocemos el metro cuadrado real, cuánto cuestan las expensas y cuánto tardás en llegar. En los demás no publicamos: no tenemos el dato."
-    cta={{ label: "Ver los barrios", href: "/zonas" }}
-  />
-
-  <!-- 5) Financiacion -->
-  <section class="wm-container py-16 sm:py-20" id="financiacion">
-    <header class="max-w-2xl">
-      <p class="wm-kicker">{financiacion.kicker}</p>
-      <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">{financiacion.title}</h2>
-      <p class="mt-5 text-muted">{financiacion.body}</p>
-    </header>
-
-    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        financiacion.items?.map((item) => (
-          <article class="wm-card flex h-full flex-col">
-            <h3 class="wm-display text-2xl leading-tight">{item.title}</h3>
-            <p class="mt-3 text-sm leading-relaxed text-muted">{item.body}</p>
-            {item.points?.length ? (
-              <ul class="mt-4 space-y-1.5 text-sm text-muted">
-                {item.points.map((p) => (
-                  <li class="flex gap-2">
-                    <span aria-hidden="true" class="text-accent">→</span>
-                    <span>{p}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <dl class="mt-auto flex flex-wrap gap-4 border-t border-line pt-5 text-xs uppercase tracking-[0.14em] text-muted">
-              {item.meta?.map((m) => (
-                <div>
-                  <dt class="inline">{m.label}:</dt>{" "}
-                  <dd class="inline font-semibold text-fg">{m.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </article>
-        ))
-      }
+  <section id="imperfecciones" class="report-strip">
+    <div class="wrap section split">
+      <div><p class="overline rule">Antes de la visita</p><h2>Estado y observaciones</h2>
+        <p>Cada ficha registra tres aspectos que conviene revisar. El comparador permite leerlos junto a los de otras propiedades.</p>
+      </div>
+      <div>{propiedades.map(p => <a href={appUrl(`/propiedades/${p.id}#observaciones`)}>
+        <span><small>{p.zona}</small>{p.title}</span><Icon name="up" />
+      </a>)}</div>
     </div>
   </section>
-
-  <!-- 6) Conversion principal: agendar visita -->
-  <VisitaFlow conversion={inmobiliaria.conversion} brand={brand} options={propiedades} />
-
-  <!-- 7) Imperfecciones (transparencia) -->
-  <section class="wm-container py-16 sm:py-20" id="imperfecciones">
-    <header class="max-w-2xl">
-      <p class="wm-kicker">{imperfecciones.kicker}</p>
-      <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">{imperfecciones.title}</h2>
-      <p class="mt-5 text-muted">{imperfecciones.body}</p>
-    </header>
-
-    <div class="mt-12 divide-y divide-line border-y border-line">
-      {
-        imperfecciones.items?.map((item) => (
-          <details class="group py-5">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-6">
-              <span>
-                <span class="wm-kicker">{item.kicker}</span>
-                <span class="wm-display mt-2 block text-xl leading-snug">{item.title}</span>
-              </span>
-              <span aria-hidden="true" class="text-2xl text-accent transition-transform group-open:rotate-45">
-                +
-              </span>
-            </summary>
-            <ul class="mt-4 max-w-3xl space-y-2 text-muted">
-              {(item.points ?? []).map((p) => (
-                <li class="flex gap-3">
-                  <span aria-hidden="true" class="text-accent">→</span>
-                  <span>{p}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        ))
-      }
+  <section class="wrap section split" id="financiacion">
+    <div>
+      <p class="overline rule">Guía de compra</p>
+      <h2>Opciones de financiación</h2>
+      <p>Las cuotas son ejemplos del catálogo original. La referencia hipotecaria es del 7,9% anual a 20 años. El cálculo de presupuesto solo muestra la parte del precio que falta cubrir.</p>
+      <dl class="plans">
+        <div><dt>Crédito hipotecario</dt><dd>Anticipo mínimo del 30% y financiación de hasta el 70% en 240 cuotas. Cuota de referencia: USD 1.180 al mes, con seguro de vida incluido. El ejemplo no tiene cargo de apertura para anticipos de hasta el 60%.</dd></div>
+        <div><dt>Cuotas en pesos con ajuste</dt><dd>Anticipo mínimo del 20%, plazo de hasta 10 años y ajuste anual por índice. El precio en dólares queda fijo. La referencia publicada es de USD 1.640 al mes. Sin índice ni tipo de cambio definidos, la cuota en pesos queda sin calcular.</dd></div>
+        <div><dt>Acuerdo directo</dt><dd>El ejemplo contempla un anticipo mínimo del 50% y la entrega en 30 días, sin comisión de intermediación.</dd></div>
+      </dl>
+      <p class="fine">Información ilustrativa. CLAVE no ofrece créditos ni evalúa solicitudes.</p>
     </div>
+    <Budget client:load />
   </section>
-
-  <!-- 8) FAQ -->
-  <section class="wm-container py-16 sm:py-20" id="faq">
-    <header class="max-w-2xl">
-      <p class="wm-kicker">{faq.kicker}</p>
-      <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">{faq.title}</h2>
-    </header>
-
-    <div class="mt-12 divide-y divide-line border-y border-line">
-      {
-        faq.items?.map((item) => (
-          <details class="group py-5">
-            <summary class="flex cursor-pointer list-none items-center justify-between gap-6">
-              <span class="wm-display text-xl leading-snug">{item.title}</span>
-              <span aria-hidden="true" class="text-2xl text-accent transition-transform group-open:rotate-45">
-                +
-              </span>
-            </summary>
-            <p class="mt-4 max-w-3xl text-muted">{item.body}</p>
-          </details>
-        ))
-      }
-    </div>
+  <section id="visita" class="agenda">
+    <div class="wrap section"><VisitaBooking client:load /><div id="visit-selection"></div></div>
   </section>
-
-  <!-- 9) Equipo -->
-  <section class="wm-container py-16 sm:py-20" id="equipo">
-    <header class="max-w-2xl">
-      <p class="wm-kicker">{equipo.kicker}</p>
-      <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">{equipo.title}</h2>
-      <p class="mt-5 text-muted">{equipo.body}</p>
-    </header>
-
-    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {equipo.items?.map((item) => <EquipoCard item={item} />)}
-    </div>
-
-    <p class="mt-8 text-sm text-muted">
-      <a href={appUrl("/contacto")} class="font-semibold text-accent underline underline-offset-4">
-        Escribinos por WhatsApp o pasá por la oficina
-      </a>
-    </p>
+  <section id="faq" class="wrap section split">
+    <h2>Preguntas frecuentes</h2>
+    <div class="questions">{faq.map(([question, answer]) =>
+      <details><summary>{question}<Icon name="add" /></summary><p>{answer}</p></details>)}</div>
+  </section>
+  <section class="wrap team-link" id="equipo">
+    <h2>Equipo de CLAVE</h2><a class="action" href={appUrl("/contacto#equipo")}>Conocer al equipo <Icon name="right" /></a>
   </section>
 </Base>

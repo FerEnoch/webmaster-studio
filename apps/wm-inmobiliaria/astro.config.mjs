@@ -10,6 +10,7 @@ export default defineConfig({
   ...appConfig("inmobiliaria"),
   server: { port: 3025, host: true },
   preview: { port: 3025, host: true },
+  devToolbar: { enabled: false },
   integrations: [react()],
   vite: {
     // Tailwind v4 como plugin de Vite (no PostCSS).

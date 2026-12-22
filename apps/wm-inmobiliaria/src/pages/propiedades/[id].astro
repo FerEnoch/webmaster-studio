@@ -1,182 +1,80 @@
 ---
-import type { GetStaticPaths } from "astro";
-import { appUrl } from "@lib/urls";
 import Base from "../../layouts/Base.astro";
-import PageHead from "../../components/PageHead.astro";
-import { brand, inmobiliaria, propiedades, type Propiedad } from "../../content/inmobiliaria";
-import { rubroWhatsapp } from "@lib/whatsapp";
+import { appUrl } from "@lib/urls";
+import { monthly, perMeter, related, usd } from "@lib/catalog";
+import { photo } from "@lib/media";
+import { barrios, propiedades, type Propiedad } from "../../content/inmobiliaria";
+import Gallery, { DetailActions, ResultsLink } from "../../components/Gallery";
+import { Facts, Notes } from "../../components/Shared";
+import Icon from "../../components/Icon";
+import PropertyCard from "../../components/PropertyCard";
 
-export const getStaticPaths = (() =>
-  propiedades.map((property) => ({
-    params: { id: property.id },
-    props: { property },
-  }))) satisfies GetStaticPaths;
-
-export interface Props {
-  property: Propiedad;
+export function getStaticPaths() {
+  return propiedades.map(p => ({ params: { id: p.id }, props: { p } }));
 }
-
-const { property } = Astro.props;
-
-const whatsappHref = rubroWhatsapp("inmobiliaria", {
-  zona: `${property.zona}, ${property.title}`,
-});
-
-const fotos = property.fotos.length ? property.fotos : [property.media?.src ?? ""];
+interface Props { p: Propiedad; }
+const { p } = Astro.props;
+const alternatives = related(p);
+const visit = appUrl(`/?prop=${p.id}#visita`);
 ---
-
-<Base
-  content={inmobiliaria}
-  title={`${property.title} · ${brand}`}
-  description={`${property.kicker} · ${property.body}`}
-  ogType="article"
->
-  <PageHead kicker={property.kicker ?? property.zona} title={property.title} subtitle={property.body} />
-
-  <section class="wm-container pb-16">
-    <!-- Precio final: el dato que la gente busca primero. -->
-    <div class="flex flex-wrap items-end justify-between gap-6 border-y border-line py-6">
-      <div>
-        <p class="text-xs uppercase tracking-[0.24em] text-muted">Precio de venta</p>
-        <p class="wm-display mt-2 text-[clamp(2.2rem,6vw,4rem)] text-accent">
-          {property.price?.amount ?? "A consultar"}
-        </p>
+<Base title={p.title} description={`Propiedad ficticia en ${p.zona}. ${p.body}`} image={photo(p.fotos[0])}>
+  <article class="detail wrap">
+    <ResultsLink id={p.id} client:load />
+    <div class="opening">
+      <div class="detail-heading">
+        <p class="overline rule">{p.zona} · {p.tipo} en venta</p>
+        <h1>{p.title}</h1>
+        <strong class="price">{usd(p.precioUsd)}</strong>
+        <Facts p={p} />
       </div>
-      <div class="max-w-sm">
-        <p class="text-sm text-muted">
-          {property.price?.note ?? "Consultar precio"}
-        </p>
-        <p class="mt-2 text-sm text-muted">
-          Es el precio final: incluye impuestos, gastos de escribana y comisión.
-        </p>
+      <section class="detail-photos" aria-label="Galería de fotografías">
+        <Gallery id={p.id} client:load />
+      </section>
+      <div class="opening-info">
+        <p>{p.body}</p>
+        <a class="observation-link" href="#observaciones">{p.imperfecciones.length} aspectos a considerar <Icon name="down" size={16} /></a>
+        <DetailActions id={p.id} client:load />
+        <a class="btn" href={visit}>Agendar una visita <Icon name="calendar" /></a>
       </div>
     </div>
-
-    <!-- Galeria -->
-    <div class="mt-10 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-      <div class="wm-grade wm-grain wm-vignette overflow-hidden rounded-wm-lg">
-        <img
-          src={fotos[0]}
-          alt={property.media?.alt ?? property.title}
-          loading="eager"
-          decoding="async"
-          class="aspect-[16/10] w-full object-cover lg:aspect-auto lg:h-full"
-        />
-      </div>
-      <div class="grid gap-4">
-        {
-          fotos.slice(1, 3).map((src) => (
-            <div class="wm-grade wm-grain wm-vignette overflow-hidden rounded-wm-lg">
-              <img
-                src={src}
-                alt={`Vista adicional de ${property.title} (imagen de demostración).`}
-                loading="lazy"
-                decoding="async"
-                class="aspect-[16/10] w-full object-cover lg:aspect-auto lg:h-full lg:min-h-[13rem]"
-              />
-            </div>
-          ))
-        }
-      </div>
-    </div>
-
-    <div class="mt-12 grid gap-10 lg:grid-cols-[1.35fr_1fr] lg:gap-14">
-      <!-- Ficha tecnica -->
+    <div class="reports">
       <div>
-        <p class="wm-kicker">Ficha técnica</p>
-        <h2 class="wm-display mt-4 text-[clamp(1.8rem,4.5vw,2.6rem)]">Los números</h2>
-
-        <dl class="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-wm border border-line bg-line sm:grid-cols-3">
-          {
-            (property.meta ?? []).map((m) => (
-              <div class="bg-bg p-5">
-                <dt class="text-xs uppercase tracking-[0.16em] text-muted">{m.label}</dt>
-                <dd class="wm-display mt-2 text-xl">{m.value}</dd>
-              </div>
-            ))
-          }
-          <div class="bg-bg p-5">
-            <dt class="text-xs uppercase tracking-[0.16em] text-muted">Zona</dt>
-            <dd class="wm-display mt-2 text-xl">{property.zona}</dd>
-          </div>
-          <div class="bg-bg p-5">
-            <dt class="text-xs uppercase tracking-[0.16em] text-muted">Tipo</dt>
-            <dd class="wm-display mt-2 text-xl">{property.tipo}</dd>
-          </div>
-          <div class="bg-bg p-5">
-            <dt class="text-xs uppercase tracking-[0.16em] text-muted">Ambientes</dt>
-            <dd class="wm-display mt-2 text-xl">{property.ambientes}</dd>
-          </div>
+        <section id="observaciones" class="observations">
+          <p class="overline">Informe de la propiedad</p>
+          <h2>Aspectos a considerar</h2><Notes p={p} />
+        </section>
+        <section class="distribution">
+          <h2>Distribución y equipamiento</h2>
+          <ul>{p.points.map(point => <li>{point}</li>)}</ul>
+          <dl class="ledger">{Object.entries(p.datos).map(([label, value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        </section>
+        <section class="location">
+          <p class="overline">Barrio</p><h2>{p.zona}</h2><p>{barrios[p.zona]}</p>
+          <a class="action" href={appUrl(`/propiedades?zona=${encodeURIComponent(p.zona)}&vista=mapa`)}>Ver barrio en el mapa <Icon name="up" size={17} /></a>
+        </section>
+      </div>
+      <section class="economy" id="precios">
+        <h2>Precio y gastos</h2>
+        <dl class="ledger">
+          <div><dt>Precio publicado</dt><dd>{usd(p.precioUsd)}</dd></div>
+          <div><dt>Superficie publicada</dt><dd>{p.m2} m²</dd></div>
+          <div><dt>Precio por m²</dt><dd>{usd(perMeter(p))}</dd></div>
+          <div><dt>Expensas</dt><dd>{monthly(p.expensas)}</dd></div>
+          {p.cuota && <div><dt>Cuota estimada</dt><dd>{monthly(p.cuota)}</dd></div>}
+          {p.alquiler && <div><dt>Alquiler de referencia</dt><dd>{monthly(p.alquiler)}</dd></div>}
         </dl>
-
-        {
-          property.points?.length ? (
-            <div class="mt-12">
-              <p class="wm-kicker">Qué tiene</p>
-              <ul class="mt-5 grid gap-2 sm:grid-cols-2">
-                {property.points.map((p) => (
-                  <li class="flex gap-3 text-muted">
-                    <span aria-hidden="true" class="text-accent">→</span>
-                    <span>{p}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null
-        }
-
-        {
-          property.imperfecciones?.length ? (
-            <div class="mt-12 rounded-wm-lg border border-line p-6 sm:p-8">
-              <p class="wm-kicker">Imperfecciones publicadas</p>
-              <h3 class="wm-display mt-4 text-2xl">Lo que hay que saber antes de ir</h3>
-              <ul class="mt-5 space-y-3">
-                {property.imperfecciones.map((d) => (
-                  <li class="flex gap-3 text-muted">
-                    <span aria-hidden="true" class="text-accent">→</span>
-                    <span>{d}</span>
-                  </li>
-                ))}
-              </ul>
-              <p class="mt-5 text-sm text-muted">
-                Las detectamos en la visita técnica. No son un inventario de obra: si
-                encontrás otra cosa, contás y la anotamos.
-              </p>
-            </div>
-          ) : null
-        }
-      </div>
-
-      <!-- Conversion -->
-      <aside class="lg:sticky lg:top-28 lg:h-fit">
-        <div class="wm-card">
-          <p class="wm-kicker">Visita</p>
-          <h2 class="wm-display mt-4 text-2xl leading-tight">Agendá esta propiedad</h2>
-          <p class="mt-3 text-sm text-muted">
-            Elegís día y hora, dejás tus datos y recibís el pase con código. La visita
-            dura entre 30 y 45 minutos.
-          </p>
-
-          <a href={appUrl(`/?prop=${property.id}#visita`)} class="wm-btn mt-6 w-full">
-            Agendar una visita
-          </a>
-          <a href={whatsappHref} class="wm-btn wm-btn--ghost mt-3 w-full">
-            Consultar por WhatsApp
-          </a>
-
-          <p class="mt-5 border-t border-line pt-4 text-xs leading-relaxed text-muted">
-            Demo de portfolio: la propiedad, el precio y las fotos son ficticios. La
-            reserva no envía datos a ningún servidor.
-          </p>
-        </div>
-
-        <a
-          href={appUrl("/propiedades")}
-          class="mt-4 inline-block text-sm text-muted underline underline-offset-4 transition-colors hover:text-fg"
-        >
-          ← Volver a todas las propiedades
-        </a>
-      </aside>
+        <p class="fine">El cálculo por m² usa los {p.m2} m² publicados. La ficha no distingue superficie cubierta y descubierta.</p>
+        <p class="fine">El precio de esta simulación incluye impuestos, escritura y comisión según el catálogo. Los valores mensuales se informan por separado y son ilustrativos.</p>
+        <a class="action" href={appUrl("/#financiacion")}>Opciones de financiación <Icon name="up" size={16} /></a>
+        <a class="btn" href={visit}>Consultar disponibilidad <Icon name="right" /></a>
+      </section>
     </div>
+  </article>
+  <section class="wrap section related">
+    <h2>Propiedades relacionadas</h2>
+    {alternatives.length ? <>
+      <p class="intro">Primero se muestran las del mismo barrio o tipo. También se incluyen opciones cercanas en precio y superficie.</p>
+      <div class="collection">{alternatives.map(item => <PropertyCard p={item} client:load />)}</div>
+    </> : <a class="action" href={appUrl("/propiedades")}>Ver catálogo <Icon name="right" /></a>}
   </section>
 </Base>
