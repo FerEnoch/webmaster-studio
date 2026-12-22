@@ -1,67 +1,53 @@
 ---
-/**
- * La conversion principal: los 4 pasos explicados + la isla React de
- * LavadoBooking (que termina en el Ticket del kit).
- */
 import LavadoBooking from "./LavadoBooking.tsx";
-import type { CatalogItem, Conversion, Slot } from "@lib/types";
+import type { CatalogItem, Conversion } from "@lib/types";
 
 export interface Props {
   conversion: Conversion;
   brand: string;
-  rubroId: string;
   servicios: CatalogItem[];
   addons: CatalogItem[];
   precios: Record<string, Record<string, number>>;
   preciosAddons: Record<string, number>;
   sena: number;
+  acceptQuote?: boolean;
 }
 
-const { conversion, brand, rubroId, servicios, addons, precios, preciosAddons, sena } = Astro.props;
-
-/** Lo que pasa en cada paso, en una linea. */
-const descripciones = [
-  "Decinos el tamaño de tu auto: el precio sale de ahí.",
-  "Elegí el nivel de lavado y sumá los extras que quieras.",
-  "Elegí el turno, dejanos tus datos y pagás la seña del 20%.",
-  "Te damos el pase con código, la hora de entrega y el monto de la seña.",
-];
+const { conversion, brand, servicios, addons, precios, preciosAddons, sena, acceptQuote } = Astro.props;
+const Heading = acceptQuote ? "h1" : "h2";
 ---
 
-<section id={conversion.id} class="gg-reservation wm-container relative py-20 sm:py-28">
-  <div class="max-w-2xl">
-    <p class="wm-kicker">{conversion.kicker}</p>
-    <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">{conversion.title}</h2>
-    {conversion.body ? <p class="mt-5 text-muted">{conversion.body}</p> : null}
-  </div>
+<section id={conversion.id} class:list={["gg-section gg-reservation", acceptQuote && "gg-reservation--page"]} aria-labelledby="reserva-titulo">
+  <div class="wm-container">
+    <header class="gg-reserva-intro">
+      <div>
+        <p class="gg-kicker">{conversion.kicker}</p>
+        <Heading class="gg-display" id="reserva-titulo">{conversion.title}</Heading>
+      </div>
+      <p class="gg-measure gg-reserva-notice">{conversion.body} No se reserva un turno real ni se cobra.</p>
+    </header>
 
-  <ol class="gg-reservation-steps mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-    {
-      conversion.steps.map((step, i) => (
-        <li class="gg-step">
-          <span class="gg-step-number" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-          <p class="mt-2 font-semibold">{step}</p>
-          <p class="mt-1 text-sm text-muted">{descripciones[i] ?? ""}</p>
-        </li>
-      ))
-    }
-  </ol>
-
-  <div class="gg-booking-shell mt-12">
-    <LavadoBooking
-      client:load
-      brand={brand}
-      title={conversion.title}
-      steps={conversion.steps}
-      options={conversion.options}
-      servicios={servicios}
-      addons={addons}
-      precios={precios}
-      preciosAddons={preciosAddons}
-      slots={conversion.slots as Slot[]}
-      sena={sena}
-      demoNotice={conversion.demoNotice}
-      rubroId={rubroId}
-    />
+    <div class="gg-booking-shell">
+      <LavadoBooking
+        client:load
+        acceptQuote={acceptQuote}
+        brand={brand}
+        steps={conversion.steps}
+        options={conversion.options}
+        servicios={servicios}
+        addons={addons}
+        precios={precios}
+        preciosAddons={preciosAddons}
+        slots={conversion.slots}
+        sena={sena}
+        demoNotice={conversion.demoNotice}
+      />
+      <noscript><p class="gg-booking-hint">La reserva de prueba requiere JavaScript.</p></noscript>
+    </div>
   </div>
 </section>
+
+<style is:global>
+  @import "../styles/reserva.css";
+  @import "../styles/care-pass.css";
+</style>
