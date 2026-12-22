@@ -1,29 +1,20 @@
 ---
 import { appUrl } from "@lib/urls";
-import Base from "../layouts/Base.astro";
+import BarMenu from "../components/BarMenu.astro";
 import MobileCta from "../components/MobileCta.astro";
-import PageHead from "../components/PageHead.astro";
-import BarItem from "../components/BarItem.astro";
 import LiveNow from "../components/ui/LiveNow.astro";
-import { lavadero, carta, fotos } from "../content/lavadero-premium";
+import { fotos, lavadero } from "../content/lavadero-premium";
+import Base from "../layouts/Base.astro";
+import "../styles/bar.css";
 
-const grupos = [
-  { nombre: "Sin alcohol", categorias: ["Sin alcohol"], nota: "Cero graduación. Todo el ritual." },
-  { nombre: "Café", categorias: ["Café de especialidad", "Para esperar"], nota: "Extracciones cortas, sobremesas largas. Algo para acompañar." },
-  { nombre: "Con alcohol", categorias: ["Con alcohol · +18"], nota: "De 17 a 21 h. Solo si no manejás." },
-].map((grupo) => ({
-  ...grupo,
-  items: carta.filter((item) => grupo.categorias.includes(item.kicker ?? "")),
-}));
-
-const momentos = [
-  { box: "Espuma", detalle: "La carrocería se cubre de espuma activa.", barra: "Espresso", ritual: "La primera extracción. El café del turno, de cortesía." },
-  { box: "Enjuague", detalle: "El agua se lleva lo que sobra y revela la pintura.", barra: "Tónica 0.0", ritual: "Pomelo, romero y hielo. Fresca, sin alcohol." },
-  { box: "Secado", detalle: "Aire filtrado y atención a cada terminación.", barra: "Brindis", ritual: "Un spritz sin alcohol. Si elegís vermut, volvés en taxi." },
-  { box: "Entrega", detalle: "Te avisamos por WhatsApp cuando el auto está listo.", barra: "Sin apuro", ritual: "Terminá tu mesa o dejá el auto y coordinamos el retiro." },
+const moments = [
+  { box: "Espuma", detail: "La espuma activa cubre la carrocería.", bar: "Espresso", ritual: "El café del turno se sirve en la barra." },
+  { box: "Enjuague", detail: "El enjuague retira la espuma antes del secado.", bar: "Tónica 0.0", ritual: "Tónica sin alcohol con pomelo, romero y hielo." },
+  { box: "Secado", detail: "El aire filtrado seca la pintura sin contacto.", bar: "Spritz 0.0", ritual: "Aperitivo sin alcohol con naranja deshidratada." },
+  { box: "Entrega", detail: "El vehículo se revisa bajo la luz de inspección antes del retiro.", bar: "Retiro", ritual: "La barra puede coordinar un taxi o un horario de retiro posterior." },
 ];
 
-const liveBarra = {
+const barSignal = {
   label: "Barra abierta",
   count: 2,
   min: 1,
@@ -33,143 +24,116 @@ const liveBarra = {
 };
 ---
 
-<Base content={lavadero} title={`Bar · ${lavadero.brand}`}>
-  <div class="gg-bar-page">
-  <PageHead
-    kicker="La barra · GLOSS & GLASS"
-    title="Una buena carta. No una sala de espera."
-    subtitle="Café de especialidad, tónica de la casa 0.0 y algo para brindar. Vení por la barra o hacé del tratamiento de tu auto una pausa para vos."
-  />
-
-  <section class="bar-glow border-y border-line" aria-labelledby="glow-title">
-    <div class="wm-container py-16 sm:py-20">
-      <div class="gg-bar-feature">
-        <div>
-          <p class="wm-kicker">Condensation & glow</p>
-          <h2 id="glow-title" class="wm-display mt-5 text-[clamp(2rem,5vw,3.4rem)]">
-            Hielo en el vaso.<br />Luz cálida en la mesa.
-          </h2>
-          <p class="mt-5 max-w-lg text-muted">
-            Afuera, el ritmo de Palermo. Acá, el vapor del café, la condensación
-            sobre el vidrio y una medialuna para cortar el día. El box trabaja;
-            tu tiempo vuelve a ser tuyo.
-          </p>
-          <p class="mt-5 max-w-lg text-muted">
-            Lo que no tiene alcohol no ocupa el margen de la carta: tiene su
-            propia receta, su copa y el mismo cuidado. Manejar también es un plan.
-          </p>
-          <a href={appUrl("/bar#carta")} class="gg-btn mt-8">Explorar la carta</a>
-          <p class="mt-6 text-sm text-accent"><LiveNow signal={liveBarra} /></p>
-        </div>
-        <figure>
-          <div class="gg-photo wm-grade wm-grain overflow-hidden">
+<Base
+  content={lavadero}
+  title={`Café y carta de bar · ${lavadero.brand}`}
+  description="Café de especialidad, cocina y aperitivos con y sin alcohol durante el lavado."
+>
+  <bar-lounge class="gg-bar">
+    <section class="gg-bar-cover" data-wm-hero aria-labelledby="bar-title">
+      <div class="wm-container gg-bar-cover-layout">
+        <header class="gg-bar-lead">
+          <p class="gg-kicker">GLOSS &amp; GLASS <span aria-hidden="true">/</span> La barra</p>
+          <h1 id="bar-title" class="gg-display">Café <em class="gg-secondary">y carta de bar</em></h1>
+          <p class="gg-measure">La barra ofrece café de especialidad, panadería y aperitivos. También está abierta sin turno de lavado.</p>
+          <a href={appUrl("/bar#carta")} class="gg-btn gg-bar-menu-link">Explorar la carta</a>
+        </header>
+        <figure class="gg-bar-salon">
+          <div class="gg-bar-frame" data-bar-media>
             <img
               src={fotos.barra}
-              alt="Luz cálida sobre las mesas de la barra de GLOSS & GLASS (imagen de demostración)."
-              loading="lazy"
+              alt="Salón de madera con mesas a la luz de los ventanales."
+              width="1200"
+              height="800"
+              fetchpriority="high"
               decoding="async"
-              class="aspect-[4/3] w-full object-cover"
             />
+            <span class="gg-bar-missing gg-label" hidden>Foto del salón no disponible</span>
           </div>
-          <figcaption class="mt-3 text-xs text-muted">La barra tiene su propio ritmo. Vos elegís cuánto quedarte.</figcaption>
+          <figcaption class="gg-label"><span>El salón</span><span>Foto ilustrativa</span></figcaption>
         </figure>
+        <div class="gg-bar-cover-strip">
+          <p class="gg-label">Disponibilidad de muestra</p>
+          <p class="gg-bar-activity"><LiveNow signal={barSignal} /></p>
+        </div>
       </div>
-      <div class="gg-bar-details">
-        <figure>
-          <div class="gg-photo wm-grade wm-grain overflow-hidden">
-            <img
-              src={fotos.brindis}
-              alt="Copas y cítricos en la barra de GLOSS & GLASS (imagen de demostración)."
-              loading="lazy"
-              decoding="async"
-              class="aspect-[3/2] w-full object-cover"
-            />
-          </div>
-          <figcaption class="mt-3 text-sm text-muted">El ritual del brindis, también en versión 0.0.</figcaption>
-        </figure>
-        <figure>
-          <div class="gg-photo wm-grade wm-grain overflow-hidden">
-            <img
-              src={fotos.medialunas}
-              alt="Medialunas para acompañar el café en GLOSS & GLASS (imagen de demostración)."
-              loading="lazy"
-              decoding="async"
-              class="aspect-[3/2] w-full object-cover"
-            />
-          </div>
-          <figcaption class="mt-3 text-sm text-muted">Medialunas de manteca. Una pausa que no necesita ocasión.</figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section id="carta" class="wm-container scroll-mt-28 py-16 sm:py-20" aria-labelledby="carta-title">
-    <header class="max-w-2xl">
-      <p class="wm-kicker">La carta completa</p>
-      <h2 id="carta-title" class="wm-display mt-5 text-[clamp(2rem,5vw,3.4rem)]">Elegí por gusto, no por graduación.</h2>
-      <p class="mt-5 text-muted">El café de especialidad del turno es de cortesía. El resto de la carta se paga en la barra; precios finales.</p>
-    </header>
-    <div class="gg-menu-grid mt-12 grid gap-12">
-      {
-        grupos.map((grupo) => (
-          <article class="gg-menu-group">
-            <h3 class="wm-display text-3xl">{grupo.nombre}</h3>
-            <p class="mt-3 text-sm text-muted">{grupo.nota}</p>
-            <ul class="mt-5">
-              {grupo.items.map((item) => <BarItem item={item} />)}
-            </ul>
-          </article>
-        ))
-      }
-    </div>
-    <p class="mt-8 max-w-2xl text-sm text-muted">Barra de martes a domingo, de 10 a 22 h. Domingos hasta las 20 h.</p>
-  </section>
+    <BarMenu />
 
-  <section class="wash-sip border-y border-line" aria-labelledby="wash-sip-title">
-    <div class="wm-container py-16 sm:py-20">
-      <header class="max-w-2xl">
-        <p class="wm-kicker">Wash&Sip</p>
-        <h2 id="wash-sip-title" class="wm-display mt-5 text-[clamp(2rem,5vw,3.4rem)]">Dos rituales. Una misma pausa.</h2>
-        <p class="mt-5 text-muted">Del primer manto de espuma al último sorbo. Así se encuentran el box y la barra, sin correr el reloj.</p>
-      </header>
-      <div class="mt-10 grid grid-cols-2 border-b border-line">
-        <h3 class="wm-kicker pb-5 pr-4">En el box</h3>
-        <h3 class="wm-kicker border-l border-line pb-5 pl-4 sm:pl-8">En la barra</h3>
-      </div>
-      <ol>
-        {
-          momentos.map((momento, index) => (
-            <li class="grid grid-cols-2 border-b border-line">
-              <div class="py-6 pr-4 sm:pr-8">
-                <span class="text-xs tracking-[0.14em] text-accent">0{index + 1}</span>
-                <h4 class="wm-display mt-2 text-2xl sm:text-3xl">{momento.box}</h4>
-                <p class="mt-3 max-w-md text-sm text-muted">{momento.detalle}</p>
+    <section class="gg-bar-ritual gg-section" aria-labelledby="wash-sip-title">
+      <div class="wm-container gg-bar-ritual-layout">
+        <header>
+          <p class="gg-kicker">Lavado con mesa</p>
+          <h2 id="wash-sip-title" class="gg-display">El servicio <em class="gg-secondary">durante el turno</em></h2>
+          <p class="gg-measure">El lavado se realiza en el box mientras la mesa queda disponible en la barra.</p>
+          <a href={appUrl("/reservar")} class="gg-btn">Reservar lavado + mesa</a>
+          <p class="gg-bar-booking-note">La seña incluye el lavado y la mesa.</p>
+        </header>
+        <ol class="gg-bar-timeline" role="list">
+          {moments.map((moment, index) => (
+            <li>
+              <span class="gg-tabular gg-bar-moment-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+              <div>
+                <p class="gg-label">En el box</p>
+                <h3 class="gg-display">{moment.box}</h3>
+                <p>{moment.detail}</p>
               </div>
-              <div class="border-l border-line py-6 pl-4 sm:pl-8">
-                <span class="text-xs tracking-[0.14em] text-accent" aria-hidden="true">↔</span>
-                <h4 class="wm-display mt-2 text-2xl sm:text-3xl">{momento.barra}</h4>
-                <p class="mt-3 max-w-md text-sm text-muted">{momento.ritual}</p>
+              <div>
+                <p class="gg-label">En la barra</p>
+                <h3 class="gg-display gg-secondary">{moment.bar}</h3>
+                <p>{moment.ritual}</p>
               </div>
             </li>
-          ))
-        }
-      </ol>
-      <div class="mt-10 flex flex-wrap items-center gap-6">
-        <a href={appUrl("/reservar")} class="gg-btn">Reservar lavado + mesa</a>
-        <p class="text-sm text-muted">reservá lavado + mesa en la misma seña</p>
+          ))}
+        </ol>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="wm-container py-16 sm:py-20" aria-labelledby="cuidado-title">
-    <div class="gg-responsible max-w-2xl">
-      <p class="wm-kicker">+18 · Consumo responsable</p>
-      <h2 id="cuidado-title" class="wm-display mt-4 text-2xl">El regreso también es parte del plan.</h2>
-      <p class="mt-4 text-muted">Si tomás, no manejás: te pedimos el taxi + opción dejar el auto.</p>
-      <p class="mt-3 text-sm text-muted">Coordinamos el retiro con vos. Si volvés al volante, la tónica y el spritz 0.0 tienen su lugar en la carta.</p>
-      <p class="mt-5 text-xs text-muted">GLOSS & GLASS es una marca ficticia. Imágenes y propuesta de demostración para portfolio.</p>
-    </div>
-  </section>
-  </div>
-  <MobileCta contact={lavadero.contact} brand={lavadero.brand} />
+    <section class="gg-bar-care" aria-labelledby="cuidado-title">
+      <div class="wm-container gg-bar-care-layout">
+        <header>
+          <p class="gg-kicker">+18 · Consumo responsable</p>
+          <h2 id="cuidado-title" class="gg-display">Alcohol y regreso</h2>
+        </header>
+        <div class="gg-measure">
+          <p>Las bebidas alcohólicas son para mayores de 18 años. Quienes tomen alcohol pueden coordinar un taxi o retirar el auto más tarde. La carta tiene tónica y spritz 0.0 para quienes conduzcan.</p>
+          <p class="gg-bar-disclaimer">GLOSS &amp; GLASS es una marca ficticia. Imágenes y propuesta de demostración para portfolio.</p>
+          <a class="gg-text-link" href={appUrl("/legal#terminos")}>Términos y condiciones</a>
+        </div>
+      </div>
+    </section>
+  </bar-lounge>
+  <MobileCta />
 </Base>
+
+<script>
+  class BarLounge extends HTMLElement {
+    private listeners?: AbortController;
+
+    connectedCallback() {
+      this.listeners?.abort();
+      this.listeners = new AbortController();
+      const { signal } = this.listeners;
+
+      for (const frame of this.querySelectorAll<HTMLElement>("[data-bar-media]")) {
+        const image = frame.querySelector("img");
+        const fallback = frame.querySelector<HTMLElement>(".gg-bar-missing");
+        if (!image || !fallback) continue;
+
+        const showFallback = () => {
+          image.hidden = true;
+          fallback.hidden = false;
+        };
+        image.addEventListener("error", showFallback, { signal });
+        if (image.complete && !image.naturalWidth) showFallback();
+      }
+    }
+
+    disconnectedCallback() {
+      this.listeners?.abort();
+    }
+  }
+
+  if (!customElements.get("bar-lounge")) customElements.define("bar-lounge", BarLounge);
+</script>
