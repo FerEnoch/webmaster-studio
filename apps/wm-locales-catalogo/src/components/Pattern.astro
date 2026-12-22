@@ -1,0 +1,35 @@
+---
+interface Props { bottom: boolean }
+const { bottom } = Astro.props;
+const lines = bottom
+  ? [[108,41,249,41],[98,113,259,113],[282,41,282,160]]
+  : [[94,130,264,130],[97,205,261,205],[308,36,308,281]];
+---
+<svg class="pattern" viewBox="0 0 370 324" role="img" aria-label={bottom ? "Pantalón: A cintura, B cadera y C tiro." : "Remera: A pecho, B cintura y C largo."}>
+  <g stroke="currentColor" stroke-width="1.6" fill="var(--paper)" stroke-linejoin="round">
+    {bottom ? (
+      <>
+        <path d="M108 41h141l10 72-3 177h-62l-14-130-15 130h-62l-5-177Z"/>
+        <path d="M106 59h146m-72 0v101m-74-66q29-4 33-35m110 35q-29-4-33-35M168 59v46q1 10 12 10" fill="none"/>
+        <path d="M111 59l-7 54 5 169h56m80-223 8 54-3 169h-55" fill="none" stroke-dasharray="3 3"/>
+        <circle cx="180" cy="50" r="3"/>
+      </>
+    ) : (
+      <>
+        <path d="m95 55 51-19q32 20 66 0l51 19 36 61-37 19-1 146H97l-1-146-37-19Z"/>
+        <path d="M95 55q20 52 1 80m167-80q-20 52-1 80M146 36q35 47 66 0m-72 3q39 57 78 0" fill="none"/>
+        <path d="M97 273h164M63 109l36 18m196-18-36 18m-155 5v141m150-141v141" fill="none" stroke-dasharray="3 3"/>
+      </>
+    )}
+  </g>
+  {lines.map(([x1,y1,x2,y2],i) => (
+    <g stroke="var(--red)" fill="var(--red)" stroke-width="1.6">
+      <path d={`M${x1} ${y1}L${x2} ${y2}`} />
+      <path d={i===2 ? `M${x1-6} ${y1}h12M${x2-6} ${y2}h12` : `M${x1} ${y1-6}v12M${x2} ${y2-6}v12`} />
+      <g transform={i===2 ? `translate(${x1+20} ${(y1+y2)/2})` : `translate(${(x1+x2)/2} ${y1})`}>
+        <rect x="-29" y="-12" width="58" height="24" stroke="none"/>
+        <text text-anchor="middle" dominant-baseline="central" stroke="none" fill="var(--paper)" font-size="14" font-weight="600" data-dimension>{["A","B","C"][i]}</text>
+      </g>
+    </g>
+  ))}
+</svg>

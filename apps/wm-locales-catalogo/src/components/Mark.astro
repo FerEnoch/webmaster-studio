@@ -1,0 +1,15 @@
+---
+interface Props { word?: boolean }
+const { word = false } = Astro.props;
+---
+{word ? (
+  <svg class="wordmark" viewBox="0 0 584 148" fill="currentColor" aria-hidden="true">
+    <path d="M0 2h117v29H76v115H41V31H0Zm124 0h101v28h-67v29h59v27h-59v32h68v28H124Zm112 0h35v115h56l-11 29h-80Z" />
+    <path fill-rule="evenodd" d="M320 146 374 2h40l54 144h-36l-9-27h-59l-9 27Zm53-54h41l-20-61Z" />
+    <path fill-rule="evenodd" d="M469 2h61c30 0 49 16 49 44 0 20-9 34-26 41l31 59h-39l-26-53h-15v53h-35Zm35 28v36h23c11 0 18-7 18-18 0-12-7-18-19-18Z" />
+  </svg>
+) : (
+  <svg class="mark" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="3.6" aria-hidden="true">
+    <path d="M3 13 13 3h24L3 37h24l12-12M3 25 25 3M17 37l22-22M3 19l6 6m3 3 9 9M19 3l8 8m3 3 9 9M3 7l12 12m8 8 10 10" />
+  </svg>
+)}

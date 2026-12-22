@@ -1,0 +1,92 @@
+.crumb { display: flex; align-items: center; justify-content: space-between; padding-block: .65rem; gap: .5rem; border-bottom: 1px dashed var(--line) }
+.crumb a { display: inline-flex; gap: .55rem; align-items: center; min-height: 44px; font-size: .88rem; font-weight: 500 }
+.spec { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.92fr); align-items: start; gap: clamp(2.5rem,7vw,9rem); margin: var(--gap) auto 0; max-width: 1440px }
+.product-figure { position: sticky; top: calc(var(--nav-height) + 1rem); width: 100%; max-width: max(440px, calc(72svh - 2rem)); justify-self: center }
+.inspect { width: 100%; position: relative; cursor: zoom-in }
+.inspect .photo { aspect-ratio: 4/5 }
+.product-figure figcaption { margin-top: .8rem; display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); letter-spacing: .015em }
+.enlarge { position: absolute; right: .8rem; bottom: .8rem; display: flex; align-items: center; gap: .6rem; padding-inline: .85rem; min-height: 44px; background: var(--paper); font-size: .84rem; font-weight: 530 }
+.loupe { position: absolute; top: 0; left: 0; pointer-events: none; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--red), 1px 3px 12px #211f1b45; background-repeat: no-repeat }
+.sheet-copy { padding-top: clamp(.3rem,1.8vw,2rem); max-width: 38rem }
+.sheet-copy .kicker { width: max-content }
+.sheet-copy h1 { margin-block: .85rem 1rem; font-size: clamp(3rem,5.3vw,6.6rem) }
+.wm-price { font-weight: 530; font-size: clamp(1.45rem,1.9vw,2rem); letter-spacing: -.04em; font-variant-numeric: tabular-nums }
+.wm-price span { font-size: .82rem; letter-spacing: .04em }
+.tax, .reference, .variant-caption { font-size: .9rem; color: var(--muted) }
+.description { max-width: 47ch; margin: 1.5rem 0; font-size: clamp(1rem,1.2vw,1.23rem); letter-spacing: -.015em }
+.sheet-copy .divider { padding-top: 1.4rem }
+.sheet-copy h2 { font-size: clamp(1.3rem,1.75vw,2rem); letter-spacing: -.035em; line-height: 1.15 }
+.reference { margin-top: .55rem; max-width: 52ch }
+#variante fieldset { position: relative; min-width: 0; margin-top: 1.2rem }
+#variante legend { padding: 0; font-size: .94rem; font-weight: 600 }
+.swatches, .sizes { display: flex; flex-wrap: wrap; gap: .55rem; padding-top: .5rem }
+#variante label { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; position: relative; min-height: 46px; min-width: 46px; border: 1px solid #b9b5aa; font-size: .92rem; font-weight: 500; transition: border-color .18s, color .18s, background .18s }
+.swatches label { padding: .4rem .75rem .4rem .5rem }
+.swatches label span { width: 31px; height: 29px; display: block; background: var(--weave),var(--swatch); box-shadow: inset 0 0 0 1px #211f1b33; mask-image: repeating-linear-gradient(90deg,#000 0 3px,#000d 3px 4px) }
+#variante input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 1 }
+#variante label:has(:focus-visible) { outline: 3px solid var(--red); outline-offset: 3px }
+#variante label:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink) }
+#variante .sizes label:has(:checked) { background: var(--ink); color: var(--paper) }
+.sizes label[data-off=true]::after { content: ""; width: 115%; border-top: 1px solid currentColor; transform: rotate(-45deg); opacity: .56; position: absolute }
+.sizes label[data-off=true]:not(:has(:checked)) { color: var(--muted) }
+.fit a { position: absolute; right: 0; top: -2rem; min-height: 30px; font-size: .88rem }
+.availability { margin-block: 1.3rem; position: relative; padding-left: 1.2rem }
+.variant-result { font-weight: 580; letter-spacing: -.02em; font-size: 1.07rem }
+.variant-result::before { content: ""; position: absolute; left: 0; top: .48em; width: 8px; height: 8px; background: var(--ink); transform: rotate(45deg) }
+.variant-result[data-off=true] { color: var(--red) }
+.variant-result[data-off=true]::before { background: transparent; border: 1px solid var(--red) }
+.variant-caption { margin-top: .25rem }
+.sheet-copy .save { width: 100% }
+.construction { margin-top: 1.35rem; border-block: 1px solid var(--line); font-size: .94rem }
+summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; font-weight: 540 }
+summary::-webkit-details-marker { display: none }
+details[open] summary .icon { transform: rotate(45deg) }
+.construction ul { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; padding-bottom: 1rem }
+.construction li::before { content: "/"; margin-right: .45rem; color: var(--red) }
+.pairings { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: var(--gap) }
+.pairings h2 { margin-block: 1rem }
+.pairings h3 { margin-block: 1rem .4rem; display: flex; justify-content: space-between; align-items: center; gap: .4rem }
+.pairings .muted { max-width: 31ch }
+.viewer { width: min(1100px, 95vw); max-width: 100%; height: min(95dvh,1420px); max-height: 100%; overscroll-behavior: contain; padding: 0 clamp(.9rem,2vw,2rem) .85rem }
+.viewer[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto auto }
+.viewer .dialog-head { padding-block: .4rem }
+.viewport { overflow: hidden; display: flex; justify-content: center; align-items: center; background: var(--weave),var(--flax); user-select: none }
+.viewport:focus-visible { outline-offset: 0; outline-width: 2px }
+.viewport img { max-width: none; height: auto; flex-shrink: 0; pointer-events: none }
+.viewport.draggable { cursor: grab; touch-action: none }
+.viewport.draggable:active { cursor: grabbing }
+.zoom-tools { display: flex; align-items: center; justify-content: center; gap: .8rem; padding-block: .35rem; font-variant-numeric: tabular-nums }
+.zoom-tools button:disabled { opacity: .35; cursor: default }
+.zoom-help { font-size: .81rem; text-align: center }
+@media (hover:hover) {
+  .crumb a:hover, .enlarge:hover, .pairings a:hover, summary:hover { color: var(--red) }
+  #variante label:hover { border-color: var(--ink) }
+}
+@media (max-width: 779px) {
+  .spec { display: block; max-width: 34rem }
+  .product-figure { position: static; margin-inline: auto; max-width: min(100%, 37svh); min-width: min(100%, 238px) }
+  .product-figure figcaption { margin-top: .45rem; font-size: .73rem }
+  .sheet-copy { margin-top: 1rem }
+  .sheet-copy h1 { font-size: clamp(2.55rem,9.6vw,4rem); margin-block: .65rem }
+  .sheet-copy .description { margin-block: 1rem }
+  .crumb { padding-block: .25rem }
+  .crumb a { font-size: .81rem; gap: .3rem }
+  .pairings { grid-template-columns: 1fr 1fr }
+  .pairings > div { grid-column: 1/-1; margin-bottom: .45rem }
+  .pairings .muted { max-width: none }
+  .pairings h3 { font-size: 1.12rem }
+  .swatches, .sizes { gap: .45rem }
+  .swatches label { padding-inline: .4rem }
+  .swatches label span { width: 25px; height: 26px }
+  .viewer { width: 100vw; height: 100dvh }
+  .zoom-tools { gap: .3rem }
+}
+@media (max-width: 369px) {
+  .crumb a { font-size: .75rem }
+  #variante .swatches label { font-size: .84rem; gap: .3rem }
+}
+@media (max-height: 520px) {
+  .product-figure { position: static }
+  .viewer { height: 100dvh; padding: 0 .75rem }
+  .zoom-help { display: none }
+}

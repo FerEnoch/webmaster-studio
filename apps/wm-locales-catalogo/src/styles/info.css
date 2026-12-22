@@ -1,0 +1,37 @@
+.visit, .terms, .missing { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(3rem,7vw,9rem); align-items: center }
+.visit-copy { max-width: 38rem; justify-self: center }
+.visit h1, .terms h1, .missing h1 { font-size: clamp(3rem,6.6vw,8rem); margin: 1.35rem 0 1.75rem }
+.visit figure { max-width: 620px; justify-self: center }
+.visit figure img { width: 100% }
+.visit figcaption { font-size: .8rem; color: var(--muted); margin-top: .5rem }
+.hours { margin-block: clamp(1.6rem,3vw,3rem); padding: 1.4rem 1.6rem; display: flex; gap: .25rem .8rem; flex-wrap: wrap; align-items: baseline; justify-content: space-between }
+.hours .label { width: 100%; color: var(--red); margin-bottom: .7rem }
+.hours p { font-size: clamp(1.25rem,1.8vw,2rem); letter-spacing: -.04em; font-weight: 550 }
+.visit-actions { display: flex; align-items: center; gap: .6rem 1.35rem; flex-wrap: wrap }
+.visit-info { grid-column: 1/-1; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--gap) }
+.visit-info h2 { font-size: clamp(2.1rem,3.4vw,4rem) }
+.visit-info p { margin: 1rem 0 .5rem; max-width: 44ch; color: var(--muted) }
+.terms { align-items: start; padding-top: clamp(3rem,7vw,9rem) }
+.terms header { position: sticky; top: calc(var(--nav-height) + 2rem) }
+.terms section { border-top: 1px dashed #aaa598; padding-block: 1.8rem }
+.terms section:first-child { border-top: 1px solid var(--ink) }
+.terms section h2 { display: flex; gap: 1rem; font-size: clamp(1.5rem,2vw,2.5rem); line-height: 1.1; margin-bottom: .75rem; letter-spacing: -.04em }
+.terms section h2 span { color: var(--red); padding-top: .2rem }
+.terms section p { max-width: 58ch; color: var(--muted); font-size: clamp(1rem,1.12vw,1.26rem) }
+.missing { padding-block: var(--spacer) }
+.missing h1 { font-size: clamp(3rem,5.8vw,7rem) }
+.missing .visit-actions { margin-top: 1.5rem }
+.error-label { position: relative; padding: 10% 4% 16%; text-align: center; font-size: clamp(5.4rem,18vw,22rem); font-weight: 660; letter-spacing: -.09em; line-height: 1; transform: rotate(-4deg); box-shadow: 3px 8px 12px #211f1b14 }
+.error-label svg { position: absolute; width: 100%; bottom: 0; left: 0; color: var(--red) }
+@media(max-width: 780px) {
+  .visit, .terms, .missing, .visit-info { grid-template-columns: minmax(0,1fr) }
+  .terms header { position: static }
+  .visit-info { gap: 2rem }
+  .visit-info p { max-width: none }
+  .terms { gap: 1.4rem }
+  .error-label { width: 82%; justify-self: center; font-size: 30vw }
+}
+@media(max-width: 379px) {
+  .visit-actions { align-items: start; flex-direction: column }
+  .terms h1 { font-size: 2.7rem }
+}

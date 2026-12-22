@@ -1,19 +1,26 @@
 ---
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
 import { appUrl } from "@lib/urls";
-const integrated = import.meta.env.BASE_URL.startsWith("/demos/");
+import "../styles/info.css";
 ---
-<!doctype html>
-<html lang="es-AR">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Página no encontrada</title>
-    <link rel="icon" href={appUrl("/favicon.svg")} type="image/svg+xml" />
-    <style>body{font-family:system-ui,sans-serif;background:#faf6ee;color:#1e1b16;display:grid;place-items:center;min-height:100vh;margin:0}main{text-align:center;padding:2rem}a{color:#7a3518;font-weight:700}</style>
-  </head>
-  <body><main>
-    <h1>No encontramos esa página</h1>
-    <p><a href={appUrl("/catalogo")}>Volver al catálogo</a></p>
-    {integrated && <p><a href="/" data-astro-reload>Ir a Webmaster Studio <span aria-hidden="true">↗</span></a></p>}
-  </main></body>
-</html>
+<Base title="Página no encontrada · TELAR" description="La página solicitada no existe. Acceso al catálogo y a las colecciones de TELAR." notFound>
+  <div class="shell page missing">
+    <div class="stitched error-label" aria-hidden="true">
+      <span>404</span>
+      <svg viewBox="0 0 560 158" fill="none" stroke="currentColor" stroke-width="3">
+        <path d="M0 119C83 70 142 114 189 127S276 106 262 57C243-14 198 66 267 92Q325 112 382 78T560 61" />
+        <path d="M316 71l14-22m9 25 14-22m10 25 14-22"/>
+      </svg>
+    </div>
+    <div>
+      <p class="label kicker">Error 404</p>
+      <h1>Página no <em>encontrada</em></h1>
+      <p>La dirección no corresponde a una página del catálogo.</p>
+      <div class="visit-actions">
+        <a class="action" href={appUrl("/catalogo")}>Volver al catálogo <Icon name="arrow" /></a>
+        <a class="underline" href={appUrl("/colecciones")}>Colecciones <Icon name="diagonal" size={14}/></a>
+      </div>
+    </div>
+  </div>
+</Base>

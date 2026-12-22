@@ -1,30 +1,29 @@
 ---
 import Base from "../layouts/Base.astro";
-
-const nav = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo", href: "/catalogo" },
-  { label: "Colecciones", href: "/colecciones" },
-  { label: "Guía de talles", href: "/guia-de-talles" },
-  { label: "Contacto", href: "/contacto" },
+import Icon from "../components/Icon.astro";
+import { appUrl } from "@lib/urls";
+import "../styles/info.css";
+const terms = [
+  ["Alcance", "TELAR es una demostración de un catálogo de indumentaria. La venta es exclusivamente presencial. La web no permite hacer pedidos ni reservas."],
+  ["Precios y disponibilidad", "Los precios son finales, en pesos argentinos (ARS) y con IVA incluido. Las existencias por talle y color son ilustrativas. Consultarlas o guardar una prenda no modifica las cantidades."],
+  ["Fotografías y colores", "Las fotografías ilustran el tipo de prenda. Pueden diferir del modelo y del color elegido. Las muestras de color son orientativas y pueden variar según la pantalla."],
+  ["Cambios", "El plazo para cambiar una prenda por talle o color es de 30 días. Se requiere la prenda sin uso, con la etiqueta y el ticket del local."],
+  ["Privacidad", "El catálogo no pide datos personales. La selección guarda únicamente códigos de prendas en la pestaña del navegador. Se puede vaciar en cualquier momento. Los filtros y las variantes se mantienen en la dirección de la página para facilitar el regreso."],
 ];
 ---
-
-<Base
-  title="Información legal · Telar"
-  description="Precios, cambios y privacidad del catálogo online de Telar."
-  nav={nav}
->
-  <div class="wm-container" style="padding-block:2rem 3rem;max-width:60rem">
-    <p class="wm-kicker">Información legal</p>
-    <h1 class="wm-display" style="font-size:clamp(2.2rem,5vw,3.6rem);margin:.6rem 0">Condiciones claras</h1>
-    <h2 class="wm-display" style="font-size:1.4rem">Precios</h2>
-    <p>Todos los precios publicados son finales, con IVA incluido, en pesos argentinos.</p>
-    <h2 class="wm-display" style="font-size:1.4rem">Cambios</h2>
-    <p>Las prendas tienen 30 días de cambio por talle o color, con etiqueta y sin uso, presentando el ticket de compra del local.</p>
-    <h2 class="wm-display" style="font-size:1.4rem">Privacidad</h2>
-    <p>Este catálogo no crea cuentas, no pide datos personales y no registra tu navegación.</p>
-    <h2 class="wm-display" style="font-size:1.4rem">Defensa del consumidor</h2>
-    <p>Para reclamos, la Dirección Nacional de Defensa del Consumidor: <a class="wm-link" href="https://www.argentina.gob.ar/defensadelconsumidor">argentina.gob.ar/defensadelconsumidor</a>.</p>
+<Base title="Información legal · TELAR" description="Condiciones del catálogo de demostración de TELAR. Precios finales, cambios, imágenes de referencia y privacidad.">
+  <div class="shell page terms">
+    <header>
+      <p class="label kicker">TELAR · Demo</p>
+      <h1>Información <em>legal</em></h1>
+      <a class="underline" href={appUrl("/contacto")}>Atención en el local <Icon name="diagonal" size={14}/></a>
+    </header>
+    <div>
+      {terms.map(([name, text],i) => <section>
+        <h2><span class="label">0{i+1}</span>{name}</h2>
+        <p>{text}</p>
+      </section>)}
+      <a class="underline" href={appUrl("/media/ATTRIBUTION.txt")}>Créditos de las fotografías <Icon name="diagonal" size={14}/></a>
+    </div>
   </div>
 </Base>

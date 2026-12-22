@@ -1,28 +1,28 @@
 ---
-/**
- * Layout de TELAR. Una sola salida al estudio por página (solo en
- * despliegue integrado, como el resto del kit): `href="/"`.
- */
 import { appPath, appUrl } from "@lib/urls";
+import { PRODUCTS, formatPrice, totalStock } from "@lib/products";
+import Mark from "../components/Mark.astro";
+import Icon from "../components/Icon.astro";
+import ProductPhoto from "../components/ProductPhoto.astro";
+import archivo from "../fonts/archivo.woff2?url";
 import "../styles/global.css";
 
-export interface Props {
+interface Props {
   title: string;
   description: string;
-  nav: { label: string; href: string }[];
-  canonicalPath?: string;
+  notFound?: boolean;
 }
-const { title, description, nav, canonicalPath } = Astro.props;
-const origin = Astro.site ? new URL(Astro.site).origin : Astro.url.origin;
-const canonical = new URL(canonicalPath ?? Astro.url.pathname, origin).href;
+const { title, description, notFound } = Astro.props;
 const current = appPath(Astro.url.pathname);
 const isIntegrated = import.meta.env.BASE_URL.startsWith("/demos/");
-const isActive = (href: string) => {
-  const p = appPath(href.split(/[?#]/)[0]);
-  return p === "/" ? current === "/" : current === p || current.startsWith(p + "/");
-};
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
+const nav = [
+  { label: "Catálogo", href: "/catalogo" },
+  { label: "Colecciones", href: "/colecciones" },
+  { label: "Guía de talles", href: "/guia-de-talles" },
+  { label: "Contacto", href: "/contacto" },
+];
 ---
-
 <!doctype html>
 <html lang="es-AR">
   <head>
@@ -30,85 +30,90 @@ const isActive = (href: string) => {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="theme-color" content="#f7f5ee" />
+    <meta name="referrer" content="same-origin" />
+    <meta name="robots" content="noindex" />
     <link rel="icon" href={appUrl("/favicon.svg")} type="image/svg+xml" />
-    <link rel="canonical" href={canonical} />
-    <meta name="theme-color" content="#faf6ee" />
+    <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
+    {!notFound && <link rel="canonical" href={canonical} />}
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Telar" />
+    <meta property="og:site_name" content="TELAR" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
-    <script type="application/ld+json" set:html={JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "ClothingStore",
-      name: "Telar",
-      description,
-      url: canonical,
-      address: { "@type": "PostalAddress", streetAddress: "Gorriti 4380", addressLocality: "Palermo", addressCountry: "AR" },
-      telephone: "+54 11 4832-1188",
-      priceRange: "$$",
-    })} />
+    {!notFound && <meta property="og:url" content={canonical} />}
+    <script is:inline>document.documentElement.classList.add("js")</script>
   </head>
   <body>
-    <a class="skip-link" href="#contenido">Saltar al contenido</a>
-    <header class="wm-header" data-wm-header>
-      <div class="wm-container wm-header__in">
-        <a href={appUrl("/")} class="wm-display wm-brand">Telar<span style="color:var(--wm-accent)">.</span></a>
-        {isIntegrated && (
-          <a href="/" data-astro-reload class="wm-display wm-studio">Ir a Webmaster Studio <span aria-hidden="true">↗</span></a>
-        )}
-        <button type="button" class="wm-menu-toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="wm-menu-mobile" data-nav-toggle>
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M2 5h14M2 9h14M2 13h14" />
-          </svg>
-        </button>
-        <nav id="wm-menu-mobile" class="wm-nav" aria-label="Principal" data-wm-menu-panel data-open="false">
-          <ul>
-            {nav.map((item) => (
-              <li><a href={appUrl(item.href)} aria-current={isActive(item.href) ? "page" : undefined}>{item.label}</a></li>
-            ))}
-          </ul>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <header data-wm-header class:list={["header", { integrated: isIntegrated }]}>
+      <div class="shell head-inner">
+        <a href={appUrl("/")} class="brand wm-display" aria-label="TELAR · Inicio">
+          <Mark /><Mark word />
+        </a>
+        {isIntegrated && <a class="studio wm-display" href="/" data-astro-reload>Ir a Webmaster Studio <span aria-hidden="true">↗</span></a>}
+        <div class="utilities">
+          <span class="demo label">Demo</span>
+          <button data-board-open type="button" class="board-open interactive" aria-haspopup="dialog" aria-controls="seleccion">
+            <Icon name="saved" size={17} /><span>Guardadas</span> (<span data-board-count>0</span>)
+          </button>
+          <button type="button" class="menu-toggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="nav" data-nav-toggle>
+            <Icon name="menu" size={24} /><Icon name="close" size={24} />
+          </button>
+        </div>
+        <nav id="nav" aria-label="Principal" data-wm-menu-panel data-open="false" class="main-nav">
+          {nav.map((item) => (
+            <a href={appUrl(item.href)} aria-current={current === item.href ? "page" : undefined}>{item.label}</a>
+          ))}
         </nav>
       </div>
     </header>
-    <main id="contenido"><slot /></main>
-    <footer class="wm-footer">
-      <div class="wm-container wm-footer__grid">
-        <div>
-          <p class="wm-display" style="font-size:2.4rem;margin:0">Telar<span style="color:var(--wm-accent)">.</span></p>
-          <p class="wm-muted">Catálogo online de ropa. Gorriti 4380, Palermo · lun a sáb de 10 a 20 h.</p>
+    <main id="contenido" tabindex="-1"><slot /></main>
+    <footer>
+      <div class="shell">
+        <div class="foot-top">
+          <a class="foot-brand" href={appUrl("/")} aria-label="TELAR · Inicio"><Mark word /></a>
+          <nav aria-label="Pie de página">
+            {nav.map((item) => <a href={appUrl(item.href)}>{item.label}</a>)}
+            <a href={appUrl("/legal")}>Información legal</a>
+          </nav>
+          <div class="foot-note"><p>Venta exclusiva en el local.</p><p>Precios finales en pesos argentinos.<br />IVA incluido.</p></div>
         </div>
-        <nav aria-label="Pie de página">
-          <p class="wm-kicker">Secciones</p>
-          <ul style="list-style:none;margin:.6rem 0 0;padding:0;display:grid;gap:.35rem">
-            {nav.map((item) => (<li><a href={appUrl(item.href)}>{item.label}</a></li>))}
-          </ul>
-        </nav>
-        <div>
-          <p class="wm-kicker">Contacto</p>
-          <p class="wm-muted">+54 11 4832-1188<br />hola@telar.ejemplo<br />Precios finales, IVA incluido.</p>
+        <div class="foot-end">
+          <p>Demo de indumentaria. Los datos son ilustrativos y no se envían consultas ni reservas.</p>
+          <a href="#contenido">Volver arriba ↑</a>
         </div>
       </div>
     </footer>
+    <dialog id="seleccion" class="board" aria-labelledby="board-title">
+      <header class="dialog-head">
+        <h2 id="board-title">Prendas guardadas</h2>
+        <button type="button" class="icon-btn" data-board-close aria-label="Cerrar selección" autofocus><Icon name="close" /></button>
+      </header>
+      <p class="muted" data-storage-notice>Solo en esta pestaña. Guardar una prenda no reserva stock.</p>
+      <ul data-board-items></ul>
+      <p data-board-empty>El marcador de cada prenda permite guardarla aquí para comparar fotos, talles y precios.</p>
+      <div class="board-actions">
+        <a class="action" href={appUrl("/catalogo")}>Ver catálogo <Icon name="arrow" /></a>
+        <button type="button" class="underline" data-board-clear hidden>Vaciar selección</button>
+      </div>
+      {PRODUCTS.map((p) => (
+        <template data-sample={p.id}>
+          <li>
+            <a href={appUrl(`/producto/${p.id}`)}>
+              <ProductPhoto photo={p.photo} sizes="84px" />
+              <div><strong>{p.nombre}</strong><span>{formatPrice(p.precio)}</span>
+                <span class="muted">{totalStock(p) ? p.talles.filter(t => p.stock.some(v => v.size === t && v.qty > 0)).join(" · ") : "Agotado"}</span>
+              </div>
+            </a>
+            <button type="button" class="icon-btn" data-remove={p.id} aria-label={`Quitar ${p.nombre}`}><Icon name="close" size={16} /></button>
+          </li>
+        </template>
+      ))}
+    </dialog>
     <script>
-      const header = document.querySelector<HTMLElement>("[data-wm-header]");
-      const toggle = header?.querySelector<HTMLButtonElement>("[data-nav-toggle]");
-      const panel = header?.querySelector<HTMLElement>("[data-wm-menu-panel]");
-
-      if (header && toggle && panel) {
-        const setMenu = (open: boolean) => {
-          panel.dataset.open = String(open);
-          toggle.setAttribute("aria-expanded", String(open));
-        };
-        toggle.addEventListener("click", () => setMenu(panel.dataset.open !== "true"));
-        header.addEventListener("keydown", (event) => {
-          if (event.key === "Escape" && panel.dataset.open === "true" && toggle.offsetWidth > 0) {
-            setMenu(false);
-            toggle.focus();
-          }
-        });
-        header.dataset.menuReady = "true";
-      }
+      import { onPage } from "@lib/page";
+      import { bindShell } from "@lib/shell";
+      onPage(bindShell);
     </script>
   </body>
 </html>

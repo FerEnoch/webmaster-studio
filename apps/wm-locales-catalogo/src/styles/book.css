@@ -1,0 +1,70 @@
+.book-title { padding-block: clamp(2.3rem,5vw,6rem) clamp(2rem,3vw,4rem) }
+.book-title h1 { font-size: clamp(3rem,7.6vw,9rem); margin-block: 1.2rem; line-height: 1.02 }
+.book-title .muted { font-size: .92rem }
+.contents { position: sticky; top: var(--nav-height); z-index: 2; background: var(--paper); border-block: 1px solid var(--ink) }
+.contents > div { display: flex; justify-content: space-between; gap: 1rem }
+.contents a { min-height: 58px; display: flex; gap: .9rem; align-items: center; font-size: clamp(.95rem,1.28vw,1.45rem); font-weight: 520; position: relative; letter-spacing: -.02em }
+.contents a[aria-current] { color: var(--red) }
+.contents a[aria-current]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; background: currentColor }
+.spread { padding-block: clamp(2.5rem,4.5vw,6rem) 1.5rem; scroll-margin-top: 54px }
+.spread header, .looks { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: var(--gap); align-items: start }
+.spread header { margin-bottom: clamp(2rem,3.5vw,4rem); align-items: center }
+.folio { grid-column: span 2; font: italic clamp(4.8rem,10vw,12rem)/.9 var(--serif); color: var(--red); letter-spacing: -.06em }
+.spread header > div { grid-column: 3/-1 }
+.spread h2 { font-size: clamp(2.8rem,5vw,6rem) }
+.spread header p { font-size: clamp(1rem,1.15vw,1.25rem); letter-spacing: -.02em; margin-top: .85rem; text-wrap: balance }
+.look { position: relative; scroll-margin-top: 80px; font-variant-numeric: tabular-nums }
+.look-photo { display: block; overflow: hidden }
+.look-photo img { transition: scale .55s var(--ease) }
+.look-caption { display: flex; justify-content: space-between; align-items: center; gap: .35rem; padding-top: 1rem }
+.look-caption > div { display: flex; align-items: baseline; gap: .75rem }
+.look-caption h3 a { display: inline; position: relative }
+.look-caption h3 a svg { display: inline; margin-left: .1rem; vertical-align: baseline }
+.look-caption .label { color: var(--red); flex-shrink: 0 }
+.look .save { margin-right: -.6rem }
+.look-price { margin: .3rem 0 .8rem; font-size: 1.05rem }
+.look details { border-block: 1px solid var(--line) }
+.look summary, .turn-page, .turn-page a { display: flex; align-items: center; justify-content: space-between; gap: .65rem; font-weight: 540 }
+.look summary { min-height: 48px; font-size: .9rem; cursor: pointer; list-style: none }
+.look summary::-webkit-details-marker { display: none }
+.look details[open] .icon { transform: rotate(45deg) }
+.turn-page { margin-top: clamp(2.5rem,4vw,5rem); padding-top: 1rem; border-top: 1px dashed var(--line) }
+.turn-page a { min-height: 44px }
+.turn-page a:last-child { font-size: clamp(1.05rem,1.65vw,2rem); letter-spacing: -.035em }
+#lino-de-verano .look:first-child { grid-column: 2/span 4; margin-top: 9vw }
+#lino-de-verano .look:last-child { grid-column: 7/span 5 }
+#oficina-flexible { background: var(--flax); --line: #bab6a9 }
+#oficina-flexible .look:nth-child(1) { grid-column: span 3; margin-top: 4vw }
+#oficina-flexible .look:nth-child(2) { grid-column: span 5 }
+#oficina-flexible .look:nth-child(3) { grid-column: span 4; margin-top: 9vw }
+#noche-simple { background: #292723; color: var(--paper); --line: #64605a; --muted: #c6c2b9; --red: #ff9589 }
+#noche-simple .look:first-child { grid-column: span 5 }
+#noche-simple .look:nth-child(2) { grid-column: span 4; margin-top: 7vw }
+#noche-simple .look:last-child { grid-column: span 3; margin-top: 2vw }
+ .spread :focus-visible { scroll-margin-top: 75px }
+@media (hover:hover) {
+  .look-photo:hover img { scale: 1.025 }
+  .spread :is(summary,a):hover, .contents a:hover { color: var(--red) }
+}
+@media (min-width:700px) and (max-width:1020px) {
+  .look-caption > div { display: block }
+  .look-caption h3 { font-size: 1.1rem }
+  .look .stock-table { font-size: .75rem }
+  #oficina-flexible .look:nth-child(n), #noche-simple .look:nth-child(n) { grid-column: span 4 }
+}
+@media (max-width:699px) {
+  .contents > div { gap: .35rem }
+  .contents a { display: grid; gap: 0; font-size: clamp(.73rem,3.3vw,.97rem); line-height: 1.25; padding-block: .5rem }
+  .contents .label { font-size: .64rem }
+  .spread header { display: block }
+  .folio { font-size: 3rem; display: block; margin-bottom: .85rem }
+  .spread header p { font-size: .95rem }
+  .looks { display: flex; flex-direction: column; gap: 2.65rem }
+  .spread .looks .look:nth-child(n) { width: 94%; margin-top: 0 }
+  .spread .looks .look:nth-child(2) { width: 85%; align-self: end }
+  .spread .looks .look:nth-child(3) { width: 90% }
+  .look-caption { padding-top: .5rem }
+  .turn-page { gap: .35rem }
+  .turn-page .underline { font-size: .8rem }
+  .turn-page a:last-child { font-size: .95rem }
+}
