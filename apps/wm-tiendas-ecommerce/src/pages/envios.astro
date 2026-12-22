@@ -1,34 +1,54 @@
 ---
 import Base from "../layouts/Base.astro";
 import { appUrl } from "@lib/urls";
-import { DELIVERY } from "@lib/shop";
+import { DELIVERY, formatPrice, productById, totals } from "@lib/shop";
 
-const nav = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo", href: "/catalogo" },
-  { label: "Envíos", href: "/envios" },
-  { label: "Guía de talles", href: "/guia-de-talles" },
-  { label: "Contacto", href: "/contacto" },
-];
+const product = productById("hoodie-capucha")!;
+const example = [{ producto: product.id, color: "negro", size: "M", qty: 1 }];
 ---
-
-<Base
-  title="Envíos · Trama"
-  description="Opciones de entrega de Trama: retiro gratis en Palermo y envíos con costo fijo."
-  nav={nav}
->
-  <div class="wm-container" style="padding-block:2rem 3rem;max-width:60rem">
-    <p class="wm-kicker">Envíos</p>
-    <h1 class="wm-display" style="font-size:clamp(2.2rem,5vw,3.6rem);margin:.6rem 0">Recibila donde quieras</h1>
-    <table class="wm-table">
-      <thead><tr><th>Entrega</th><th>Tiempo</th><th>Costo</th></tr></thead>
-      <tbody>
-        {DELIVERY.map((d) => (
-          <tr><td><strong>{d.nombre}</strong><br /><span class="wm-muted">{d.detalle}</span></td><td>{d.id === "retiro" ? "En el día" : d.id === "caba" ? "24 a 48 h hábiles" : "3 a 6 días hábiles"}</td><td>{d.costo === 0 ? "Sin costo" : `$ ${d.costo.toLocaleString("es-AR")}`}</td></tr>
-        ))}
-      </tbody>
-    </table>
-    <p class="wm-muted">El costo de entrega se suma en el checkout y figura en el comprobante. Los plazos son orientativos: la confirmación local no prepara retiros, despacha paquetes ni habilita seguimiento.</p>
-    <p><a class="wm-btn" href={appUrl("/catalogo")}>Elegir prendas</a></p>
+<Base title="Envíos · Trama" description="Retiro en Palermo y costos de envío a CABA y al interior. Plazos y totales de ejemplo.">
+  <div class="wrap content-page">
+    <div class="page-intro">
+      <p class="kicker">Envíos y retiro</p>
+      <h1 class="display title">Opciones de entrega</h1>
+      <p>La tarifa se suma una sola vez por carrito. Los plazos son orientativos. La simulación no genera despachos, retiros ni seguimiento.</p>
+    </div>
+    <div class="modes">
+      {DELIVERY.map((d, i) => (
+        <section>
+          <span class="code">0{i+1}</span>
+          <h2>{d.nombre}</h2>
+          <p>{d.detalle}</p>
+          <strong class="money">{d.costo ? formatPrice(d.costo) : "Sin costo"}</strong>
+        </section>
+      ))}
+    </div>
+    <section class="example">
+      <div>
+        <p class="kicker">Ejemplo de compra</p>
+        <h2>1 × {product.nombre}</h2>
+        <p>Negro / M · {formatPrice(product.precio)} · IVA incluido</p>
+      </div>
+      <dl>
+        {DELIVERY.map((d) => <div><dt>{d.nombre}</dt><dd class="money">{formatPrice(totals(example, d.id).total)}</dd></div>)}
+      </dl>
+    </section>
+    <a class="wm-btn arrow" href={appUrl("/catalogo")}>Volver al catálogo</a>
   </div>
 </Base>
+
+<style>
+  .modes { display: grid; gap: 1.5rem; }
+  .modes section { padding-block: 1.3rem; border-top: 2px solid; }
+  .code { color: var(--strong); }
+  h2 { margin-block: .85rem .5rem; font-size: clamp(1.25rem, 2.3vw, 2.1rem); }
+  .modes strong { display: block; font-size: 1.55rem; margin-top: 1.15rem; }
+  .example { background: var(--soft); padding: clamp(1rem, 3vw, 3rem); display: grid; gap: 2rem; margin-block: 2rem; align-items: center; }
+  dl > div { display: flex; gap: .8rem; justify-content: space-between; padding-block: .75rem; }
+  dl > div + div { border-top: 1px solid var(--line); }
+  @media (min-width: 760px) {
+    .modes { grid-template-columns: repeat(3, 1fr); }
+    .modes section { display: grid; grid-template-rows: auto auto 1fr auto; }
+    .example { grid-template-columns: 1fr 1fr; }
+  }
+</style>

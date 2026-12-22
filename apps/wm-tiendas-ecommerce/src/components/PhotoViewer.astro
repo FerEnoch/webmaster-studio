@@ -1,0 +1,89 @@
+---
+import type { Photo } from "@lib/photos";
+import { appUrl } from "@lib/urls";
+import StorePhoto from "./StorePhoto.astro";
+interface Props { photo: Photo; }
+const { photo } = Astro.props;
+---
+<figure>
+  <button class="main-photo" type="button" aria-label="Ampliar foto" aria-haspopup="dialog" style={`--shot:trama-${photo.name}`} disabled>
+    <StorePhoto photo={photo} placement="detail" priority />
+    <span class="magnify" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="10" cy="10" r="7" /><path d="M15 15l7 7M6 10h8M10 6v8" />
+      </svg>
+    </span>
+  </button>
+  <figcaption class="wm-muted">Foto ilustrativa. El color de referencia puede no coincidir con el elegido.</figcaption>
+</figure>
+<dialog aria-label="Detalle fotográfico" data-viewer>
+  <div class="tools">
+    <button type="button" class="zoom" aria-pressed="true">Ajustar foto</button>
+    <button type="button" class="close" aria-label="Cerrar visor">Cerrar <span aria-hidden="true">×</span></button>
+  </div>
+  <div class="viewport" tabindex="0" role="region" aria-label="Foto ampliada desplazable" data-source={appUrl(`/media/${photo.name}-1000.webp`)}></div>
+</dialog>
+
+<script>
+  const opener = document.querySelector<HTMLButtonElement>(".main-photo")!;
+  const original = opener.querySelector("img")!;
+  const dialog = document.querySelector<HTMLDialogElement>("[data-viewer]")!;
+  const viewport = dialog.querySelector<HTMLElement>(".viewport")!;
+  const zoom = dialog.querySelector<HTMLButtonElement>(".zoom")!;
+  const full = new Image(1000, 1250);
+  full.alt = original.alt;
+  const canZoom = () => {
+    opener.disabled = !original.naturalWidth;
+    if (opener.disabled) opener.setAttribute("aria-label", "Foto no disponible: " + original.alt);
+  };
+  original.addEventListener("load", canZoom);
+  original.addEventListener("error", canZoom);
+  if (original.complete) canZoom();
+
+  function resize(enlarged: boolean) {
+    viewport.classList.toggle("fit", !enlarged);
+    zoom.ariaPressed = String(enlarged);
+    zoom.textContent = enlarged ? "Ajustar foto" : "Ampliar detalle";
+    viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+    viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2;
+  }
+  opener.addEventListener("click", () => {
+    if (!full.src) {
+      full.src = viewport.dataset.source!;
+      viewport.append(full);
+    }
+    dialog.showModal();
+    resize(true);
+    viewport.focus();
+  });
+  zoom.addEventListener("click", () => resize(viewport.classList.contains("fit")));
+  dialog.querySelector(".close")!.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => opener.focus({ preventScroll: true }));
+  window.addEventListener("pagehide", () => dialog.close());
+</script>
+
+<style>
+  figure { margin: 0 auto; width: min(100%, 26rem); }
+  .main-photo { width: 100%; display: block; position: relative; cursor: zoom-in; }
+  .main-photo:disabled { cursor: default; }
+  .main-photo:disabled .magnify { display: none; }
+  .magnify { position: absolute; bottom: .85rem; right: .85rem; background: var(--paper); display: grid; place-items: center; width: 44px; height: 44px; }
+  figcaption { font-size: .81rem; margin-top: .6rem; }
+  :global(html:has(dialog[open])) { overflow: hidden; }
+  dialog { padding: 0; border: 0; background: var(--ink); color: var(--paper); width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: var(--ink); }
+  .tools { width: min(100%, 1050px); margin-inline: auto; display: flex; align-items: center; justify-content: space-between; padding: max(.6rem, env(safe-area-inset-top)) var(--gutter) .6rem; }
+  .tools button { display: flex; align-items: center; min-height: 44px; gap: .5rem; font-weight: 800; }
+  .tools span { font-size: 1.65rem; }
+  .viewport { overflow: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+  .viewport:focus-visible { outline-offset: -4px; }
+  .viewport :global(img) { max-width: none; margin: auto; }
+  .fit :global(img) { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+  @media (max-width: 540px) {
+    .main-photo { background: var(--soft); }
+    .main-photo :global(img) { margin: auto; width: min(100%, max(15rem, 32svh)); }
+  }
+  @media (min-width: 820px) { figure { width: min(100%, clamp(25rem, 63svh, 39rem)); } }
+  @media (prefers-reduced-motion: no-preference) { .main-photo { view-transition-name: var(--shot); } }
+</style>

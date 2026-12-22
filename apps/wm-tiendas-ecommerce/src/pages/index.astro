@@ -1,78 +1,214 @@
 ---
 import Base from "../layouts/Base.astro";
+import Wordmark from "../components/Wordmark.astro";
 import StorePhoto from "../components/StorePhoto.astro";
+import Outfit from "../components/Outfit.astro";
 import { editorialPhoto, productPhoto } from "@lib/photos";
 import { appUrl } from "@lib/urls";
-import { formatPrice, productById } from "@lib/shop";
-
-const nav = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo", href: "/catalogo" },
-  { label: "Envíos", href: "/envios" },
-  { label: "Guía de talles", href: "/guia-de-talles" },
-  { label: "Contacto", href: "/contacto" },
-];
-const destacados = ["hoodie-capucha", "cargo-ancho", "remera-pesada"]
-  .map((id) => productById(id)!)
-  .filter(Boolean);
+import { PRODUCTS, formatPrice, DELIVERY } from "@lib/shop";
+const first = PRODUCTS[0];
 ---
-
-<Base
-  title="Trama · Tienda de ropa urbana"
-  description="Trama: seis prendas urbanas, con entrega a domicilio o retiro."
-  nav={nav}
->
-  <div class="wm-container">
-    <section class="wm-hero">
-      <div>
-        <p class="wm-kicker">Tienda · Palermo</p>
-        <h1 class="wm-display">Ropa de calle <span>sin vueltas</span></h1>
-        <p class="wm-muted">
-          Seis prendas urbanas que funcionan solas y mejor juntas. Elegí tu calce
-          y recibí tu selección en casa o retirala en Palermo.
-        </p>
-        <div style="display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1.4rem">
-          <a class="wm-btn" href={appUrl("/catalogo")}>Ver las seis prendas</a>
-          <a class="wm-btn wm-btn--ghost" href={appUrl("/envios")}>Cómo son los envíos</a>
+<Base title="Trama · Indumentaria urbana" description="Seis prendas urbanas de TRAMA. Combinaciones, talles y compra de demostración con retiro en Palermo o envío.">
+  <section class="campaign" aria-label="Campaña de indumentaria urbana" data-campaign>
+    <div class="stage">
+      <div class="mast">
+        <div class="mast-line">
+          <p class="kicker">Indumentaria urbana</p>
+          <a class="arrow" href={appUrl("/catalogo")}>Ver catálogo</a>
+        </div>
+        <h1 aria-label="TRAMA"><Wordmark /></h1>
+      </div>
+      <div class="scene">
+        <StorePhoto photo={editorialPhoto} placement="hero" priority />
+      </div>
+      <div class="foreground">
+        <div class="frame">
+          <div class="film" data-film><StorePhoto photo={productPhoto(first)} placement="frame" /></div>
         </div>
       </div>
-      <figure>
-        <StorePhoto photo={editorialPhoto} placement="hero" priority />
-      </figure>
-    </section>
-  </div>
-
-  <div class="wm-strip" aria-hidden="true">
-    <div class="wm-container">Retiro gratis en Palermo · Envíos a todo el país · Cambios por 30 días ·&nbsp;</div>
-  </div>
-
-  <div class="wm-container">
-    <section aria-labelledby="destacados" style="padding-block:2.5rem">
-      <p class="wm-kicker">Las que más salen</p>
-      <h2 id="destacados" class="wm-display" style="font-size:clamp(2rem,5vw,3.2rem);margin:.6rem 0 1.2rem">Tres para empezar</h2>
-      <div class="wm-grid">
-        {destacados.map((p) => (
-          <article class="wm-card">
-            <StorePhoto photo={productPhoto(p)} />
-            <div class="wm-card__body">
-              <h3 class="wm-display">{p.nombre}</h3>
-              <p>{p.categoria} · {formatPrice(p.precio)}</p>
-              <a class="wm-link" style="color:var(--wm-accent);font-weight:700" href={appUrl(`/producto/${p.id}`)}>Ver y agregar →</a>
-            </div>
-          </article>
-        ))}
+      <div class="control-desk">
+        <div class="register code">
+          <span><b data-index>01</b> / 06</span>
+          <div class="tracks" aria-hidden="true">{PRODUCTS.map((_, i) => <i class:list={{ active: !i }} />)}</div>
+        </div>
+        <div class="feature" data-feature aria-live="polite" aria-atomic="true">
+          <h2 class="display" data-name>{first.nombre}</h2>
+          <p class="money" data-price>{formatPrice(first.precio)}</p>
+          <a class="wm-btn wm-btn--accent arrow" href={appUrl(`/producto/${first.id}`)}>Ver prenda</a>
+        </div>
+        <div class="controls" data-controls hidden>
+          <button type="button" aria-label="Prenda anterior" data-previous>
+            <svg viewBox="0 0 28 18" width="25" aria-hidden="true"><path d="M27 9H2M10 1 2 9l8 8" /></svg>
+          </button>
+          <button type="button" aria-label="Prenda siguiente" data-next>
+            <svg viewBox="0 0 28 18" width="25" aria-hidden="true"><path d="M1 9H26M18 1l8 8-8 8" /></svg>
+          </button>
+        </div>
       </div>
-    </section>
-
-    <section aria-labelledby="como" style="padding-block:1rem 3rem">
-      <p class="wm-kicker">Cómo comprar</p>
-      <h2 id="como" class="wm-display" style="font-size:clamp(2rem,5vw,3.2rem);margin:.6rem 0 1.2rem">Tres pasos y listo</h2>
-      <ol style="display:grid;gap:1rem;margin:1.2rem 0 0;padding:0;list-style:none">
-        <li class="wm-panel"><strong>1 · Armá el carrito.</strong><p class="wm-muted">Elegí color y talle con stock; el carrito se guarda en tu navegador.</p></li>
-        <li class="wm-panel"><strong>2 · Elegí entrega y pago.</strong><p class="wm-muted">Retiro en Palermo o envío con costo fijo. Elegí Mercado Pago o MODO.</p></li>
-        <li class="wm-panel"><strong>3 · Confirmá.</strong><p class="wm-muted">Revisá las prendas, la modalidad de entrega y el total antes de confirmar.</p></li>
-      </ol>
-      <p style="margin-top:1.4rem"><a class="wm-btn" href={appUrl("/carrito")}>Ver mi carrito</a></p>
-    </section>
-  </div>
+    </div>
+  </section>
+  <Outfit />
+  <section class="wrap collection grid" aria-labelledby="all">
+    <div>
+      <p class="kicker">Catálogo</p>
+      <h2 id="all" class="display subtitle">Seis prendas</h2>
+      <a class="text-link arrow" href={appUrl("/catalogo")}>Ver fotos y filtrar</a>
+    </div>
+    <ol>
+      {PRODUCTS.map((p, i) => (
+        <li>
+          <a href={appUrl(`/producto/${p.id}`)}>
+            <span class="code">0{i+1}</span>
+            <strong>{p.nombre}</strong>
+            <span class="money">{formatPrice(p.precio)}</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  </section>
+  <section class="service" aria-labelledby="steps">
+    <div class="wrap">
+      <div><h2 id="steps">Armá el carrito</h2><a href={appUrl("/carrito")}>Ver mi carrito</a></div>
+      <div><h3>Retiro sin costo</h3><p>{DELIVERY[0].detalle}.</p></div>
+      <div><h3>Envíos</h3><a href={appUrl("/envios")}>CABA {formatPrice(DELIVERY[1].costo)} · Interior {formatPrice(DELIVERY[2].costo)}</a></div>
+      <div><h3>Cambios</h3><a href={appUrl("/legal#cambios")}>30 días con etiqueta y comprobante</a></div>
+    </div>
+  </section>
 </Base>
+
+<script>
+  import { PRODUCTS } from "@lib/shop";
+  import { changeFrame, describeFrame } from "@lib/frame";
+
+  const root = document.querySelector<HTMLElement>("[data-campaign]")!;
+  const controls = root.querySelector<HTMLElement>("[data-controls]")!;
+  const film = root.querySelector<HTMLElement>("[data-film]")!;
+  const feature = root.querySelector<HTMLElement>("[data-feature]")!;
+  const tracks = root.querySelectorAll(".tracks i");
+  let index = 0;
+  function step(direction: number) {
+    index = (index + direction + PRODUCTS.length) % PRODUCTS.length;
+    changeFrame(film, PRODUCTS[index]);
+    describeFrame(feature, PRODUCTS[index]);
+    root.querySelector("[data-index]")!.textContent = String(index + 1).padStart(2, "0");
+    tracks.forEach((track, i) => track.classList.toggle("active", i === index));
+  }
+  controls.hidden = false;
+  controls.querySelector("[data-previous]")!.addEventListener("click", () => step(-1));
+  controls.querySelector("[data-next]")!.addEventListener("click", () => step(1));
+  root.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowRight") step(1);
+    if (event.key === "ArrowLeft") step(-1);
+  });
+</script>
+
+<style>
+  .campaign { container-type: inline-size; background: var(--ink); color: var(--paper); overflow: clip; }
+  .stage {
+    max-width: 1700px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: auto auto auto;
+    position: relative;
+    isolation: isolate;
+  }
+  .mast { grid-column: 1/-1; grid-row: 1; padding: .3rem var(--gutter) 1rem; }
+  .mast-line { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .mast-line a { font-size: .86rem; display: flex; align-items: center; gap: .4rem; min-height: 44px; text-decoration: none; font-weight: 800; }
+  .mast-line a:hover { text-decoration: underline; }
+  .mast-line .kicker { font-size: clamp(.6rem, 2.5vw, .79rem); gap: .45rem; }
+  .mast h1 { margin-top: .55rem; }
+  .scene { grid-area: 2 / 2 / 3 / -1; margin-left: 5vw; overflow: clip; z-index: -1; position: relative; min-height: clamp(15rem, 73vw, 29rem); }
+  .scene :global(.photo) { position: absolute; height: 100%; object-position: 50% 49%; }
+  .foreground { grid-area: 2 / 1 / 3 / 3; align-self: center; margin: 1rem 2vw 0 7vw; transform: rotate(-4deg); }
+  .foreground .frame { box-shadow: .4rem .8rem 2rem #100a074d; --arm: clamp(1.35rem, 2.7vw, 3rem); }
+  .film { position: relative; overflow: clip; }
+  .film :global(img[data-outgoing]) { position: absolute; inset: 0; }
+  .control-desk { grid-column: 1 / -1; padding: 1.2rem var(--gutter) 1.8rem; display: grid; grid-template-columns: 1fr auto; gap: .6rem .9rem; align-items: center; }
+  .register { display: flex; gap: 1rem; align-items: center; font-size: .88rem; white-space: nowrap; }
+  .register b { color: var(--accent); font-size: 1.12rem; }
+  .tracks { height: 12px; display: flex; flex: 1; gap: 3px; align-items: center; }
+  .tracks i { flex: 1; height: 2px; background: #756f69; }
+  .tracks .active { height: 6px; background: var(--accent); }
+  .controls { grid-column: 2; grid-row: 1; display: flex; gap: .55rem; }
+  .controls button { border: 1px solid #958e87; border-radius: 50%; height: 46px; width: 46px; display: grid; place-items: center; }
+  .controls svg { fill: none; stroke: currentColor; stroke-width: 1.8; }
+  .controls button:is(:hover,:focus-visible) { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  .feature { grid-column: 1/-1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .3rem .5rem; min-height: 4.5rem; }
+  .feature h2 { font-size: clamp(1.27rem, 6.1vw, 2.35rem); text-wrap: wrap; }
+  .feature .wm-btn { grid-area: 1 / 2 / 3 / 3; padding: .7rem .9rem; font-size: .88rem; }
+  .feature .money { font-size: 1.18rem; }
+  @media (min-width: 740px) {
+    .stage { grid-template-columns: repeat(var(--columns), minmax(0,1fr)); grid-template-rows: auto minmax(clamp(18rem, 29vw, 31rem), 1fr); min-height: clamp(36rem, min(56vw, 84svh), 55rem); }
+    .scene { grid-area: 1 / calc(var(--columns) / 2 + 1) / 3 / -1; margin-left: 2.5%; }
+    .scene :global(.photo) { object-position: 50% 53%; }
+    .mast { grid-area: 1 / 1 / 2 / span calc(var(--columns) / 2); padding: clamp(1.1rem, 2.7vw, 3rem) 2.5vw 0 var(--gutter); }
+    .mast h1 { margin-top: clamp(.85rem, 1.5vw, 2rem); }
+    .mast h1 :global(svg) { aspect-ratio: 2.85; }
+    .mast-line a { font-size: 1rem; }
+    .foreground {
+      grid-area: 2 / 1 / 3 / -1; position: absolute; inset: 50% auto auto 41.7%; width: 18.5%; margin: 0;
+      transform: translateY(-50%) rotate(-4deg); align-self: auto;
+    }
+    .foreground .frame { --inset: -.8rem; --stroke: 6px; box-shadow: 1rem 1.25rem 2rem #100a0766; }
+    .control-desk {
+      grid-area: 2 / 1 / 3 / -1; width: 37%; grid-template-columns: auto 1fr;
+      padding: clamp(1.8rem, 3.5vw, 3.6rem) 0 clamp(2rem, 4vw, 4rem) var(--gutter);
+      align-content: end; gap: 1.55rem 1rem;
+    }
+    .register { grid-column: 1/-1; font-size: 1.08rem; gap: 1.5rem; }
+    .register b { font-size: 1.45rem; }
+    .feature { display: contents; }
+    .feature h2 { grid-column: 1 / -1; font-size: clamp(1.9rem, 3.55vw, 3.75rem); }
+    .feature .money { grid-column: 1 / -1; margin-top: -.95rem; font-size: clamp(1.25rem, 1.65vw, 1.9rem); }
+    .feature .wm-btn { grid-column: 1; grid-row: 4; font-size: 1rem; padding: 1rem 1.65rem; }
+    .controls { grid-row: 4; justify-self: end; }
+    .controls button { width: clamp(46px, 3.9vw, 64px); height: auto; aspect-ratio: 1; }
+  }
+  @media (min-width: 740px) and (max-width: 960px) {
+    .control-desk { width: 39%; gap: 1rem .65rem; }
+    .feature .wm-btn { padding: .9rem; font-size: .9rem; }
+    .foreground { width: 21%; left: 43%; }
+    .feature .money { margin-top: -.4rem; }
+  }
+  @media (max-width: 350px) {
+    .feature .wm-btn { padding-inline: .65rem; gap: .4rem; font-size: .82rem; }
+  }
+  @container (width < 19em) {
+    .mast-line { flex-wrap: wrap; }
+    .feature { grid-template-columns: 1fr; }
+    .feature .wm-btn { grid-area: auto; }
+  }
+  .collection { padding-block: var(--space); row-gap: 2rem; }
+  .collection > * { grid-column: 1/-1; }
+  .collection h2 { margin: .8rem 0; }
+  .collection ol { list-style: none; border-top: 2px solid; }
+  .collection li { border-bottom: 1px solid var(--line); }
+  .collection li a { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; padding: 1.15rem 0; gap: clamp(.6rem, 2vw, 2rem); font-size: clamp(.95rem, 1.6vw, 1.45rem); text-decoration: none; }
+  .collection li a:hover { color: var(--strong); }
+  .collection .code { color: var(--muted); }
+  .collection li strong { letter-spacing: -.045em; }
+  .collection li a span:last-child { font: 1.4rem system-ui; }
+  @media (min-width: 850px) { .collection > div { grid-column: span calc(var(--columns) / 3); } .collection ol { grid-column: span calc(var(--columns) * 2 / 3); } }
+  @container (width < 17em) {
+    .collection li a { grid-template-columns: auto 1fr auto; }
+    .collection .money { grid-area: 2 / 2 / 3 / -1; }
+  }
+  .service { padding-block: clamp(2rem, 4vw, 4rem); background: var(--soft); }
+  .service > div { display: grid; gap: 1.8rem; font-size: .9rem; }
+  .service h2, .service h3 { font-size: 1.1rem; margin-bottom: .5rem; }
+  .service a { display: inline-flex; min-height: 44px; align-items: center; margin-block: -.55rem; }
+  @media (min-width: 600px) { .service > div { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1050px) { .service > div { grid-template-columns: repeat(4, 1fr); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .scene :global(.photo) { animation: align-shot .7s var(--ease); }
+    .foreground .frame { animation: align-frame .68s var(--ease); }
+    .foreground .frame::after { animation: crop .25s var(--ease); }
+    .controls button { transition: background .16s, color .16s; }
+    @keyframes align-shot { from { transform: scale(1.05) translateY(-1.5%); } }
+    @keyframes align-frame { from { transform: translate(-6%, 4%) rotate(3deg); } }
+    @keyframes crop { from { opacity: .3; transform: scale(1.1); } }
+  }
+</style>
