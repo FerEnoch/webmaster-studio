@@ -1,0 +1,114 @@
+---
+import { appUrl } from "@lib/urls";
+import { fotos, lavadero } from "../content/lavadero";
+import Arrow from "./Arrow.astro";
+import CoffeeSeal from "./CoffeeSeal.astro";
+const { hero } = lavadero;
+---
+<section class="cover" data-wm-hero>
+  <picture>
+    <source media="(max-width: 700px)" srcset={fotos.mobile}/>
+    <img src={hero.video.src} alt={hero.video.alt} fetchpriority="high" width="1440" height="1480" />
+  </picture>
+  <div class="wm-container">
+    <div class="poster-copy">
+      <p class="wm-kicker">{hero.kicker}</p>
+      <h1 class="wm-display">
+        {hero.title.map(line => <span>{line} </span>)}
+      </h1>
+      <div class="intro">
+        <p>{hero.subtitle}</p>
+        <a href={appUrl(hero.cta.href)} class="wm-btn action">{hero.cta.label} <Arrow /></a>
+      </div>
+    </div>
+    <div class="badge"><CoffeeSeal /></div>
+    <div class="foot">
+      <a href={appUrl("/contacto")}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>
+        </svg>
+        Horarios y consultas
+      </a>
+      <a href="#limpiar" class="label">Lavado interactivo
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v19M4 13l8 8 8-8"/></svg>
+      </a>
+      <span class="label">Demo · Webmaster Studio</span>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cover {
+    --wm-accent: var(--lime);
+    background: #092b7c; color: white;
+    isolation: isolate; position: relative; overflow: clip; perspective: 1200px;
+  }
+  picture, .cover::after { position: absolute; inset: 0; z-index: -1; }
+  picture { left: 31%; mask-image: linear-gradient(to right, transparent, black 22%); }
+  img {
+    width: 100%; height: 100%; object-fit: cover; object-position: 50% 52%;
+    filter: saturate(.75) contrast(1.08); scale: 1.04;
+    translate: var(--dx, 0) var(--dy, 0); transition: translate .4s ease-out;
+  }
+  .cover::after {
+    content: "";
+    background:
+      linear-gradient(0deg, #041128e8, transparent 20%, transparent 84%, #02163999),
+      linear-gradient(105deg, #074fe7 0%, #0745ce 29%, #0737aafa 35%, #062e8ac7 43%, #08296329 63%, #0410280d);
+  }
+  .wm-container {
+    min-height: clamp(45rem, 96svh, 70rem);
+    padding-top: 6rem; display: grid; grid-template-rows: 1fr auto; position: relative;
+  }
+  .poster-copy { align-self: center; padding-block: 3.6rem; }
+  .wm-kicker { color: white; font-size: clamp(.75rem,1.05vw,1.05rem); letter-spacing: .14em; }
+  .wm-kicker::before { color: var(--lime); }
+  h1 {
+    width: fit-content; font-size: clamp(5rem, min(10.1vw, 15.3svh), 11.6rem);
+    line-height: 1.01; letter-spacing: -.025em;
+    margin: .18em 0 .22em -.025em; transform: skewX(-6deg); transform-origin: 0 65%;
+  }
+  h1 span { display: block; }
+  h1 span:last-child { color: var(--lime); font-size: .645em; margin-top: .14em; }
+  .intro p { max-width: 24em; font-size: clamp(1rem, 1.3vw, 1.35rem); line-height: 1.52; font-weight: 600; }
+  .action { margin-top: 1.5em; background: white; }
+  .action:hover { background: var(--lime); }
+  .badge {
+    position: absolute; bottom: 17%; right: var(--gutter);
+    width: clamp(7rem, 11.2vw, 12rem); color: var(--ink);
+    transform: translateZ(12px) rotate(13deg);
+    filter: drop-shadow(1px 4px 0 #0c192a);
+  }
+  .foot {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center;
+    padding-block: 1rem; border-top: 1px solid #ffffff59;
+  }
+  .foot a { display: inline-flex; gap: .6em; width: fit-content; align-items: center; min-height: 44px; }
+  .foot a:first-child { font-size: .91rem; font-weight: 650; }
+  .foot a:hover { color: var(--lime); }
+  .foot span { justify-self: end; font-size: .69rem; }
+  .foot svg { width: 1.35rem; fill: none; stroke: var(--lime); stroke-width: 2; flex: none; }
+  @media (max-width: 960px) {
+    .foot { grid-template-columns: 1fr auto; }
+    .foot a:first-child { display: none; }
+    .intro p { max-width: 20em; }
+    .wm-container { min-height: clamp(41rem,87svh,56rem); }
+  }
+  @media (max-width: 700px) {
+    .wm-container { padding-top: 4.5rem; min-height: clamp(42rem, 96svh, 57rem); }
+    .poster-copy { padding: 2rem 0 0; align-self: start; }
+    picture { inset: 28% -12% -9% 0; mask-image: linear-gradient(transparent, black 25%); }
+    img { object-position: 50% 50%; }
+    .cover::after {
+      background: linear-gradient(0deg,#03122bf0,transparent 20%),
+        linear-gradient(173deg,#084fe2 14%,#0743cf 29%,#0638b1d9 39%,#0b3c9926 61%,transparent);
+    }
+    h1 { font-size: min(18.1vw, 9.7svh + 1rem); margin: .2em 0 .3em .035em; }
+    .intro p { display: none; }
+    .action { margin: 0; padding: .95em 1.15em; gap: 1.3em; }
+    .badge { width: clamp(5.3rem, 23vw, 7.5rem); bottom: 11%; right: 6%; }
+    .foot { padding-block: .25rem; gap: .3rem; }
+    .foot .label { font-size: clamp(.56rem,2.35vw,.7rem); letter-spacing: .07em; }
+    .wm-kicker { font-size: .7rem; }
+  }
+</style>

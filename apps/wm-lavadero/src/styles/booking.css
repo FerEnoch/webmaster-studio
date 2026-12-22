@@ -1,0 +1,115 @@
+.booking {
+  display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(19rem, 1fr);
+  align-items: start; gap: clamp(1rem, 2vw, 2.5rem);
+  max-width: 90rem; margin-inline: auto; overflow-wrap: anywhere;
+}
+.form-sheet { background: white; padding: clamp(1rem, 2.6vw, 3rem); }
+.receipt {
+  --wm-bg: var(--ink); --wm-fg: white; --wm-accent: var(--lime);
+  color: white; background: var(--ink); padding: clamp(1.25rem,2vw,2rem);
+  position: sticky; top: 6rem;
+  border-top: 6px solid var(--blue);
+}
+.receipt dt { flex-shrink: 0; }
+.booking[data-step="4"] .receipt { top: 5.25rem; padding-block: 1rem 1.25rem; }
+.receipt dd { font-weight: 750; }
+.receipt [data-total] dd { font-size: 1.45rem; color: var(--lime); }
+.receipt > p:last-child { color: var(--water); }
+.step-rail { display: grid; grid-template-columns: repeat(4,1fr); gap: .5rem; margin-bottom: 1.8rem; }
+.step-rail li {
+  display: flex; align-items: center; gap: .5rem;
+  font-size: clamp(.72rem,1.1vw,.95rem); font-weight: 750;
+  color: #596577; border-bottom: 4px solid #d8e0e9; padding-bottom: .7rem;
+  transition: border-color .25s, color .25s;
+}
+.step-rail li span { font: 400 1.3rem var(--wm-font-display); }
+.step-rail li[data-state="done"] { border-color: var(--water); }
+.step-rail li[aria-current] { color: var(--blue); border-color: currentColor; }
+.step-title { font-size: clamp(2rem,3.3vw,3.5rem); margin-bottom: 1rem; }
+.booking [role="alert"] { background: #ffe6dd; color: #832106; padding: .9rem; margin-bottom: 1.2rem; }
+.booking :is(.choices label, .extras-list label, .slots button) {
+  position: relative; display: flex; padding: .95rem; border-color: #aab6c6;
+  transition: background .2s, border-color .2s, transform .2s;
+}
+.choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .65rem; }
+.choices label { flex-direction: column; }
+.choices label > span:first-of-type { flex-direction: column; padding-right: 1rem; }
+.choices label > span:last-child { font-size: 1.15rem; font-weight: 800; }
+.choices label::after {
+  content: ""; position: absolute; top: 1.05rem; right: .7rem;
+  width: .9rem; height: .9rem; border-radius: 100%;
+  border: 2px solid #7a889a;
+}
+.choices label:has(:checked)::after { background: white; border: 5px solid var(--blue); }
+.choices .wm-chip { font-size: .62rem; font-weight: 800; background: var(--lime); color: var(--ink); }
+.booking :is(label:has(:checked), .slots [aria-pressed="true"]) {
+  border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); background: #eef4ff;
+}
+.booking :is(.choices label, .extras-list label, .slots button):hover {
+  border-color: var(--blue);
+}
+.booking :is(.choices label, .extras-list label):hover { transform: translateY(-2px); }
+.booking .slots button:hover { box-shadow: inset 0 0 0 1px var(--blue); }
+.slots { display: grid; grid-template-columns: repeat(5,1fr); gap: .5rem; }
+.booking .slots button { flex-direction: column; align-items: flex-start; gap: .3rem; padding: .8rem .55rem; }
+.slots button .wm-display { margin-top: .35rem; }
+.booking [type="submit"], .booking .wm-btn:not(.wm-btn--ghost) { flex-grow: 1; }
+.booking .wm-btn { padding-inline: 1rem; }
+.booking button:active { transform: scale(.98); }
+.booking input:not([type="checkbox"],[type="radio"]) { font-size: 1rem; }
+.booking input:user-invalid { border-color: #b22b0d; }
+@media(min-width: 1000px) and (max-height: 800px) {
+  .booking .mt-8 { margin-top: 1rem; }
+  .booking .slots button { padding-block: .55rem; gap: .1rem; }
+  .booking .extras-list label { padding-block: .65rem; }
+  .booking [type="submit"], .booking .wm-btn { min-height: 44px; padding-block: .75rem; }
+}
+
+/* Thermal pass: perforated edges, ink stamp and a single feed from the slot. */
+.print-slot {
+  background: #e3e9f0; padding: 1.25rem .85rem; overflow: clip;
+  border-top: .45rem solid var(--ink); perspective: 900px;
+}
+.wm-ticket {
+  max-width: 29rem; animation: feed .58s var(--wm-ease) both;
+  transform-origin: top; filter: drop-shadow(0 6px 7px #0b23351a);
+}
+@keyframes feed {
+  from { transform: translateY(-65%) rotateX(-16deg); }
+  to { transform: none; }
+}
+.wm-ticket > div {
+  --wm-bg: var(--ink); --wm-fg: #fffef7;
+  border-radius: 0; padding-block: .45rem;
+  mask: conic-gradient(from -45deg at 50% 100%, transparent 90deg, black 0) bottom/14px 7px repeat-x,
+        linear-gradient(black 0 0) top/100% calc(100% - 7px) no-repeat;
+}
+.wm-ticket > div > div:first-child { padding: 1rem 1.25rem; text-align: left; }
+.wm-ticket > div > div:first-child p:first-child { font-weight: 800; }
+.wm-ticket > div > div:first-child p:nth-child(3) { font-size: .88rem; margin-top: .25rem; }
+.wm-ticket dl { padding: 0 1.25rem .85rem; gap: .35rem; }
+.wm-ticket dl > div { padding-bottom: .25rem; gap: .5rem; }
+.wm-ticket dt { opacity: .8; font-size: .69rem; flex-shrink: 0; }
+.wm-ticket dd { font-weight: 750; }
+.wm-ticket dl > div:last-child { border: none; color: var(--blue); }
+.wm-ticket > div > div:last-child { padding: .85rem 1.25rem; }
+.wm-ticket > div > div:last-child > span { background: #e3e9f0; }
+.wm-ticket-stamp { border: 3px double; font-size: .6rem; letter-spacing: .05em; animation-delay: .38s; }
+.wm-ticket > p { color: var(--ink); opacity: 1; font-weight: 650; }
+.wm-ticket > p:last-child { color: var(--blue); }
+@media(max-width: 1099px) {
+  .booking { grid-template-columns: minmax(0,1fr); }
+  .receipt { position: static; }
+}
+@media(max-width: 720px) {
+  .choices { grid-template-columns: minmax(0,1fr); }
+  .choices label > span:first-of-type { flex-direction: row; }
+  .choices label > span:last-child { margin-top: .35rem; }
+  .slots { grid-template-columns: repeat(2,1fr); }
+  .step-rail li { flex-direction: column; align-items: start; line-height: 1.2; }
+  .booking .wm-btn:not(.wm-btn--ghost) { order: -1; }
+  .print-slot { margin-inline: -1rem; padding-inline: .5rem; }
+  .wm-ticket dl, .wm-ticket > div > div:first-child { padding-inline: .7rem; }
+  .wm-ticket > div > div:first-child { gap: .5rem; }
+  .wm-ticket-stamp { width: 4rem; height: 4rem; font-size: .48rem; }
+}

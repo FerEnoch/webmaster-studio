@@ -20,3 +20,9 @@ const { item } = Astro.props;
     <span class="wm-display shrink-0 text-lg text-accent">{item.price.amount}</span>
   ) : null}
 </li>
+<style>
+  li { gap: 1rem; border-bottom-style: dashed; transition: color .26s, transform .3s; }
+  li:hover { color: var(--wm-accent); transform: translateX(.25rem); }
+  li > span { white-space: nowrap; }
+  li .wm-display { font-size: clamp(1.22rem,1.6vw,1.7rem); text-transform: none; }
+</style>

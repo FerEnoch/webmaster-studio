@@ -17,7 +17,7 @@ export interface Props {
   href?: string;
 }
 
-const { contact, brand, label = "Reservar mi lavado", href = "/reservar" } = Astro.props;
+const { contact, brand, label = "Reservar un lavado", href = "/reservar" } = Astro.props;
 const whatsappHref = waLink(
   contact.whatsapp,
   `Hola, escribo desde la web de ${brand}. Quiero reservar un lavado.`,
@@ -50,16 +50,12 @@ const whatsappHref = waLink(
     if (!bar || !hero || bar.dataset.ready === "true") return;
 
     bar.dataset.ready = "true";
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) bar.dataset.visible = String(!entry.isIntersecting);
-      },
-      { rootMargin: "-45% 0px 0px 0px" },
-    );
+    const observer = new IntersectionObserver(([entry]) => {
+      bar.dataset.visible = String(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+    });
     observer.observe(hero);
+    document.addEventListener("astro:before-swap", () => observer.disconnect(), { once: true });
   };
 
-  setupMobileCta();
   document.addEventListener("astro:page-load", setupMobileCta);
 </script>
