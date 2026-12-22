@@ -1,128 +1,42 @@
 ---
-/**
- * LEGAL — precios finales, privacidad, baja y Defensa del Consumidor.
- *
- * Misma estructura legal que el resto de las demos (contrato del kit): la
- * razon social, el CUIT, el aviso de precios con impuestos incluidos, el
- * boton de baja y el enlace a Defensa del Consumidor.
- */
 import Base from "../layouts/Base.astro";
-import PageHead from "../components/PageHead.astro";
 import { arquitecturaPremium } from "../content/arquitectura-premium";
-
-const { legal } = arquitecturaPremium;
+const {legal}=arquitecturaPremium;
 ---
-
-<Base content={arquitecturaPremium} title={`Legal · ${arquitecturaPremium.brand}`}>
-  <PageHead
-    kicker="Información legal"
-    title="Precios finales, privacidad y baja sin vueltas"
-    subtitle="Datos de la empresa, honorarios, condiciones del encargo y cómo pedir la baja de tus datos."
-  />
-
-  <section class="vt-section">
-    <div class="wm-container">
-      <div class="vt-split">
-        <aside class="vt-cell h-fit">
-          <p class="wm-kicker">La empresa</p>
-          <dl class="mt-6 grid gap-5">
-            <div>
-              <dt class="text-xs uppercase tracking-[0.16em] text-[var(--vt-dim)]">Razón social</dt>
-              <dd class="mt-1">{legal.company}</dd>
-            </div>
-            <div>
-              <dt class="text-xs uppercase tracking-[0.16em] text-[var(--vt-dim)]">CUIT</dt>
-              <dd class="mt-1">{legal.cuit}</dd>
-            </div>
-            <div>
-              <dt class="text-xs uppercase tracking-[0.16em] text-[var(--vt-dim)]">Domicilio</dt>
-              <dd class="mt-1">{legal.address}</dd>
-            </div>
-            <div>
-              <dt class="text-xs uppercase tracking-[0.16em] text-[var(--vt-dim)]">Teléfono</dt>
-              <dd class="mt-1">{legal.phone}</dd>
-            </div>
-            <div>
-              <dt class="text-xs uppercase tracking-[0.16em] text-[var(--vt-dim)]">Email</dt>
-              <dd class="mt-1">{legal.email}</dd>
-            </div>
-          </dl>
-
-          <p class="vt-note mt-6">
-            Demo de portfolio: la razón social, el CUIT y el domicilio son ficticios.
-          </p>
-        </aside>
-
-        <div>
-          <article id="precios" class="border-t border-[var(--vt-line)] py-8 first:border-t-0">
-            <p class="wm-kicker">Precios</p>
-            <h2 class="vt-step__title mt-4">Honorarios con impuestos incluidos</h2>
-            <p class="vt-obras__body mt-4">{legal.taxNote}</p>
-            <p class="vt-obras__body mt-4">
-              Los valores publicados son estimaciones orientativas. El precio final se ajusta
-              según la escala del proyecto, la complejidad del sitio y el alcance pactado, y el
-              costo de la obra se cotiza por escrito antes de firmar el encargo de ejecución.
-            </p>
-          </article>
-
-          <article id="terminos" class="border-t border-[var(--vt-line)] py-8">
-            <p class="wm-kicker">Condiciones</p>
-            <h2 class="vt-step__title mt-4">Términos y condiciones</h2>
-            <ul class="vt-step__points mt-5">
-              {
-                legal.terms?.map((termino) => (
-                  <li>{termino}</li>
-                ))
-              }
-            </ul>
-          </article>
-
-          <article id="privacidad" class="border-t border-[var(--vt-line)] py-8">
-            <p class="wm-kicker">Privacidad</p>
-            <h2 class="vt-step__title mt-4">Política de privacidad</h2>
-            <ul class="vt-step__points mt-5">
-              {
-                legal.privacy?.map((linea) => (
-                  <li>{linea}</li>
-                ))
-              }
-            </ul>
-          </article>
-
-          <article id="baja" class="border-t border-[var(--vt-line)] py-8">
-            <p class="wm-kicker">Arrepentimiento y baja</p>
-            <h2 class="vt-step__title mt-4">Baja de consulta online</h2>
-            <p class="vt-obras__body mt-4">{legal.withdrawal.note}</p>
-            <p class="vt-note mt-3">{legal.withdrawal.resolution}</p>
-            <p class="vt-obras__body mt-5">
-              El botón está en el pie de página de todas las páginas. También podés escribirnos
-              a{" "}
-              <a href={`mailto:${legal.email}`} class="text-[var(--wm-accent)] underline underline-offset-4">
-                {legal.email}
-              </a>{" "}
-              y lo tramitamos por email.
-            </p>
-          </article>
-
-          <article id="defensa" class="border-t border-[var(--vt-line)] py-8">
-            <p class="wm-kicker">Defensa del Consumidor</p>
-            <h2 class="vt-step__title mt-4">Ante un problema</h2>
-            <p class="vt-obras__body mt-4">
-              Si algo no salió como esperabas, escribinos primero: resolvemos en el momento. Si
-              no llegamos a un acuerdo, podés iniciar un reclamo ante{" "}
-              <a
-                href={legal.consumerDefense.url}
-                target="_blank"
-                rel="noreferrer noopener"
-                class="text-[var(--wm-accent)] underline underline-offset-4"
-              >
-                {legal.consumerDefense.label}
-              </a>
-              .
-            </p>
-          </article>
-        </div>
-      </div>
+<Base title="Información legal" description="Condiciones de uso, privacidad y alcance de la simulación.">
+  <div class="wrap pad legal">
+    <header><p class="eyebrow">Estudio ficticio</p><h1>Información legal</h1>
+      <nav aria-label="Índice legal">
+        {legal.documents.map(d=><a href={`#${d.href.split("#")[1]}`}>{d.label}</a>)}
+        <a href="#baja">{legal.withdrawal.label}</a><a href="#defensa">{legal.consumerDefense.label}</a>
+      </nav>
+    </header>
+    <div>
+      <section id="terminos"><h2>Términos y condiciones</h2>
+        <p>Estudio Veta es una demostración de Webmaster Studio. La marca, el equipo, las obras y sus importes son ficticios. Las fotos de Pexels y Unsplash son ilustrativas.</p>
+        {legal.terms.map(t=><p>{t}</p>)}
+        <p>La planta, los cortes y la simulación de iluminación son esquemas conceptuales. No tienen validez como documentación de obra ni como estudio de asoleamiento.</p>
+      </section>
+      <section id="privacidad"><h2>Política de privacidad</h2>{legal.privacy.map(t=><p>{t}</p>)}</section>
+      <section id="precios"><h2>Información sobre precios</h2><p>{legal.taxNote}</p>
+        <p>Los valores de construcción se expresan en dólares estadounidenses (US$). El cálculo de honorarios y de la seña del 20 % se realiza en pesos argentinos ($). La seña se descuenta del honorario final.</p>
+      </section>
+      <section id="baja"><h2>{legal.withdrawal.label}</h2><p>{legal.withdrawal.note}</p>
+        <button class="text-link" data-clear>Borrar preferencias</button><p role="status" data-clear-status></p>
+        <p class="tag">{legal.withdrawal.resolution}</p>
+      </section>
+      <section id="defensa"><h2>{legal.consumerDefense.label}</h2><p>Información oficial para consumidores en Argentina.</p>
+        <a class="text-link" rel="noopener noreferrer" target="_blank" href={legal.consumerDefense.url}>Portal de Defensa del Consumidor</a>
+      </section>
     </div>
-  </section>
+  </div>
 </Base>
+<script>
+  import { remember } from "@lib/project";
+  document.addEventListener("click",e=>{
+    if ((e.target as Element).closest("[data-clear]")) {
+      document.querySelector("[data-clear-status]")!.textContent=remember(null)?
+        "Se borraron las preferencias de esta pestaña.":"El navegador bloqueó el acceso al almacenamiento de la pestaña.";
+    }
+  });
+</script>

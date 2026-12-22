@@ -1,0 +1,20 @@
+---
+import Base from "../layouts/Base.astro";
+import Inquiry from "../components/Inquiry.astro";
+import { equipo, fotos } from "../content/arquitectura-premium";
+import { appUrl } from "@lib/urls";
+---
+<Base title="El estudio" image={fotos.estudio}>
+  <section class="wrap pad">
+    <header class="section-heading">
+      <div><p class="eyebrow">Buenos Aires &nbsp; / &nbsp; Argentina</p><h1>Estudio <em>Veta</em></h1></div>
+      <p class="intro">Proyectamos viviendas y espacios comerciales. El equipo de interiorismo participa desde los primeros esquemas para definir la circulación y el lugar de cada mueble.</p>
+    </header>
+    <figure class="office"><img src={fotos.estudio} alt="Pasillo de un estudio con divisiones de vidrio y perfilería oscura."/><figcaption>Espacio de trabajo · Imagen ilustrativa</figcaption></figure>
+    <section class="split team" data-reveal>
+      <div><h2>Equipo</h2><a href={appUrl("/servicios")} class="text-link">Servicios y proceso</a></div>
+      <div>{equipo.map(e=><article><p class="eyebrow">{e.rol}</p><h3>{e.nombre}</h3><p>{e.body}</p></article>)}</div>
+    </section>
+  </section>
+  <Inquiry />
+</Base>

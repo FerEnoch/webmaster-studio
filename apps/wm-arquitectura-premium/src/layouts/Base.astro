@@ -1,32 +1,131 @@
 ---
-/**
- * Wrapper thin sobre el BaseLayout del kit.
- * Toda pagina de la app usa este layout y le pasa el contenido del rubro.
- */
-import BaseLayout from "../components/ui/BaseLayout.astro";
-import type { RubroContent } from "@lib/types";
+import { ClientRouter } from "astro:transitions";
+import { appPath, appUrl } from "@lib/urls";
+import { arquitecturaPremium as studio, fotos } from "../content/arquitectura-premium";
 import "../styles/global.css";
 
-export interface Props {
-  content: RubroContent;
-  title?: string;
+interface Props {
+  title: string;
   description?: string;
-  ogType?: string;
+  image?: string;
 }
-
-const { content, title, description, ogType } = Astro.props;
+const { brand, nav, legal } = studio;
+const { title, description = studio.tagline, image = fotos.casaTerminada } = Astro.props;
+const path = appPath(Astro.url.pathname);
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const integrated = import.meta.env.BASE_URL.startsWith("/demos/");
+const links = nav.filter(l => l.href !== "/legal");
+const pageTitle = `${title} · ${brand}`;
+const demo = `${description} Demostración de un estudio ficticio.`;
 ---
-
-<BaseLayout
-  title={title ?? `${content.brand} · ${content.rubro}`}
-  description={description ?? content.tagline}
-  brand={content.brand}
-  theme={content.theme}
-  nav={content.nav}
-  legal={content.legal}
-  contact={content.contact}
-  ogType={ogType}
-  jsonLd={content.jsonLd}
->
-  <slot />
-</BaseLayout>
+<!doctype html>
+<html lang="es" data-home={path === "/" ? "true" : "false"}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4f1e9" />
+    <meta name="description" content={demo} />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>{pageTitle}</title>
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={appUrl("/veta.svg")} type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={demo} />
+    <meta property="og:image" content={new URL(image, Astro.site).href} />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org", ...studio.jsonLd, name: pageTitle, url: canonical, description: demo,
+    })} />
+    <ClientRouter fallback="swap" />
+  </head>
+  <body>
+    <a class="skip" href="#contenido">Saltar al contenido</a>
+    <header class="mast" data-wm-header>
+      <div class="wrap mast-inner">
+        <a class="wm-display brand" href={appUrl("/")}>
+          <img width="42" height="35" src={appUrl("/veta.svg")} alt="" />
+          <span>ESTUDIO <b>VETA</b></span>
+        </a>
+        <nav aria-label="Principal" class="main-nav">
+          {links.map(l => <a href={appUrl(l.href)} aria-current={path === l.href || (path.startsWith("/obras/") && l.href === "/obras") ? "page" : undefined}>{l.label}</a>)}
+        </nav>
+        <div class="mast-end">
+          <span class="demo-link"><a href={appUrl("/contacto#consulta")} aria-describedby="simulation">WhatsApp</a> <small id="simulation">Demo</small></span>
+          {integrated && <a class="studio-return" href="/" data-astro-reload>Ir a Webmaster Studio <span aria-hidden="true">↗</span></a>}
+          <button class="toggle" data-nav-toggle aria-controls="menu-veta" aria-expanded="false" aria-label="Abrir menu">
+            <svg viewBox="0 0 24 24" width="24" aria-hidden="true"><path d="M1 8h22M1 16h22" stroke="currentColor" stroke-width="1.6" /></svg>
+          </button>
+        </div>
+      </div>
+      <nav id="menu-veta" data-wm-menu-panel data-open="false" aria-label="Menu mobile" hidden>
+        {nav.map(l => <a href={appUrl(l.href)} aria-current={path === l.href ? "page" : undefined}>{l.label}</a>)}
+        <div><a href={appUrl("/contacto#consulta")} aria-describedby="demo-chat">Escribir por WhatsApp</a> <small id="demo-chat">Simulación local</small></div>
+      </nav>
+    </header>
+    <main id="contenido"><slot /></main>
+    <footer class="foot">
+      <div class="wrap">
+        <div class="foot-body">
+          <div><a href={appUrl("/")} class="wordmark">Estudio <em>Veta</em></a><p>{studio.hero.kicker} · Buenos Aires</p></div>
+          <nav aria-label="Pie de página">{nav.map(l => <a href={appUrl(l.href)}>{l.label}</a>)}</nav>
+          <nav aria-label="Información legal">
+            {legal.documents.map(d => <a href={appUrl(d.href)}>{d.label}</a>)}
+            <a href={appUrl("/legal#baja")}>{legal.withdrawal.label}</a>
+            <a href={appUrl("/legal#defensa")}>Defensa del Consumidor</a>
+          </nav>
+        </div>
+        <div class="credits">
+          <p>Estudio ficticio · Demostración de Webmaster Studio</p>
+          {integrated && <><a href="/demos/arquitectura/" data-astro-reload>Versión básica ↗</a><a href="/" data-astro-reload>Volver al portfolio ↗</a></>}
+        </div>
+      </div>
+    </footer>
+    <script>
+      import { gsap } from "gsap";
+      import { ScrollTrigger } from "gsap/ScrollTrigger";
+      gsap.registerPlugin(ScrollTrigger);
+      let cleanup: (() => void) | undefined;
+      function init() {
+        cleanup?.();
+        const controller = new AbortController();
+        const opt = { signal: controller.signal };
+        const menu = document.querySelector<HTMLElement>("[data-wm-menu-panel]")!;
+        const button = document.querySelector<HTMLButtonElement>("[data-nav-toggle]")!;
+        function toggle(open: boolean) {
+          menu.hidden = !open;
+          menu.dataset.open = String(open);
+          button.setAttribute("aria-expanded", String(open));
+          button.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menu");
+        }
+        button.addEventListener("click", () => toggle(!!menu.hidden), opt);
+        document.addEventListener("click", e => {
+          if (!button.contains(e.target as Node)) toggle(false);
+        }, opt);
+        document.addEventListener("keydown", e => {
+          if (e.key === "Escape" && !menu.hidden) { toggle(false); button.focus(); }
+        }, opt);
+        document.addEventListener("focusin", e => {
+          if (!menu.contains(e.target as Node) && e.target !== button) toggle(false);
+        }, opt);
+        matchMedia("(min-width: 980px)").addEventListener("change", () => toggle(false), opt);
+        const motion = gsap.matchMedia();
+        motion.add("(prefers-reduced-motion: no-preference)", () => {
+          document.querySelectorAll("[data-reveal]").forEach(el => {
+            gsap.from(el, { y: 24, opacity: 0.25, duration: .7, ease: "power3.out", clearProps: "transform,opacity",
+              scrollTrigger: { trigger: el, start: "top 97%", once: true } });
+          });
+        });
+        cleanup = () => { controller.abort(); motion.revert(); };
+      }
+      document.addEventListener("astro:page-load", init);
+      document.addEventListener("astro:before-swap", () => { cleanup?.(); cleanup = undefined; });
+      document.addEventListener("astro:after-swap", () => {
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          gsap.fromTo("main", {clipPath:"inset(0 0 0 100%)"}, {clipPath:"inset(0 0 0 0%)", duration:.42, ease:"power3.out", overwrite:true, clearProps:"clipPath"});
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,47 +1,36 @@
 ---
-/**
- * Comparador antes/despues de una obra.
- *
- * Es un control nativo de rango (input type=range) sobre dos imagenes: sin
- * librerias y sin JavaScript. El navegador ya resuelve el arrastre, el
- * teclado y la lectura por lectores de pantalla.
- */
-export interface Props {
-  antes: { src: string; alt: string };
-  despues: { src: string; alt: string };
-  /** Texto del borde izquierdo. */
-  etiquetaAntes?: string;
-  /** Texto del borde derecho. */
-  etiquetaDespues?: string;
-  class?: string;
-}
-
-const {
-  antes,
-  despues,
-  etiquetaAntes = "Antes",
-  etiquetaDespues = "Después",
-  class: clase = "",
-} = Astro.props;
+interface Props { antes: {src:string; alt:string}; despues: {src:string; alt:string}; }
+const {antes,despues}=Astro.props;
 ---
-
-<div class={`vt-compare ${clase}`} style="--vt-compare: 50%">
-  <img src={antes.src} alt={antes.alt} loading="lazy" decoding="async" />
-  <img class="vt-compare__after" src={despues.src} alt={despues.alt} loading="lazy" decoding="async" />
-  <span class="vt-compare__divider" aria-hidden="true"></span>
-  <span class="vt-compare__handle" aria-hidden="true">↔</span>
-  <span class="vt-compare__labels" aria-hidden="true">
-    <span>{etiquetaAntes}</span>
-    <span>{etiquetaDespues}</span>
-  </span>
-  <input
-    class="vt-compare__range"
-    type="range"
-    min="0"
-    max="100"
-    value="50"
-    step="1"
-    aria-label={`Comparar ${etiquetaAntes.toLowerCase()} y ${etiquetaDespues.toLowerCase()} de la obra`}
-    oninput="this.parentElement.style.setProperty('--vt-compare', this.value + '%')"
-  />
-</div>
+<figure class="comparison" data-compare>
+  <div class="diptych">
+    <div><img src={antes.src} alt={antes.alt} loading="lazy" /></div>
+    <div><img src={despues.src} alt={despues.alt} loading="lazy" /></div>
+  </div>
+  <div class="compare-controls">
+    <button data-percent="0">Antes</button>
+    <input type="range" min="0" max="100" step="1" value="50" aria-label="Comparar antes y después de la obra" aria-valuetext="Ambas referencias" />
+    <button data-percent="100">Después</button>
+  </div>
+  <figcaption><button data-percent="50">Ver ambas</button> Fotografías ilustrativas de espacios distintos. Cada extremo muestra la imagen completa.</figcaption>
+</figure>
+<script>
+  function init() {
+    document.querySelectorAll<HTMLElement>("[data-compare]").forEach(el=>{
+      const input=el.querySelector("input")!;
+      function show() {
+        const value=input.valueAsNumber;
+        el.style.setProperty("--split",`${value}%`);
+        el.dataset.full=String(value===0 || value===100);
+        input.setAttribute("aria-valuetext",`Antes: ${100-value} %. Después: ${value} %.`);
+        el.querySelectorAll<HTMLElement>("[data-percent]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.percent===input.value)));
+      }
+      input.oninput=show;
+      el.querySelectorAll<HTMLElement>("[data-percent]").forEach(b=>{
+        b.onclick=()=>{input.value=b.dataset.percent!;show();};
+      });
+      show();
+    });
+  }
+  document.addEventListener("astro:page-load",init);
+</script>
