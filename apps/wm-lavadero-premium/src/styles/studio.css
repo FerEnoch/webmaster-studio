@@ -1,0 +1,181 @@
+.gg-studio {
+  position: relative;
+  min-inline-size: 0;
+  inline-size: 100%;
+  color: var(--gg-ivory, #f2ede5);
+  font-family: var(--gg-sans, Archivo, sans-serif);
+}
+.gg-studio-image {
+  position: relative;
+  isolation: isolate;
+  inline-size: 100%;
+  block-size: var(--gg-studio-height, min(70svh, 45rem));
+  min-block-size: 0;
+  overflow: clip;
+}
+.gg-studio[data-studio='configurator'] .gg-studio-image {
+  block-size: var(--gg-studio-height, clamp(18rem, 55svh, 37rem));
+  container: studio-frame / size;
+}
+.gg-studio[data-studio='configurator'] .gg-studio-image,
+.gg-studio[data-inspection] .gg-studio-image { touch-action: pan-y pinch-zoom; }
+.gg-studio[data-studio='configurator'][data-status='ready'] .gg-studio-image { cursor: grab; }
+.gg-studio[data-studio='configurator'][data-status='ready'] .gg-studio-image:active { cursor: grabbing; }
+.gg-studio[data-inspection][data-status='ready'] .gg-studio-image { cursor: ew-resize; }
+.gg-studio-canvas, .gg-studio-still {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+.gg-studio-still {
+  object-fit: contain;
+  transform: perspective(900px) rotateY(var(--studio-fallback-y, 0deg));
+  transition: opacity 220ms ease-out, transform 190ms ease-out;
+}
+.gg-studio-canvas { opacity: 0; }
+.gg-studio[data-status='ready'] .gg-studio-still { opacity: 0; }
+.gg-studio[data-status='ready'] .gg-studio-canvas { opacity: 1; }
+.gg-studio-controls, .gg-studio-inspection {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  border-block: 1px solid var(--gg-rule, #f2ede52b);
+}
+.gg-studio [hidden] { display: none; }
+.gg-studio-presets, .gg-studio-zoom, .gg-studio-finish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-inline-size: 0;
+}
+.gg-studio :is(.gg-studio-presets, .gg-studio-zoom, .gg-studio-finish) button {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0.2rem 0.57rem;
+  border: 0;
+  border-block-end: 1px solid transparent;
+  background: none;
+  color: var(--gg-chrome, #d2d9df);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.gg-studio :is(.gg-studio-presets, .gg-studio-zoom, .gg-studio-finish) button:hover { color: var(--gg-ivory, #f2ede5); }
+.gg-studio :is(.gg-studio-presets, .gg-studio-finish) button[aria-pressed='true'] {
+  border-block-end-color: var(--gg-aqua, #95d8db);
+  color: var(--gg-aqua, #95d8db);
+}
+.gg-studio button:focus-visible, .gg-studio input:focus-visible { outline: 2px solid var(--gg-aqua, #95d8db); outline-offset: 2px; z-index: 4; }
+.gg-studio-hotspot {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: transparent;
+  color: var(--gg-ivory, #f2ede5);
+  cursor: pointer;
+}
+.gg-studio-hotspot > :first-child {
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border: 1px solid var(--gg-chrome, #d2d9df);
+  border-radius: 50%;
+  background: var(--gg-obsidian, #0c1116);
+  font-size: 1rem;
+  line-height: 1;
+}
+.gg-studio-hotspot[aria-pressed='true'] > :first-child { color: var(--gg-aqua, #95d8db); border-color: currentColor; }
+.gg-studio-hotspot:disabled { cursor: not-allowed; }
+.gg-studio-hotspot:disabled > :first-child { color: var(--gg-muted, #a9b4be); border-style: dashed; }
+.gg-studio-hotspot-label {
+  position: absolute;
+  inset-inline-start: 100%;
+  inset-block-start: 50%;
+  min-inline-size: 6rem;
+  max-inline-size: 9rem;
+  padding: 0.38rem 0.6rem;
+  transform: translateY(-50%);
+  border-inline-start: 1px solid var(--gg-aqua, #95d8db);
+  background: var(--gg-obsidian, #0c1116);
+  text-align: start;
+  line-height: 1.28;
+  font-size: 0.8rem;
+  pointer-events: none;
+  opacity: 0;
+}
+.gg-studio-hotspot-label small { display: block; color: var(--gg-chrome, #d2d9df); font-variant-numeric: tabular-nums; }
+.gg-studio-hotspot[data-flip='true'] .gg-studio-hotspot-label { inset-inline-start: auto; inset-inline-end: 100%; }
+.gg-studio-hotspot:is(:hover, :focus-visible) { z-index: 3; }
+.gg-studio-hotspot:is(:hover, :focus-visible) .gg-studio-hotspot-label { opacity: 1; }
+@container studio-frame (max-width: 576px) {
+  /* Keep the button on its 3D anchor, but offset its readout to the foot of
+     the stage so touch/focus never opens a tooltip over the paintwork. */
+  .gg-studio[data-studio='configurator'] .gg-studio-image .gg-studio-hotspot .gg-studio-hotspot-label {
+    inset: auto;
+    inset-inline-start: calc(22px - var(--studio-anchor-x));
+    inset-block-end: calc(var(--studio-anchor-y) + 22px - 100cqh);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.32rem;
+    inline-size: 100cqw;
+    min-inline-size: 0;
+    max-inline-size: none;
+    min-block-size: 20px;
+    padding: 0.13rem 0.48rem;
+    transform: none;
+    border: 0;
+    border-block-start: 1px solid var(--gg-rule, #f2ede52b);
+    background: var(--gg-obsidian, #0c1116);
+    line-height: 1.2;
+    opacity: 0;
+  }
+  .gg-studio[data-studio='configurator'] .gg-studio-image .gg-studio-hotspot[data-feedback='true'] .gg-studio-hotspot-label {
+    opacity: 1;
+  }
+  .gg-studio-hotspot-label small { white-space: nowrap; font-size: inherit; }
+}
+.gg-studio-light {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.85rem;
+  min-block-size: 44px;
+  padding-inline: 0.57rem;
+  font-size: 0.82rem;
+}
+.gg-studio-light input { inline-size: min(22vw, 10rem); min-inline-size: 5.5rem; block-size: 44px; accent-color: var(--gg-aqua, #95d8db); }
+.gg-studio-note {
+  margin: 0;
+  padding: 0.47rem 0.57rem 0;
+  color: var(--gg-muted, #a9b4be);
+  font-size: 0.81rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.gg-studio-fallback { padding-block-end: 0.47rem; }
+.gg-studio[data-studio='home']:not([data-inspection]) .gg-studio-fallback {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  text-align: center;
+}
+@media (max-width: 47.999rem) {
+  .gg-studio-image { block-size: var(--gg-studio-height, max(12.5rem, 40svh)); }
+  .gg-studio[data-studio='configurator'] .gg-studio-image { block-size: var(--gg-studio-height, clamp(13rem, 40svh, 23rem)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gg-studio-still { transform: none; transition: none; }
+}
