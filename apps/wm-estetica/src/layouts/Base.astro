@@ -53,8 +53,8 @@ const links = [
         </button>
         <nav id="navigation" aria-label="Principal">
           {links.map(([label, href]) => <a href={appUrl(href)} aria-current={path === href ? "page" : undefined}>{label}</a>)}
-          {integrated && <a class="studio-return" href="/" data-astro-reload>Volver al portfolio <Arrow /></a>}
         </nav>
+        {integrated && <a class="studio-return" href="/" data-astro-reload>Ir a Webmaster Studio <span aria-hidden="true">↗</span></a>}
         <a class="reserve-link" data-book href={appUrl("/reservar")} aria-current={path === "/reservar" ? "page" : undefined}>Reservar turno <Arrow /></a>
       </div>
     </header>

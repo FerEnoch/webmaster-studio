@@ -92,6 +92,8 @@ h3 { font-size: clamp(2rem, 2.9vw, 3.5rem); }
 .main-links, .mast-actions { gap: clamp(1.2rem, 2.35vw, 3rem); }
 .main-links a, .saved-link { padding-block: .75rem; font-size: .9rem; font-weight: 600; }
 .main-links a:hover, .main-links a[aria-current], .saved-link:hover { text-decoration: underline; text-underline-offset: .55rem; }
+.studio-return { align-content: center; min-height: 44px; font: 1.1rem/1.1 var(--font-serif); text-wrap: balance; }
+.studio-return:hover, #mobile-navigation a[aria-current] { text-decoration: underline; text-underline-offset: .2em; }
 .saved-link { gap: .45rem; }
 .saved-link b { font-size: .78rem; }
 .book-link { border: 1px solid currentColor; padding: .55rem 1.12rem; border-radius: 2px; gap: 1rem; }
@@ -108,6 +110,10 @@ h3 { font-size: clamp(2rem, 2.9vw, 3.5rem); }
 .end nav a { display: block; padding-block: .3rem; }
 .end a:hover { color: var(--gold); }
 .end .text-link { margin-top: .85rem; }
+@media (min-width: 1081px) and (max-width: 1279px) {
+  .mast-row:has(.studio-return) :is(.main-links, .mast-actions) { gap: 1rem; }
+  .studio-return { max-width: 6.5rem; }
+}
 @media (max-width: 1080px) {
   .main-links { display: none; }
   [data-menu-button] { display: grid; margin-right: -.55rem; }
@@ -124,6 +130,15 @@ h3 { font-size: clamp(2rem, 2.9vw, 3.5rem); }
   .button { padding-inline: 1rem; gap: .75rem; }
   .circle, .favorite-button { width: 44px; height: 44px; }
   .prose { font-size: 1rem; }
+}
+@media (min-width: 701px) and (max-width: 840px) {
+  .mast-row:has(.studio-return) .saved-link span { display: none; }
+  .studio-return { max-width: 6.5rem; }
+}
+@media (max-width: 530px) {
+  .mast-row:has(.studio-return) .signature { font-size: 1.25rem; }
+  .mast-row:has(.studio-return) .signature i { display: block; }
+  .studio-return { max-width: 6rem; font-size: 1rem; }
 }
 @media (orientation: landscape) and (max-height: 530px) {
   :root { --bar: 49px; }

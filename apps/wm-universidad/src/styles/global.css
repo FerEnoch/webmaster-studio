@@ -387,7 +387,15 @@ summary:hover {
   min-height: 32px;
 }
 .demo-ribbon a {
-  padding: 0.43rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.demo-ribbon a:focus-visible {
+  outline-color: var(--solar);
+  outline-offset: -2px;
 }
 .demo-ribbon a:hover {
   color: var(--solar);
@@ -621,7 +629,7 @@ footer a:hover {
   }
   .mast nav.open {
     display: grid;
-    max-height: calc(100dvh - 115px);
+    max-height: calc(100dvh - 123px);
     overflow-y: auto;
     position: absolute;
     top: 100%;
@@ -729,7 +737,7 @@ footer a:hover {
     font-size: clamp(0.66rem, 2.9vw, 0.78rem);
   }
   .mast nav.open {
-    max-height: calc(100dvh - 100px);
+    max-height: calc(100dvh - 114px);
     overflow: auto;
   }
   .menu-toggle {

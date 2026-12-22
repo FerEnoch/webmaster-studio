@@ -85,7 +85,13 @@ main:focus, [tabindex="-1"]:focus { outline: none; }
 .mast nav a:is(:hover,[aria-current]),.base nav a:hover { text-decoration: underline; text-underline-offset: .48em; }
 .reserve-link { background: transparent; color: inherit; border: 1px solid color-mix(in srgb,currentColor 58%,transparent); padding: .72rem 1.36rem; min-height: 46px; }
 .reserve-link:hover { background: var(--mast-color,var(--ink)); color: var(--mast-bg,var(--paper)); }
-.menu-toggle, .studio-return { display: none; }
+.menu-toggle { display: none; }
+.studio-return { display: flex; align-items: center; gap: .35rem; min-height: 44px; font-size: .8rem; font-weight: 550; }
+.studio-return:hover { text-decoration: underline; text-underline-offset: .4em; }
+@media (min-width: 941px) and (max-width: 1100px) {
+  .mast:has(.studio-return) nav { gap: 1rem; }
+  .studio-return { max-width: 7rem; line-height: 1.35; }
+}
 .base { color: var(--paper); background: var(--plum); }
 .footer-head,.footer-end { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
 .footer-head { padding-block: clamp(3rem,6vw,6rem) 2.4rem; color: #f5d1c8; }
@@ -101,7 +107,7 @@ main:focus, [tabindex="-1"]:focus { outline: none; }
   .mast nav { display: none; position: absolute; top: 100%; inset-inline: 0; padding: 1rem var(--gutter) 2rem; background: var(--mast-bg,var(--paper)); box-shadow: 0 20px 20px #2e19191a; max-height: calc(100dvh - var(--nav)); overflow-y: auto; }
   .mast.open nav { display: grid; gap: 0; }
   .mast nav a { border-bottom: 1px solid color-mix(in srgb,currentColor 20%,transparent); font-size: 1.1rem; }
-  .studio-return { display: flex; align-items: center; gap: 1rem; }
+  .studio-return { margin-left: auto; }
   .menu-toggle { display: grid; justify-content: end; align-items: center; order: 2; width: 44px; height: 44px; }
   .menu-toggle:focus-visible { outline-offset: -3px; justify-content: center; }
   .mast.open .menu-toggle svg { transform: rotate(90deg); }
@@ -111,6 +117,13 @@ main:focus, [tabindex="-1"]:focus { outline: none; }
 @media (max-height: 540px) and (orientation: landscape) {
   :root { --nav: 60px; }
   .mast .brand { font-size: 1.02rem; }
+}
+@media (max-width: 600px) {
+  :root:has(.studio-return) { --nav: 104px; }
+  .mast:has(.studio-return) { margin-bottom: 0; }
+  .mast .mast-inner:has(.studio-return) { flex-wrap: wrap; height: var(--nav); }
+  .studio-return { order: 3; flex-basis: 100%; justify-content: center; }
+  .studio-return:focus-visible { outline-offset: -3px; }
 }
 @media (max-width: 520px) {
   .mast .brand { font-size: 1.04rem; gap: .34rem; letter-spacing: .19em; }

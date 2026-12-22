@@ -45,6 +45,7 @@ const navigation = [
         <nav class="main-links" aria-label="Principal">
           {navigation.map(([label, url]) => <a href={url} aria-current={url === appUrl(path) ? "page" : undefined}>{label}</a>)}
         </nav>
+        {integrated && <a class="studio-return" href="/" data-astro-reload>Ir a Webmaster Studio <span aria-hidden="true">↗</span></a>}
         <div class="mast-actions">
           <FavoritesLink client:load />
           <a class="book-link" href={`${listing}#visita`}>Simular visita <span aria-hidden="true">↗</span></a>
@@ -54,9 +55,8 @@ const navigation = [
         </div>
       </div>
       <nav id="mobile-navigation" data-mobile-menu data-wm-menu-panel data-open="false" hidden aria-label="Menú de navegación">
-        {navigation.map(([label, url]) => <a href={url}>{label}</a>)}
+        {navigation.map(([label, url]) => <a href={url} aria-current={url === appUrl(path) ? "page" : undefined}>{label}</a>)}
         <a href={`${listing}#visita`}>Simular visita</a>
-        {integrated && <a href="/" data-astro-reload>Ir a Webmaster Studio ↗</a>}
       </nav>
     </header>
     <main id="contenido"><slot /></main>

@@ -19,6 +19,11 @@ const { brand, nav, booking } = Astro.props;
       <span class="gg-wordmark-name">{brand}</span>
       <span class="gg-wordmark-note">Demo de portfolio</span>
     </a>
+    {isIntegratedDemo && (
+      <a class="gg-studio-return" href="/" data-astro-reload>
+        Ir a Webmaster Studio <span aria-hidden="true">↗</span>
+      </a>
+    )}
     <button class="gg-menu-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="wm-menu-mobile">
       <span class="sr-only">Menú</span>
       <span class="gg-menu-icon" aria-hidden="true"></span>
@@ -29,11 +34,6 @@ const { brand, nav, booking } = Astro.props;
           <li><a href={href} aria-current={current ? "page" : undefined} data-wm-menu-link>{label}</a></li>
         ))}
         <li class="gg-nav-mobile"><a href={demoContactHref} data-wm-menu-link>Consulta de prueba</a></li>
-        {isIntegratedDemo && (
-          <li><a class="gg-studio-return" href="/" data-astro-reload data-wm-menu-link>
-            Ir a Webmaster Studio <span aria-hidden="true">↗</span>
-          </a></li>
-        )}
       </ul>
     </nav>
     <a class="gg-btn gg-header-book" href={appUrl(booking.href)} aria-label={booking.label}>
