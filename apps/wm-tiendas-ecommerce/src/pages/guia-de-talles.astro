@@ -1,47 +1,72 @@
 ---
 import Base from "../layouts/Base.astro";
+import Measurement from "../components/Measurement.astro";
 import { appUrl } from "@lib/urls";
 
-const nav = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo", href: "/catalogo" },
-  { label: "Envíos", href: "/envios" },
-  { label: "Guía de talles", href: "/guia-de-talles" },
-  { label: "Contacto", href: "/contacto" },
+const sizes = ["XS", "S", "M", "L", "XL"];
+const charts = [
+  { id: "superiores", title: "Superiores", labels: ["Pecho", "Largo"], measures: [[90, 66], [96, 68], [102, 70], [108, 72], [114, 74]] },
+  { id: "inferiores", title: "Inferiores", labels: ["Cintura", "Cadera"], measures: [[68, 94], [72, 98], [78, 104], [84, 110], [90, 116]] },
 ];
 ---
-
-<Base
-  title="Guía de talles · Trama"
-  description="Guía de talles de Trama: medidas en centímetros y cómo medirte en casa."
-  nav={nav}
->
-  <div class="wm-container" style="padding-block:2rem 3rem;max-width:60rem">
-    <p class="wm-kicker">Guía de talles</p>
-    <h1 class="wm-display" style="font-size:clamp(2.2rem,5vw,3.6rem);margin:.6rem 0">El talle justo</h1>
-    <p class="wm-muted">Trama calza oversize: si estás entre dos talles, quedate con el más chico. Medidas en centímetros.</p>
-    <h2 class="wm-display" style="font-size:1.5rem;margin-top:2rem">Partes de arriba</h2>
-    <table class="wm-table">
-      <thead><tr><th>Talle</th><th>Pecho</th><th>Largo</th></tr></thead>
-      <tbody>
-        <tr><td>XS</td><td>90</td><td>66</td></tr>
-        <tr><td>S</td><td>96</td><td>68</td></tr>
-        <tr><td>M</td><td>102</td><td>70</td></tr>
-        <tr><td>L</td><td>108</td><td>72</td></tr>
-        <tr><td>XL</td><td>114</td><td>74</td></tr>
-      </tbody>
-    </table>
-    <h2 class="wm-display" style="font-size:1.5rem;margin-top:2rem">Partes de abajo</h2>
-    <table class="wm-table">
-      <thead><tr><th>Talle</th><th>Cintura</th><th>Cadera</th></tr></thead>
-      <tbody>
-        <tr><td>XS</td><td>68</td><td>94</td></tr>
-        <tr><td>S</td><td>72</td><td>98</td></tr>
-        <tr><td>M</td><td>78</td><td>104</td></tr>
-        <tr><td>L</td><td>84</td><td>110</td></tr>
-        <tr><td>XL</td><td>90</td><td>116</td></tr>
-      </tbody>
-    </table>
-    <p><a class="wm-btn" href={appUrl("/catalogo")}>Volver al catálogo</a></p>
+<Base title="Guía de talles · Trama" description="Medidas en centímetros de prendas superiores e inferiores de TRAMA.">
+  <div class="wrap content-page">
+    <div class="page-intro">
+      <p class="kicker">Guía de talles</p>
+      <h1 class="display title">Medidas de la prenda</h1>
+      <p>Medidas en centímetros. Para un calce oversize entre dos talles, se recomienda el menor. La guía no incluye medidas de vestido ni de gorra.</p>
+      <a class="text-link" data-back href={appUrl("/catalogo")}>Volver al catálogo</a>
+    </div>
+    <div class="charts">
+      {charts.map(({ id, title, labels, measures }) => (
+        <section id={id}>
+          <h2 class="display">{title}</h2>
+          <div class="chart">
+            <Measurement top={id === "superiores"} />
+            <table aria-label={`${title}, medidas en centímetros`}>
+              <thead><tr><th scope="col">Talle</th>{labels.map((label, i) => <th scope="col"><span>{i+1}</span> {label}</th>)}</tr></thead>
+              <tbody>
+                {measures.map(([a, b], i) => <tr data-size={sizes[i]}><th scope="row">{sizes[i]}</th><td>{a}</td><td>{b}</td></tr>)}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+    </div>
   </div>
+  <script>
+    import { selection, selectionQuery } from "@lib/selection";
+    import { appUrl } from "@lib/urls";
+    const selected = selection(location.search);
+    if (selected) {
+      const { product, variant } = selected;
+      const back = document.querySelector<HTMLAnchorElement>("[data-back]")!;
+      back.href = appUrl(`/producto/${product.id}`) + "?" + selectionQuery(product.id, variant.color, variant.size);
+      back.textContent = `← Volver a ${product.nombre} · ${variant.size}`;
+      if (product.motivo !== "gorra" && product.motivo !== "vestido") {
+        const chart = document.getElementById(product.motivo === "cargo" ? "inferiores" : "superiores")!;
+        chart.querySelector(`[data-size="${variant.size}"]`)?.setAttribute("aria-current", "true");
+        chart.parentElement!.prepend(chart);
+      }
+    }
+  </script>
 </Base>
+<style>
+  .content-page { max-width: 72rem; }
+  .page-intro { justify-items: start; margin-bottom: 1rem; }
+  section { border-top: 2px solid; padding-block: 2rem; }
+  h2 { font-size: clamp(1.8rem, 4vw, 3rem); }
+  .chart { display: grid; gap: var(--gap); align-items: center; }
+  table { width: 100%; border-collapse: collapse; text-align: center; }
+  th, td { padding: .75rem .35rem; border-bottom: 1px solid var(--line); }
+  th span { color: var(--strong); font: 700 .8rem var(--mono); }
+  [aria-current] { background: var(--ink); color: var(--paper); font-weight: 800; }
+  [aria-current] th { box-shadow: inset 5px 0 var(--accent); }
+  [aria-current] th::after { content: " ✓"; }
+  @media (min-width: 700px) { .chart { grid-template-columns: .85fr 1.15fr; gap: 6%; } }
+  @media (max-width: 699px) { .chart :global(svg) { width: 72%; } }
+  @container (width < 17em) {
+    th, td { padding-inline: .12rem; }
+    th { font-size: .82rem; }
+  }
+</style>

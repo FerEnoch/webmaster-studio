@@ -1,0 +1,35 @@
+---
+interface Props { top: boolean; }
+const { top } = Astro.props;
+---
+<svg viewBox="0 0 340 300" fill="none" stroke="currentColor" stroke-width="2.5" role="img" aria-label={top ? "Frente de prenda superior: contorno de pecho y largo desde el hombro." : "Frente de pantalón: contornos de cintura y cadera."}>
+  {top ? (
+    <g>
+      <path d="M127 36Q169 54 211 36L257 54 310 131 260 161 241 136 241 265H97V136L78 161 28 131 81 54Z" />
+      <path d="M97 136Q95 93 81 54M241 136Q243 93 257 54M127 36Q169 109 211 36M119 39Q169 127 219 39" />
+      <path d="M97 255H241M34 122 84 152M254 152 304 122" stroke-width="1.5" />
+      <path class="measure" d="M97 159H241M97 151V167M241 151V167M208 44V265M200 44H216M200 265H216" />
+      <g class="numbers">
+        <circle cx="144" cy="159" r="15" /><text x="144" y="165">1</text>
+        <circle cx="208" cy="100" r="15" /><text x="208" y="106">2</text>
+      </g>
+    </g>
+  ) : (
+    <g>
+      <path d="M104 32H236L251 102 259 271 186 275 170 128 154 275 81 271 89 102Z" />
+      <path d="M101 49H239M94 80Q120 79 129 49M246 80Q220 79 211 49M170 128V49M170 108Q184 107 184 94V49M81 261 155 265M185 265 259 261" stroke-width="1.5" />
+      <circle cx="170" cy="40" r="3" />
+      <path class="measure" d="M104 29H236M104 21V37M236 21V37M89 102H251M89 94V110M251 94V110" />
+      <g class="numbers">
+        <circle cx="140" cy="29" r="15" /><text x="140" y="35">1</text>
+        <circle cx="204" cy="102" r="15" /><text x="204" y="108">2</text>
+      </g>
+    </g>
+  )}
+</svg>
+<style>
+  svg { width: min(100%, 22rem); margin-inline: auto; }
+  .measure { stroke: var(--strong); stroke-width: 3; }
+  .numbers { fill: var(--strong); stroke: none; }
+  text { font: 800 17px var(--mono); text-anchor: middle; fill: var(--paper); }
+</style>

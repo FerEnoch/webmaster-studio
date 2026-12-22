@@ -1,5 +1,5 @@
 // Catálogo y lógica de TRAMA — tienda con carrito y pago simulado.
-// Marca ficticia. Precios ARS finales. Arte 100 % original (SVG local).
+// Marca ficticia. Precios ARS finales. Fotografías locales de referencia.
 // Only cart variant identifiers and quantities persist. Checkout is local and ephemeral.
 
 export interface TramaColor {
@@ -216,7 +216,7 @@ export function totals(
 ): { count: number; subtotal: number; shipping: number; total: number } {
   let count = 0;
   let subtotal = 0;
-  for (const line of cart) {
+  for (const line of parseCart(cart)) {
     const p = productById(line.producto);
     if (!p) continue;
     count += line.qty;
@@ -265,6 +265,7 @@ export function parseCart(raw: unknown): CartLine[] {
   let out: CartLine[] = [];
   for (const item of raw) {
     if (typeof item !== "object" || item === null) continue;
+    if (!["producto", "color", "size", "qty"].every((field) => Object.hasOwn(item, field))) continue;
     const { producto, color, size, qty } = item as Record<string, unknown>;
     if (typeof producto !== "string" || typeof color !== "string" || typeof size !== "string") continue;
     if (typeof qty !== "number") continue;

@@ -1,0 +1,53 @@
+---
+import { formatPrice, PRODUCTS, type TramaProduct } from "@lib/shop";
+import { appUrl } from "@lib/urls";
+import { productPhoto } from "@lib/photos";
+import StorePhoto from "./StorePhoto.astro";
+
+interface Props { product: TramaProduct; catalogue?: boolean; priority?: boolean; }
+const { product: p, catalogue, priority } = Astro.props;
+---
+<article data-producto={p.id} data-categoria={p.categoria}>
+  <a href={appUrl(`/producto/${p.id}`)}>
+    <div class="caption">
+      <h2>{p.nombre}</h2>
+      <span class="money">{formatPrice(p.precio)}</span>
+    </div>
+    <div class="print" style={catalogue ? `--shot: trama-${p.id}` : undefined}>
+      <StorePhoto photo={productPhoto(p)} priority={priority} />
+      <span class="code">0{PRODUCTS.indexOf(p) + 1}</span>
+    </div>
+    <div class="details">
+      <p class="wm-muted">{p.colores.map((c) => c.nombre).join(" · ")}</p>
+      <span class="link">Ver prenda <span aria-hidden="true">↗</span></span>
+    </div>
+  </a>
+</article>
+
+<style>
+  a { display: grid; grid-template-rows: subgrid; grid-row: span 3; text-decoration: none; gap: .7rem; }
+  .print { position: relative; overflow: clip; }
+  .code { position: absolute; left: 0; top: 0; color: var(--paper); background: var(--ink); padding: .45rem .7rem; }
+  .caption, .details { display: flex; flex-wrap: wrap; gap: .35rem .8rem; justify-content: space-between; align-items: baseline; }
+  .caption { align-content: start; }
+  @media (max-width: 700px) {
+    .caption, .details { display: grid; align-content: start; gap: .3rem; }
+    .details { align-content: space-between; }
+  }
+  @media (max-width: 540px) {
+    .details .wm-muted { font-size: .8rem; }
+    .code { padding: .22rem .42rem; font-size: .7rem; }
+  }
+  article { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: .7rem; }
+  h2 { font-size: clamp(1.1rem, 1.55vw, 1.55rem); letter-spacing: -.045em; }
+  .money { font-size: 1.1rem; }
+  .details { font-size: .87rem; }
+  .link { font-weight: 800; }
+  .link span { font: 1.05em system-ui; margin-left: .2rem; }
+  a:is(:hover,:focus-visible) .link { text-decoration: underline; }
+  @media (prefers-reduced-motion: no-preference) {
+    .print { view-transition-name: var(--shot, none); }
+    .print :global(img) { transition: transform .44s var(--ease); }
+    a:hover :global(img) { transform: scale(1.03); }
+  }
+</style>

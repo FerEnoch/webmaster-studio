@@ -1,30 +1,35 @@
 ---
 import Base from "../layouts/Base.astro";
-
-const nav = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo", href: "/catalogo" },
-  { label: "Envíos", href: "/envios" },
-  { label: "Guía de talles", href: "/guia-de-talles" },
-  { label: "Contacto", href: "/contacto" },
-];
+import { appUrl } from "@lib/urls";
 ---
-
-<Base
-  title="Información legal · Trama"
-  description="Precios, cambios, arrepentimiento y privacidad de la tienda Trama."
-  nav={nav}
->
-  <div class="wm-container" style="padding-block:2rem 3rem;max-width:60rem">
-    <p class="wm-kicker">Información legal</p>
-    <h1 class="wm-display" style="font-size:clamp(2.2rem,5vw,3.6rem);margin:.6rem 0">Condiciones claras</h1>
-    <h2 class="wm-display" style="font-size:1.4rem">Precios</h2>
-    <p>Todos los precios publicados son finales, con IVA incluido, en pesos argentinos.</p>
-    <h2 class="wm-display" style="font-size:1.4rem">Cambios y arrepentimiento</h2>
-    <p>30 días de cambio por talle o color con etiqueta y ticket. 10 días para revocar la compra (art. 34, Ley 24.240) con reintegro por el mismo medio.</p>
-    <h2 class="wm-display" style="font-size:1.4rem">Privacidad</h2>
-    <p>Solo se guardan las variantes y cantidades del carrito en tu navegador. El correo de prueba se usa en esa pantalla para mostrar una confirmación local. No se transmite, no se guarda y no se incluye en el comprobante descargable. No se crean cuentas ni se envían correos.</p>
-    <h2 class="wm-display" style="font-size:1.4rem">Defensa del consumidor</h2>
-    <p>Dirección Nacional de Defensa del Consumidor: <a style="color:var(--wm-accent);font-weight:700" href="https://www.argentina.gob.ar/defensadelconsumidor">argentina.gob.ar/defensadelconsumidor</a>.</p>
+<Base title="Información legal · Trama" description="Condiciones de demostración, precios, cambios y tratamiento local de los datos del carrito.">
+  <div class="wrap content-page">
+    <div class="page-intro">
+      <p class="kicker">Información legal</p>
+      <h1 class="display title">Condiciones y privacidad</h1>
+    </div>
+    <section>
+      <h2>Compra simulada</h2>
+      <p>TRAMA es una tienda de demostración. No se realizan cobros, envíos ni reservas. Los precios finales se expresan en pesos argentinos e incluyen IVA. La entrega, si corresponde, se suma una vez por compra.</p>
+    </section>
+    <section id="cambios">
+      <h2>Cambios y desistimiento</h2>
+      <p>Las condiciones de ejemplo contemplan 30 días para cambiar talle o color con etiqueta y comprobante, y 10 días para desistir de la compra. Esta información no constituye asesoramiento legal ni inicia una gestión real.</p>
+    </section>
+    <section>
+      <h2>Carrito local</h2>
+      <p>Solo se guardan los identificadores de prenda, color, talle y las cantidades del carrito en tu navegador. El contenido permanece hasta vaciar el carrito o completar la simulación. No hay cuentas de cliente.</p>
+    </section>
+    <section>
+      <h2>Correo de ejemplo</h2>
+      <p>El correo de prueba no se guarda ni se envía. La vista previa de confirmación muestra un destinatario enmascarado en pantalla. El comprobante descargable excluye el correo y la tienda no guarda copias.</p>
+    </section>
+    <a class="text-link arrow" href={appUrl("/catalogo")}>Volver al catálogo</a>
   </div>
 </Base>
+<style>
+  .content-page { max-width: 72rem; }
+  section { border-top: 1px solid var(--line); padding-block: clamp(1.5rem, 3.25vw, 3rem); display: grid; gap: 1rem; }
+  section p { max-width: 64ch; line-height: 1.7; }
+  @media (min-width: 740px) { section { grid-template-columns: 1fr 1.75fr; gap: 5%; } }
+</style>

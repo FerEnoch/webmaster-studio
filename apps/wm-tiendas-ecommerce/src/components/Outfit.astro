@@ -1,0 +1,115 @@
+---
+import { PRODUCTS, productById, formatPrice } from "@lib/shop";
+import { productPhoto } from "@lib/photos";
+import { appUrl } from "@lib/urls";
+import StorePhoto from "./StorePhoto.astro";
+
+const tops = PRODUCTS.filter(({ motivo }) => ["remera", "hoodie", "campera"].includes(motivo));
+const cargo = productById("cargo-ancho")!;
+const index = (id: string) => String(PRODUCTS.findIndex((p) => p.id === id) + 1).padStart(2, "0");
+---
+<section class="outfit wrap grid" aria-labelledby="outfit-heading">
+  <div class="copy">
+    <p class="kicker">Conjuntos</p>
+    <h2 id="outfit-heading" class="display subtitle">Con cargo ancho</h2>
+    <div class="alternatives" data-options-outfit hidden>
+      <p>Prenda superior</p>
+      {tops.map((p, i) => (
+        <button type="button" data-top={p.id} aria-pressed={i === 0 ? "true" : "false"}>
+          {p.nombre}<span aria-hidden="true">{i ? "+" : "✓"}</span>
+        </button>
+      ))}
+    </div>
+    <div class="sum">
+      <p>Precio del conjunto</p>
+      <strong class="money" data-outfit-total aria-live="polite">{formatPrice(tops[0].precio + cargo.precio)}</strong>
+      <small class="wm-muted">Suma de dos prendas. Se agregan por separado desde cada ficha.</small>
+    </div>
+  </div>
+  <div class="pair">
+    {[tops[0], cargo].map((p) => (
+      <div class="piece">
+        <a href={appUrl(`/producto/${p.id}`)}>
+          <div class="exposure">
+            <StorePhoto photo={productPhoto(p)} placement="outfit" />
+            <span class="code" data-ref>{index(p.id)}</span>
+          </div>
+          <span class="caption"><strong data-name>{p.nombre}</strong><span aria-hidden="true">↗</span></span>
+          <span class="money" data-price>{formatPrice(p.precio)}</span>
+        </a>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  import { PRODUCTS, formatPrice, productById } from "@lib/shop";
+  import { changeFrame, describeFrame } from "@lib/frame";
+  const selector = document.querySelector<HTMLElement>("[data-options-outfit]")!;
+  const piece = document.querySelector<HTMLElement>(".piece")!;
+  const amount = document.querySelector<HTMLElement>("[data-outfit-total]")!;
+  selector.hidden = false;
+  selector.addEventListener("click", (event) => {
+    const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>("[data-top]");
+    if (!button || button.ariaPressed === "true") return;
+    const top = productById(button.dataset.top!)!;
+    selector.querySelectorAll("button").forEach((item) => {
+      item.ariaPressed = String(item === button);
+      item.querySelector("span")!.textContent = item === button ? "✓" : "+";
+    });
+    changeFrame(piece.querySelector(".exposure")!, top);
+    describeFrame(piece, top);
+    piece.querySelector("[data-ref]")!.textContent = String(PRODUCTS.indexOf(top) + 1).padStart(2, "0");
+    amount.textContent = formatPrice(top.precio + productById("cargo-ancho")!.precio);
+  });
+</script>
+
+<style>
+  .outfit { padding-block: var(--space); align-items: center; border-bottom: 1px solid var(--line); }
+  .copy, .pair { grid-column: 1/-1; }
+  .copy { display: grid; gap: 1.25rem; }
+  .copy h2 { max-width: 10ch; }
+  .alternatives p, .sum p { font-weight: 700; margin-bottom: .45rem; }
+  .alternatives button {
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid var(--line); width: 100%; min-height: 48px;
+    text-align: left; font-size: 1rem; gap: .5rem;
+  }
+  .alternatives button:last-child { border-bottom: 1px solid var(--line); }
+  .alternatives button span { font-size: 1.25rem; width: 1.8rem; text-align: center; }
+  .alternatives [aria-pressed="true"] { font-weight: 800; }
+  [aria-pressed="true"] span { background: var(--accent); }
+  .sum strong { display: block; font-size: 1.65rem; letter-spacing: -.05em; }
+  .sum small { display: block; max-width: 33ch; font-size: .9rem; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); position: relative; margin-block: 1rem; }
+  .pair::after {
+    content: ""; position: absolute; top: 43%; left: 45%; width: 10%; height: 20px;
+    border: 3px solid var(--accent); border-block: 0;
+    background: linear-gradient(var(--accent) 0 0) center / 100% 3px no-repeat; pointer-events: none;
+  }
+  .piece:last-child { margin-top: 22%; }
+  .piece a { text-decoration: none; font-size: clamp(.94rem, 1.6vw, 1.35rem); }
+  .piece a:hover strong { text-decoration: underline; }
+  .exposure { position: relative; overflow: clip; }
+  .exposure :global(img[data-outgoing]) { position: absolute; inset: 0; }
+  .code { position: absolute; top: 0; left: 0; background: var(--ink); color: var(--paper); padding: .55rem .75rem; font-size: .82rem; }
+  .caption { display: flex; justify-content: space-between; gap: .3rem; margin-top: .75rem; letter-spacing: -.045em; }
+  .caption span { font-family: system-ui, sans-serif; }
+  .money[data-price] { font-size: .95rem; }
+  @media (min-width: 850px) {
+    .copy { grid-column: span calc(var(--columns) / 3); padding-right: 8%; gap: clamp(1.25rem, 2vw, 2rem); }
+    .pair { grid-column: span calc(var(--columns) * 2 / 3); margin: 0; }
+  }
+  @media (max-width: 849px) {
+    .copy { display: contents; }
+    .copy > * { grid-column: 1/-1; }
+    .copy h2 { max-width: none; }
+    .sum { grid-row: 5; }
+    .sum small { max-width: none; }
+  }
+  @container (width < 17em) {
+    .pair { grid-template-columns: minmax(0, 1fr); }
+    .piece:last-child { margin-top: 0; }
+    .pair::after { display: none; }
+  }
+</style>

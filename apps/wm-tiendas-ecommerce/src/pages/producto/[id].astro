@@ -1,170 +1,263 @@
 ---
 import Base from "../../layouts/Base.astro";
 import CartToast from "../../components/CartToast.astro";
-import StorePhoto from "../../components/StorePhoto.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import PhotoViewer from "../../components/PhotoViewer.astro";
 import { productPhoto } from "@lib/photos";
 import { appUrl } from "@lib/urls";
 import { PRODUCTS, formatPrice, productById } from "@lib/shop";
+import "../../styles/photographs.css";
 
 export function getStaticPaths() {
   return PRODUCTS.map((p) => ({ params: { id: p.id } }));
 }
 
-const nav = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo", href: "/catalogo" },
-  { label: "Envíos", href: "/envios" },
-  { label: "Guía de talles", href: "/guia-de-talles" },
-  { label: "Contacto", href: "/contacto" },
-];
-
-const product = productById(Astro.params.id ?? "");
-if (!product) throw new Error(`Prenda desconocida: "${Astro.params.id}"`);
-const relacionados = PRODUCTS.filter((p) => p.id !== product.id).slice(0, 3);
+const product = productById(Astro.params.id ?? "")!;
+const index = PRODUCTS.indexOf(product);
+const complements = {
+  remera: ["cargo", "campera", "gorra"],
+  hoodie: ["cargo", "gorra", "remera"],
+  cargo: ["remera", "hoodie", "campera"],
+  campera: ["cargo", "gorra", "remera"],
+  vestido: ["campera", "gorra", "hoodie"],
+  gorra: ["remera", "hoodie", "cargo"],
+};
+const related = complements[product.motivo].map((motivo) => PRODUCTS.find((p) => p.motivo === motivo)!);
 ---
-
-<Base
-  title={`${product.nombre} · Trama`}
-  description={`${product.nombre}: ${product.descripcion}`}
-  nav={nav}
->
-  <div class="wm-container">
-    <p style="padding-top:1.5rem"><a style="color:var(--wm-accent);font-weight:700" href={appUrl("/catalogo")}>← Volver al catálogo</a></p>
-    <div class="wm-detail">
-      <figure style="margin:0">
-        <StorePhoto photo={productPhoto(product)} placement="detail" priority />
-        <figcaption class="wm-muted photo-note">Foto ilustrativa. La imagen no cambia al elegir otro color.</figcaption>
-      </figure>
-      <div>
-        <p class="wm-kicker">{product.categoria}</p>
-        <h1 class="wm-display" style="font-size:clamp(2.2rem,5vw,3.4rem);margin:.5rem 0">{product.nombre}</h1>
-        <p class="wm-price" style="font-size:1.4rem">{formatPrice(product.precio)}</p>
-        <p class="wm-muted">Precio final, IVA incluido.</p>
-        <p>{product.descripcion}</p>
-        <ul>{product.detalles.map((d) => (<li>{d}</li>))}</ul>
+<Base title={`${product.nombre} · Trama`} description={product.descripcion}>
+  <div class="wrap product">
+    <div class="breadcrumb">
+      <a href={appUrl("/catalogo")} data-return>← Volver al catálogo</a>
+      <span class="code">0{index + 1} / 06</span>
+    </div>
+    <div class="detail">
+      <PhotoViewer photo={productPhoto(product)} />
+      <div class="buy">
+        <p class="kicker">{product.categoria}</p>
+        <h1 class="display">{product.nombre}</h1>
+        <div class="price-row">
+          <p class="wm-price">{formatPrice(product.precio)}</p>
+          <p class="wm-muted">Precio final, IVA incluido.</p>
+        </div>
+        <p class="description">{product.descripcion}</p>
 
         <form id="agregar" data-producto={product.id} aria-label="Agregar al carrito">
-          <p><strong>Color</strong></p>
-          <div style="display:flex;gap:.5rem;flex-wrap:wrap" role="radiogroup" aria-label="Color">
-            {product.colores.map((c, i) => (
-              <label style="display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--wm-line);border-radius:.5rem;padding:.35rem .8rem .35rem .4rem;cursor:pointer">
-                <input type="radio" name="color" value={c.id} checked={i === 0} />
-                <span class="wm-dot" style={`background:${c.hex}`} aria-hidden="true"></span> {c.nombre}
-              </label>
-            ))}
+          <fieldset>
+            <legend>Color · <span data-color>{product.colores[0].nombre}</span></legend>
+            <div class="options" role="radiogroup" aria-label="Color">
+              {product.colores.map((c, i) => (
+                <label>
+                  <input type="radio" name="color" value={c.id} checked={i === 0} />
+                  <i style={`background:${c.hex}`} aria-hidden="true"></i>{c.nombre}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Talle</legend>
+            <a class="guide" href={appUrl("/guia-de-talles")}>Guía de talles</a>
+            <div class="options sizes" role="radiogroup" aria-label="Talle">
+              {product.talles.map((size, i) => (
+                <label>
+                  <input type="radio" name="talle" value={size} checked={i === 0} />
+                  {size}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div class="availability">
+            <div class="wm-qty" role="group" aria-label="Cantidad">
+              <button type="button" data-menos aria-label="Quitar uno" disabled>−</button>
+              <output data-cantidad aria-live="polite">1</output>
+              <button type="button" data-mas aria-label="Agregar uno">+</button>
+            </div>
+            <p role="status" data-disponibilidad>{product.stock[0].qty} disponibles en esta variante.</p>
           </div>
-          <p style="margin-top:1rem"><strong>Talle</strong> · <a style="color:var(--wm-accent);font-weight:700" href={appUrl("/guia-de-talles")}>ver guía</a></p>
-          <div style="display:flex;gap:.5rem;flex-wrap:wrap" role="radiogroup" aria-label="Talle">
-            {product.talles.map((t, i) => (
-              <label style="display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--wm-line);border-radius:.5rem;padding:.4rem .8rem;cursor:pointer">
-                <input type="radio" name="talle" value={t} checked={i === 0} /> {t}
-              </label>
-            ))}
+          <div class="purchase-actions">
+            <button class="wm-btn wm-btn--accent" type="button" data-agregar disabled>Agregar al carrito</button>
+            <a class="text-link" href={appUrl("/carrito")}>Ver mi carrito</a>
           </div>
-          <p style="margin-top:1rem"><strong>Cantidad</strong></p>
-          <div class="wm-qty">
-            <button type="button" data-menos aria-label="Quitar uno">−</button>
-            <output data-cantidad aria-live="polite">1</output>
-            <button type="button" data-mas aria-label="Agregar uno">+</button>
-          </div>
-          <p role="status" aria-live="polite" data-disponibilidad style="font-weight:700"></p>
-          <p style="display:flex;gap:.8rem;flex-wrap:wrap">
-            <button class="wm-btn" type="button" data-agregar disabled>Agregar al carrito</button>
-            <a class="wm-btn wm-btn--ghost" href={appUrl("/carrito")}>Ver mi carrito</a>
-          </p>
-          <p role="status" aria-live="polite" data-aviso class="wm-muted"></p>
+          <p role="status" data-aviso></p>
+          <noscript>Se necesita JavaScript para validar el stock y usar el carrito.</noscript>
         </form>
         <CartToast />
+        <div class="info">
+          <details><summary>Detalles de la prenda</summary><ul>{product.detalles.map((d) => <li>{d}</li>)}</ul></details>
+          <div><a href={appUrl("/envios")}>Opciones de entrega</a><a href={appUrl("/legal#cambios")}>Cambios</a></div>
+        </div>
       </div>
     </div>
-
-    <section aria-labelledby="rel" style="padding-block:1rem 3rem">
-      <h2 id="rel" class="wm-display" style="font-size:1.8rem">Combiná con</h2>
-      <div class="wm-grid" style="margin-top:1rem">
-        {relacionados.map((r) => (
-          <article class="wm-card">
-            <StorePhoto photo={productPhoto(r)} />
-            <div class="wm-card__body">
-              <h3 class="wm-display">{r.nombre}</h3>
-              <p>{formatPrice(r.precio)}</p>
-              <a class="wm-link" style="color:var(--wm-accent);font-weight:700" href={appUrl(`/producto/${r.id}`)}>Ver y agregar →</a>
-            </div>
-          </article>
-        ))}
-      </div>
+    <section class="related" aria-labelledby="rel">
+      <h2 id="rel" class="display subtitle">Para combinar</h2>
+      <div class="photos">{related.map((p) => <ProductCard product={p} />)}</div>
     </section>
   </div>
-
   <script type="application/json" data-variantes set:html={JSON.stringify(product.stock)} />
   <script>
-    import { CART_KEY, addLine, parseCart } from "@lib/shop";
-    const form = document.getElementById("agregar");
-    const variantSrc = document.querySelector("[data-variantes]");
-    if (!(form instanceof HTMLFormElement) || !(variantSrc instanceof HTMLElement)) throw new Error("Formulario no disponible");
-    const productId: string = form.dataset.producto || "";
-    const variantes: Array<{ color: string; size: string; qty: number }> = JSON.parse(variantSrc.textContent || "[]");
-    const out = form.querySelector("[data-disponibilidad]");
-    const aviso = form.querySelector("[data-aviso]");
-    const cant = form.querySelector("[data-cantidad]");
-    const masBtn = form.querySelector("[data-mas]");
-    const menosBtn = form.querySelector("[data-menos]");
-    const addBtn = form.querySelector("[data-agregar]");
-    if (!(out instanceof HTMLElement) || !(aviso instanceof HTMLElement) || !(cant instanceof HTMLElement) || !(masBtn instanceof HTMLButtonElement) || !(menosBtn instanceof HTMLButtonElement) || !(addBtn instanceof HTMLButtonElement)) {
-      throw new Error("Formulario incompleto");
+    import { addLine, productById, type CartLine, type TramaVariant } from "@lib/shop";
+    import { readCart, saveCart } from "@lib/cart";
+    import { selection, selectionQuery } from "@lib/selection";
+    import { appUrl } from "@lib/urls";
+
+    const form = document.querySelector<HTMLFormElement>("#agregar")!;
+    const product = productById(form.dataset.producto!)!;
+    const variants: TramaVariant[] = JSON.parse(document.querySelector("[data-variantes]")!.textContent!);
+    const out = form.querySelector<HTMLElement>("[data-disponibilidad]")!;
+    const message = form.querySelector<HTMLElement>("[data-aviso]")!;
+    const quantity = form.querySelector("output")!;
+    const plus = form.querySelector<HTMLButtonElement>("[data-mas]")!;
+    const minus = form.querySelector<HTMLButtonElement>("[data-menos]")!;
+    const add = form.querySelector<HTMLButtonElement>("[data-agregar]")!;
+    const guide = form.querySelector<HTMLAnchorElement>(".guide")!;
+    const sizes = Array.from(form.querySelectorAll<HTMLInputElement>('[name="talle"]'));
+    const colors = Array.from(form.querySelectorAll<HTMLInputElement>('[name="color"]'));
+    const requested = selection(location.search);
+    if (requested?.product.id === product.id) {
+      sizes.find((input) => input.value === requested.variant.size)!.checked = true;
+      colors.find((input) => input.value === requested.variant.color)!.checked = true;
     }
-    let qty = 1;
-    const sel = (): { color: string; size: string } => ({
-      color: form.querySelector<HTMLInputElement>('input[name="color"]:checked')?.value || "",
-      size: form.querySelector<HTMLInputElement>('input[name="talle"]:checked')?.value || "",
-    });
-    const readCart = () => {
-      try { return parseCart(JSON.parse(localStorage.getItem(CART_KEY) ?? "[]")); }
-      catch { return []; }
-    };
-    const maxFor = () => {
-      const found = sel();
-      const v = variantes.find((x) => x.color === found.color && x.size === found.size);
-      const inCart = readCart().find((line) => line.producto === productId && line.color === found.color && line.size === found.size);
-      return Math.max(0, (v?.qty ?? 0) - (inCart?.qty ?? 0));
-    };
-    const paint = () => {
-      const max = maxFor();
-      qty = Math.max(1, Math.min(qty, Math.max(max, 1)));
-      cant.textContent = max > 0 ? String(qty) : "0";
-      addBtn.disabled = max === 0;
-      masBtn.disabled = qty >= max;
-      menosBtn.disabled = qty <= 1;
-      out.textContent = max <= 0
-        ? "Agotada en esta variante."
-        : max <= 2 ? ("Quedan " + max + " en esta variante.") : (max + " disponibles en esta variante.");
-    };
-    masBtn.addEventListener("click", () => { qty = Math.min(qty + 1, Math.max(maxFor(), 1)); paint(); });
-    menosBtn.addEventListener("click", () => { qty = Math.max(1, qty - 1); paint(); });
-    form.addEventListener("change", () => { qty = 1; paint(); });
-    addBtn.addEventListener("click", () => {
-      if (maxFor() <= 0) return;
-      const found = sel();
-      try {
-        const cart = readCart();
-        const next = addLine(cart, { producto: productId, color: found.color, size: found.size, qty });
-        localStorage.setItem(CART_KEY, JSON.stringify(next));
-        const saved = next.find((l) => l.producto === productId && l.color === found.color && l.size === found.size);
-        // El aviso "Agregado a tu carrito" escucha este evento con el detalle de la línea.
-        if (saved) window.dispatchEvent(new CustomEvent("trama:cart", { detail: { line: saved } }));
-        aviso.textContent = next.length === cart.length && JSON.stringify(next) === JSON.stringify(cart)
-          ? "Esa variante no tiene más stock."
-          : "Listo: ya está en tu carrito.";
-        paint();
-      } catch (err) {
-        aviso.textContent = "Tu navegador bloqueó el guardado local.";
+    if (document.referrer) {
+      const from = new URL(document.referrer);
+      if (from.origin === location.origin && from.pathname === appUrl("/catalogo")) {
+        const back = document.querySelector<HTMLAnchorElement>("[data-return]")!;
+        back.href = from.pathname + from.search;
+        back.addEventListener("click", (event) => {
+          if (history.length > 1 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+            event.preventDefault();
+            history.back();
+          }
+        });
       }
+    }
+
+    let qty = 1;
+    function availability(cart: CartLine[] | null) {
+      const color = colors.find((input) => input.checked)!.value;
+      const size = sizes.find((input) => input.checked)!.value;
+      const variant = variants.find((v) => v.color === color && v.size === size);
+      const current = cart?.find((line) => line.producto === product.id && line.color === color && line.size === size);
+      return { color, size, variant, remaining: cart ? (variant?.qty ?? 0) - (current?.qty ?? 0) : 0 };
+    }
+    function paint() {
+      const cart = readCart();
+      const { color, size, variant, remaining } = availability(cart);
+      form.querySelector("[data-color]")!.textContent = product.colores.find((c) => c.id === color)!.nombre;
+      guide.href = appUrl("/guia-de-talles") + "?" + selectionQuery(product.id, color, size);
+      for (const input of sizes) {
+        const choice = variants.find((v) => v.color === color && v.size === input.value);
+        input.parentElement!.classList.toggle("unavailable", !choice?.qty);
+        input.ariaDescription = !choice ? "Combinación no disponible" : choice.qty ? null : "Agotada";
+      }
+      qty = Math.max(1, Math.min(qty, remaining));
+      quantity.textContent = remaining ? String(qty) : "0";
+      add.disabled = !remaining;
+      plus.disabled = qty >= remaining;
+      minus.disabled = qty <= 1;
+      out.classList.toggle("unavailable", !remaining);
+      if (!cart) out.textContent = "El navegador bloqueó el acceso al carrito.";
+      else if (!variant) out.textContent = "No existe esta combinación de color y talle.";
+      else if (!variant.qty) out.textContent = "Agotada en esta variante.";
+      else if (!remaining) out.textContent = "Ya tienes el máximo de esta variante en el carrito.";
+      else if (remaining === 1) out.textContent = "Queda 1 en esta variante.";
+      else out.textContent = remaining === 2 ? `Quedan ${remaining} en esta variante.` : `${remaining} disponibles en esta variante.`;
+    }
+    function resetFeedback() {
+      message.textContent = "";
+      document.querySelector<HTMLElement>("[data-cart-toast]")!.hidden = true;
+      paint();
+    }
+    plus.addEventListener("click", () => { qty++; resetFeedback(); });
+    minus.addEventListener("click", () => { qty--; resetFeedback(); });
+    form.addEventListener("change", () => { qty = 1; resetFeedback(); });
+    form.addEventListener("submit", (event) => event.preventDefault());
+    add.addEventListener("click", () => {
+      const cart = readCart();
+      const { color, size, remaining } = availability(cart);
+      if (!cart || !remaining || qty > remaining) { resetFeedback(); return; }
+      const line = { producto: product.id, color, size, qty };
+      const next = addLine(cart, line);
+      if (!saveCart(next)) {
+        resetFeedback();
+        message.textContent = "No pudimos actualizar el carrito.";
+        return;
+      }
+      window.dispatchEvent(new CustomEvent("trama:cart", { detail: { line, remaining: remaining - qty } }));
+      message.textContent = "Listo: ya está en tu carrito.";
+      qty = 1;
+      paint();
     });
-    window.addEventListener("pageshow", paint);
-    window.addEventListener("storage", paint);
+    window.addEventListener("pageshow", resetFeedback);
+    window.addEventListener("storage", resetFeedback);
     paint();
   </script>
 </Base>
 
 <style>
-  .photo-note { margin-top: .5rem; font-size: .85rem; }
+  .product { max-width: 1390px; }
+  .breadcrumb, .price-row, .availability, .purchase-actions, .info > div { display: flex; align-items: center; gap: .5rem 1.1rem; flex-wrap: wrap; }
+  .breadcrumb { padding-block: .65rem; justify-content: space-between; }
+  .breadcrumb a, .guide, .info a { display: inline-flex; min-height: 44px; align-items: center; font-weight: 750; font-size: .9rem; }
+  .detail { display: grid; gap: 1.6rem; }
+  .buy { max-width: 37rem; }
+  h1 { font-size: clamp(2.3rem, 4.5vw, 4.65rem); margin-top: .5rem; }
+  .wm-price { font-size: clamp(1.5rem, 2vw, 2rem); }
+  .price-row { margin-top: .55rem; }
+  .price-row .wm-muted { font-size: .88rem; }
+  .description { margin-top: .6rem; max-width: 46ch; }
+  form { display: grid; margin-block: 1.2rem; gap: 1.05rem; }
+  fieldset { position: relative; }
+  legend { font-weight: 800; font-size: .94rem; margin-bottom: .55rem; }
+  legend span { font-weight: 550; }
+  .guide { position: absolute; top: -2.65rem; right: 0; }
+  .options { display: flex; gap: .55rem; flex-wrap: wrap; }
+  label { position: relative; border: 1px solid var(--line); display: flex; gap: .5rem; align-items: center; justify-content: center; min-height: 46px; min-width: 50px; padding: .5rem .85rem; font-size: .92rem; font-weight: 750; }
+  label i { width: 1.15rem; height: 1.15rem; box-shadow: inset 0 0 0 1px #0003; }
+  .options input { cursor: pointer; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; }
+  label:hover { border-color: var(--ink); }
+  label:has(:checked) { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+  label:has(:checked) i { outline: 1px solid var(--paper); }
+  label:has(:checked)::after {
+    content: ""; pointer-events: none; position: absolute; inset: -3px;
+    border: 3px solid var(--accent);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 75%, 100% 75%, 100% 25%, 0 25%, 0 0, 12px 0, 12px 100%, calc(100% - 12px) 100%, calc(100% - 12px) 0);
+  }
+  label:has(:focus-visible) { outline: 3px solid var(--strong); outline-offset: 4px; }
+  label.unavailable { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .availability { font-size: .92rem; font-weight: 700; }
+  .availability p { flex: 1 1 8rem; }
+  p.unavailable, [data-aviso] { color: var(--strong); }
+  .purchase-actions .wm-btn { flex: 1 1 auto; min-height: 54px; }
+  [data-aviso] { font-weight: 800; }
+  [data-aviso]:empty { display: none; }
+  .info { border-top: 1px solid var(--line); }
+  .info summary { padding-block: .75rem; font-weight: 800; }
+  .info ul { padding: 0 1.25rem 1rem; }
+  .info > div { border-top: 1px solid var(--line); }
+  .related { padding-block: var(--space); }
+  .related h2 { margin-bottom: 2rem; }
+  @media (min-width: 820px) {
+    .detail { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+    .buy { padding-top: .4rem; }
+  }
+  @media (max-width: 540px) {
+    .breadcrumb { padding-block: .15rem; }
+    .detail { gap: 1.15rem; }
+    .buy { display: flex; flex-direction: column; }
+    .description { font-size: .93rem; order: 1; margin: 0 0 1rem; }
+    .info { order: 2; }
+    .buy .kicker { display: none; }
+    form { margin-block: .8rem; }
+    h1 { margin-top: 0; }
+    .price-row { margin-top: .2rem; }
+    .options { gap: .55rem; }
+    .options label { font-size: .86rem; padding: .45rem .6rem; }
+    .purchase-actions { gap: .4rem .75rem; }
+  }
+  @container (width < 17em) {
+    .guide { position: static; margin-bottom: .5rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    label:has(:checked)::after { animation: lock-on .18s var(--ease); }
+    @keyframes lock-on { from { transform: scale(1.14); opacity: .4; } }
+  }
 </style>

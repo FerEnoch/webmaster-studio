@@ -11,11 +11,6 @@ export const RUBROS = [
     demoUrl: "/demos/tiendas-ecommerce/",
     port: 3029,
     palette: { bg: "#14110F", fg: "#F4EFE4", accent: "#FF4D6D" },
-    // Existing kit placeholder for the unused local helper; storefront pages do not use it.
-    whatsapp: {
-      phone: "5491100000000",
-      template: "Hola, quería consultar por {prenda} en TRAMA.",
-    },
   },
 ] as const;
 

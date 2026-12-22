@@ -1,3 +1,4 @@
+import { appUrl } from "./urls";
 import type { TramaProduct } from "./shop";
 
 export interface Photo {
@@ -23,4 +24,16 @@ const productAlt: Record<TramaProduct["motivo"], string> = {
 
 export function productPhoto(product: TramaProduct): Photo {
   return { name: product.id, alt: productAlt[product.motivo], widths: [400, 800, 1000] };
+}
+
+export function photoSources(photo: Photo) {
+  const width = Math.max(...photo.widths);
+  const media = (size: number) => appUrl(`/media/${photo.name}-${size}.webp`);
+  return {
+    src: media(width),
+    srcset: photo.widths.map((size) => `${media(size)} ${size}w`).join(", "),
+    alt: photo.alt,
+    width,
+    height: width * 5 / 4,
+  };
 }

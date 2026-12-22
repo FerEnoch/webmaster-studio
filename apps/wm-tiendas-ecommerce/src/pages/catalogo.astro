@@ -1,83 +1,130 @@
 ---
 import Base from "../layouts/Base.astro";
-import StorePhoto from "../components/StorePhoto.astro";
-import { productPhoto } from "@lib/photos";
-import { appUrl } from "@lib/urls";
-import { PRODUCTS, formatPrice, stockOf } from "@lib/shop";
+import ProductCard from "../components/ProductCard.astro";
+import { PRODUCTS } from "@lib/shop";
+import "../styles/photographs.css";
 
-const nav = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo", href: "/catalogo" },
-  { label: "Envíos", href: "/envios" },
-  { label: "Guía de talles", href: "/guia-de-talles" },
-  { label: "Contacto", href: "/contacto" },
-];
-const categorias = [...new Set(PRODUCTS.map((p) => p.categoria))];
+const categories = [...new Set(PRODUCTS.map((p) => p.categoria))];
+const colors = new Map(PRODUCTS.flatMap((p) => p.colores.map((c) => [c.id, c.nombre] as const)));
 ---
-
-<Base
-  title="Catálogo · Trama"
-  description="Las seis prendas de Trama con stock por variante, listas para agregar al carrito."
-  nav={nav}
->
-  <div class="wm-container" style="padding-block:2rem 3rem">
-    <p class="wm-kicker">Catálogo</p>
-    <h1 class="wm-display" style="font-size:clamp(2.4rem,6vw,4rem);margin:.6rem 0">Las seis, de una</h1>
-    <form class="wm-radio" id="filtros" aria-label="Filtros del catálogo" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));display:grid">
-      <label style="display:grid;gap:.3rem">Categoría
-        <select name="categoria" data-filtro="categoria" style="padding:.6rem;border-radius:.6rem;background:#0008;color:inherit;border:1px solid var(--wm-line)">
+<Base title="Catálogo · Trama" description="Seis prendas de TRAMA para comparar y agregar al carrito. Disponibilidad por talle y color.">
+  <div class="wrap content-page">
+    <div class="catalog-intro">
+      <h1 class="title display">Catálogo</h1>
+      <p>Precios en ARS con IVA incluido. Fotos de referencia: el color puede variar.</p>
+    </div>
+    <div id="filtros" role="group" aria-label="Filtros del catálogo" hidden>
+      <label>Categoría
+        <select name="categoria" data-filtro="categoria">
           <option value="">Todas</option>
-          {categorias.map((c) => (<option value={c}>{c}</option>))}
+          {categories.map((c) => <option value={c}>{c}</option>)}
         </select>
       </label>
-      <label style="display:grid;gap:.3rem">Con talle disponible
-        <select name="talle" data-filtro="talle" style="padding:.6rem;border-radius:.6rem;background:#0008;color:inherit;border:1px solid var(--wm-line)">
-          <option value="">Cualquiera</option>
-          <option value="XS">XS</option><option value="S">S</option><option value="M">M</option><option value="L">L</option><option value="XL">XL</option>
+      <label>Talle
+        <select name="talle" data-filtro="talle">
+          <option value="">Todos</option>
+          {["XS", "S", "M", "L", "XL"].map((size) => <option>{size}</option>)}
         </select>
       </label>
-    </form>
-    <p class="wm-muted" role="status" data-filtro-cuenta aria-live="polite"></p>
-    <p class="wm-muted">Fotos ilustrativas. Consultá los colores de cada prenda en su ficha.</p>
-    <div class="wm-grid" style="margin-top:1rem">
-      {PRODUCTS.map((p, index) => {
-        const tallesOk = [...new Set(p.stock.filter((v) => v.qty > 0).map((v) => v.size))];
-        void stockOf;
-        return (
-          <article class="wm-card" data-producto data-categoria={p.categoria} data-talles={tallesOk.join(",")}>
-            <StorePhoto photo={productPhoto(p)} priority={index === 0} />
-            <div class="wm-card__body">
-              <h3 class="wm-display">{p.nombre}</h3>
-              <p>{p.categoria} · {p.colores.map((c) => c.nombre).join(" · ")}</p>
-              <p class="wm-price">{formatPrice(p.precio)}</p>
-              <a class="wm-link" style="color:var(--wm-accent);font-weight:700" href={appUrl(`/producto/${p.id}`)}>Ver y agregar →</a>
-            </div>
-          </article>
-        );
-      })}
+      <label>Color
+        <select name="color" data-filtro="color">
+          <option value="">Todos</option>
+          {Array.from(colors, ([id, name]) => <option value={id}>{name}</option>)}
+        </select>
+      </label>
+      <label>Disponibilidad
+        <select name="disponibilidad" data-filtro="disponibilidad">
+          <option value="en-stock">En stock</option>
+          <option value="agotado">Agotadas</option>
+          <option value="">Todas</option>
+        </select>
+      </label>
+      <label>Orden
+        <select name="orden" data-filtro="orden">
+          <option value="">Colección</option>
+          <option value="asc">Menor precio</option>
+          <option value="desc">Mayor precio</option>
+        </select>
+      </label>
+      <button class="text-link" type="button" data-clear>Limpiar filtros</button>
+    </div>
+    <div class="result-bar">
+      <p class="code" role="status" data-filtro-cuenta aria-live="polite">6 de 6 prendas</p>
+      <p class="wm-muted">Disponibilidad por talle y color</p>
+    </div>
+    <div class="photos">
+      {PRODUCTS.map((p, i) => <ProductCard product={p} catalogue priority={!i} />)}
+    </div>
+    <div class="empty" data-none hidden>
+      <p>Ninguna prenda coincide con esos filtros.</p>
+      <button type="button" class="wm-btn" data-clear>Ver las seis prendas</button>
     </div>
   </div>
   <script>
-    const form = document.getElementById("filtros");
-    const cards = [...document.querySelectorAll("[data-producto]")];
-    const cuenta = document.querySelector("[data-filtro-cuenta]");
-    if (!(form instanceof HTMLFormElement) || !cuenta) throw new Error("Filtros no disponibles");
-    const val = (n: string): string =>
-      form.querySelector<HTMLSelectElement>(`[data-filtro="${n}"]`)?.value ?? "";
-    const apply = (): void => {
-      const cat = val("categoria");
-      const talle = val("talle");
-      let n = 0;
-      for (const card of cards) {
-        if (!(card instanceof HTMLElement)) continue;
-        const ok = (!cat || card.dataset.categoria === cat) &&
-          (!talle || (card.dataset.talles ?? "").split(",").includes(talle));
-        card.hidden = !ok;
-        if (ok) n++;
+    import { productById } from "@lib/shop";
+    const filters = document.querySelector<HTMLElement>("#filtros")!;
+    const selects = [...filters.querySelectorAll("select")];
+    const list = document.querySelector<HTMLElement>(".photos")!;
+    const cards = [...list.querySelectorAll<HTMLElement>("[data-producto]")].map((el) =>
+      ({ el, product: productById(el.dataset.producto!)! }));
+    const count = document.querySelector("[data-filtro-cuenta]")!;
+    const none = document.querySelector<HTMLElement>("[data-none]")!;
+
+    function apply() {
+      const params = new URLSearchParams();
+      for (const input of selects) {
+        if (input.selectedIndex > 0) params.set(input.name, input.value);
       }
-      cuenta.textContent = `${n} de ${cards.length} prendas`;
-    };
-    form.addEventListener("change", apply);
-    apply();
+      const { categoria, talle, color, disponibilidad, orden } = Object.fromEntries(selects.map((s) => [s.name, s.value]));
+      let n = 0;
+      const sorted = [...cards];
+      if (orden) sorted.sort((a, b) => (a.product.precio - b.product.precio) * (orden === "asc" ? 1 : -1));
+      for (const { el, product } of sorted) {
+        const matches = (!categoria || product.categoria === categoria) &&
+          product.stock.some((variant) =>
+            (!talle || variant.size === talle) &&
+            (!color || variant.color === color) &&
+            (!disponibilidad || (disponibilidad === "en-stock" ? variant.qty > 0 : variant.qty === 0)));
+        el.hidden = !matches;
+        if (matches) n++;
+      }
+      if (sorted.some(({ el }, index) => list.children[index] !== el)) list.append(...sorted.map(({ el }) => el));
+      count.textContent = `${n} de ${cards.length} prendas`;
+      none.hidden = n > 0;
+      list.hidden = !n;
+      const query = params.size ? "?" + params : "";
+      if (location.search !== query) history.replaceState(history.state, "", location.pathname + query);
+    }
+
+    function restore() {
+      const params = new URLSearchParams(location.search);
+      for (const input of selects) {
+        const value = params.get(input.name);
+        input.selectedIndex = Math.max(0, [...input.options].findIndex((option) => option.value === value));
+      }
+      apply();
+    }
+    document.querySelectorAll("[data-clear]").forEach((button) => button.addEventListener("click", () => {
+      selects.forEach((select) => select.selectedIndex = 0);
+      apply();
+      selects[0].focus();
+    }));
+    filters.hidden = false;
+    filters.addEventListener("change", apply);
+    window.addEventListener("pageshow", restore);
+    restore();
   </script>
 </Base>
+
+<style>
+  .catalog-intro, .result-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .8rem; }
+  .catalog-intro { margin-bottom: clamp(1.6rem, 3.5vw, 3.5rem); }
+  .catalog-intro p { font-size: .95rem; max-width: 37ch; }
+  #filtros { display: grid; gap: .7rem 1.3rem; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: 1.1rem; border-block: 1px solid var(--line); align-items: end; }
+  label { font-size: .83rem; font-weight: 750; }
+  select { display: block; width: 100%; min-height: 44px; border: 0; border-bottom: 1px solid var(--ink); background: none; font-weight: 600; font-size: 1rem; }
+  .text-link { font-size: .92rem; }
+  .result-bar { padding-block: 1.15rem; align-items: center; font-size: .88rem; }
+  @media (min-width: 550px) { #filtros { grid-template-columns: repeat(3, 1fr); } }
+  @media (min-width: 920px) { #filtros { grid-template-columns: 1.25fr .8fr 1fr 1fr 1fr auto; } }
+</style>

@@ -3,140 +3,114 @@ import Base from "../layouts/Base.astro";
 import CheckoutReceipt from "../components/CheckoutReceipt.astro";
 import { appUrl } from "@lib/urls";
 import { DELIVERY, PAY_METHODS, formatPrice } from "@lib/shop";
-
-const nav = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo", href: "/catalogo" },
-  { label: "Envíos", href: "/envios" },
-  { label: "Guía de talles", href: "/guia-de-talles" },
-  { label: "Contacto", href: "/contacto" },
-];
 ---
-
-<Base title="Entrega y pago · Trama" description="Revisá la entrega y el pago de tu selección en Trama." nav={nav}>
-  <div class="wm-container checkout">
-    <p class="wm-kicker">Carrito / Entrega y pago</p>
-    <h1 class="wm-display">Revisá tu pedido</h1>
-    <noscript><p>Activá JavaScript para usar el carrito y el checkout.</p></noscript>
-    <section data-empty hidden>
+<Base title="Entrega y pago · Trama" description="Opciones de entrega y pago para una compra simulada en TRAMA.">
+  <div class="wrap checkout">
+    <div data-intro>
+      <p class="kicker">Carrito / Entrega y pago</p>
+      <h1 class="display">Revisá tu pedido</h1>
+      <p class="simulation"><strong>Simulación local.</strong> Sin cobros, retiros ni envíos reales.</p>
+    </div>
+    <noscript>Se necesita JavaScript para consultar el carrito.</noscript>
+    <section class="empty" data-empty hidden>
       <p class="wm-muted">Tu carrito está vacío.</p>
       <a class="wm-btn" href={appUrl("/catalogo")}>Volver a la tienda</a>
     </section>
-
+    <p role="status" tabindex="-1" data-status class="notice"></p>
     <div data-checkout hidden class="checkout-grid">
       <div>
         <section data-options>
           <fieldset>
-            <legend class="wm-display">1 / Entrega</legend>
-            <div class="wm-radio">
+            <legend>1 / Entrega</legend>
+            <div class="choices">
               {DELIVERY.map((d, i) => (
-                <label><input type="radio" name="entrega" value={d.id} checked={i === 0} />
-                  <span><strong>{d.nombre}</strong> · {d.costo === 0 ? "Sin costo" : formatPrice(d.costo)}<br /><span class="wm-muted">{d.detalle}</span></span>
+                <label>
+                  <input type="radio" name="entrega" value={d.id} checked={i === 0} />
+                  <span><strong>{d.nombre}</strong><small>{d.detalle}</small></span>
+                  <b>{d.costo === 0 ? "Sin costo" : formatPrice(d.costo)}</b>
                 </label>
               ))}
             </div>
           </fieldset>
           <fieldset>
-            <legend class="wm-display">2 / Medio de pago</legend>
-            <div class="wm-radio">
+            <legend>2 / Medio de pago</legend>
+            <div class="choices payment">
               {PAY_METHODS.map((m, i) => (
-                <label><input type="radio" name="pago" value={m.id} checked={i === 0} />
-                  <span><strong>{m.nombre}</strong><br /><span class="wm-muted">{m.bajada}</span></span>
+                <label>
+                  <input type="radio" name="pago" value={m.id} checked={i === 0} />
+                  <span><strong>{m.nombre}</strong><small>{m.bajada}</small></span>
                 </label>
               ))}
             </div>
           </fieldset>
           <fieldset class="contact">
-            <legend class="wm-display">3 / Contacto</legend>
+            <legend>3 / Contacto</legend>
             <label for="checkout-email">Correo electrónico de prueba</label>
-            <p class="wm-muted" id="checkout-email-help">Comprá sin cuenta. Usá un correo de ejemplo, como compra@example.com, para ver cómo se vería el mensaje de confirmación. No se guarda ni se envía.</p>
-            <input id="checkout-email" type="email" required autocomplete="off" maxlength="254"
-              spellcheck="false" placeholder="compra@example.com" aria-describedby="checkout-email-help checkout-email-error" />
-            <p id="checkout-email-error" role="alert"></p>
+            <p class="wm-muted" id="checkout-email-help">Solo un correo de ejemplo. No se guarda ni se envía.</p>
+            <div class="sample">
+              <input id="checkout-email" type="email" required autocomplete="off" maxlength="254"
+                spellcheck="false" placeholder="compra@example.com" aria-describedby="checkout-email-help checkout-email-error" />
+              <button class="text-link" type="button" data-example>Usar correo de ejemplo</button>
+            </div>
+            <p id="checkout-email-error" role="alert" class="notice"></p>
           </fieldset>
-          <p class="wm-muted">El siguiente paso es una simulación local. No ingreses datos de pago: no se hacen cargos ni se preparan envíos o retiros.</p>
           <div class="checkout-actions">
-            <button class="wm-btn" type="button" data-continue>Continuar con Mercado Pago</button>
-            <a class="wm-btn wm-btn--ghost" href={appUrl("/carrito")}>Editar carrito</a>
+            <button class="wm-btn wm-btn--accent" type="button" data-continue>Continuar con Mercado Pago</button>
+            <a class="text-link" href={appUrl("/carrito")}>Editar carrito</a>
           </div>
         </section>
 
-        <section data-preview="mercadopago" class="wm-panel provider" hidden>
-          <p class="wm-kicker">Vista previa / Mercado Pago</p>
+        <section data-preview="mercadopago" class="provider" hidden>
+          <p class="kicker">Vista previa / Mercado Pago</p>
           <h2 tabindex="-1">Revisá el pago</h2>
           <fieldset>
-            <legend>Elegí un medio de prueba</legend>
-            <div class="wm-radio">
+            <legend>Medio de prueba</legend>
+            <div class="choices">
               <label><input type="radio" name="mp-source" value="Saldo de prueba" checked /> Saldo de prueba</label>
               <label><input type="radio" name="mp-source" value="Tarjeta de prueba" /> Tarjeta de prueba</label>
             </div>
           </fieldset>
-          <p class="wm-muted">No ingreses datos de una cuenta o tarjeta.</p>
+          <p>Simulación sin cargos. No se requieren datos de una cuenta ni de una tarjeta.</p>
+          <p class="review-total">Total <strong data-preview-total></strong></p>
           <div class="checkout-actions">
-            <button class="wm-btn" type="button" data-confirm="mercadopago">Confirmar con Mercado Pago</button>
-            <button class="wm-btn wm-btn--ghost" type="button" data-back>Volver a entrega y pago</button>
+            <button class="wm-btn wm-btn--accent" type="button" data-confirm="mercadopago">Confirmar con Mercado Pago</button>
+            <button class="text-link" type="button" data-back>Volver a entrega y pago</button>
           </div>
         </section>
-        <section data-preview="modo" class="wm-panel provider" hidden>
-          <p class="wm-kicker">Vista previa / MODO</p>
+        <section data-preview="modo" class="provider" hidden>
+          <p class="kicker">Vista previa / MODO</p>
           <h2 tabindex="-1">Aprobación en la billetera</h2>
-          <p>En una compra real, aprobarías la operación en tu billetera. Acá no necesitás una app ni escanear nada.</p>
-          <p class="wm-badge">Solicitud local · Sin cargo</p>
+          <p class="local">Solicitud local · Sin cargo</p>
+          <p>La aprobación se simula en esta pantalla. No se abre la billetera ni se necesita una cuenta.</p>
+          <p class="review-total">Total <strong data-preview-total></strong></p>
           <div class="checkout-actions">
-            <button class="wm-btn" type="button" data-confirm="modo">Simular aprobación con MODO</button>
-            <button class="wm-btn wm-btn--ghost" type="button" data-back>Volver a entrega y pago</button>
+            <button class="wm-btn wm-btn--accent" type="button" data-confirm="modo">Simular aprobación con MODO</button>
+            <button class="text-link" type="button" data-back>Volver a entrega y pago</button>
           </div>
         </section>
-        <p role="status" data-status></p>
       </div>
-
-      <section aria-labelledby="resumen" class="wm-panel totals">
-        <h2 id="resumen" class="wm-display">Resumen</h2>
+      <section aria-labelledby="resumen" class="summary totals">
+        <h2 id="resumen">Resumen de compra</h2>
         <ul data-lines></ul>
-        <dl><div><dt>Subtotal</dt><dd data-subtotal></dd></div>
+        <dl>
+          <div><dt>Subtotal</dt><dd data-subtotal></dd></div>
           <div><dt>Entrega</dt><dd data-shipping></dd></div>
-          <div class="total"><dt>Total</dt><dd data-total></dd></div>
+          <div class="total"><dt>Total</dt><dd data-total aria-live="polite"></dd></div>
         </dl>
+        <p class="wm-muted">ARS · IVA incluido</p>
+        <p class="chosen" data-chosen></p>
       </section>
     </div>
-
     <CheckoutReceipt>
-      <a class="wm-btn wm-btn--ghost" href={appUrl("/catalogo")}>Volver a la tienda</a>
-      <a class="wm-btn wm-btn--ghost" href={appUrl("/carrito")}>Ver mi carrito</a>
+      <a class="text-link" href={appUrl("/catalogo")}>Volver al catálogo</a>
+      <a class="text-link" href={appUrl("/carrito")}>Ver mi carrito</a>
     </CheckoutReceipt>
   </div>
 </Base>
 
-<style>
-  .checkout { padding-block: 2rem 3rem; }
-  h1 { font-size: clamp(2.8rem, 6vw, 5rem); margin: .6rem 0 1.6rem; }
-  fieldset { border: 0; min-inline-size: 0; padding: 0; margin: 0 0 1.2rem; }
-  legend { padding: 0; margin-bottom: .75rem; font-weight: 700; font-size: 1.3rem; }
-  .checkout-grid, .checkout-actions { display: grid; gap: 1rem; }
-  .checkout-actions { display: flex; flex-wrap: wrap; }
-  .totals { align-self: start; }
-  .totals h2, .provider h2 { margin-top: .35rem; }
-  .contact label { font-weight: 700; }
-  .contact p { margin-block: .35rem .65rem; }
-  .contact input {
-    display: block; box-sizing: border-box; width: 100%; max-width: 25rem; padding: .75rem;
-    border: 1px solid var(--wm-line); border-radius: .65rem; color: inherit;
-    font: inherit; background: var(--wm-soft);
-  }
-  .contact input::placeholder { color: var(--wm-muted); }
-  .contact input[aria-invalid="true"] { border-color: var(--wm-accent); }
-  #checkout-email-error { color: #ff9daf; }
-  #checkout-email-error:empty { margin: 0; }
-  dl div { display: flex; justify-content: space-between; gap: .75rem; }
-  dd { margin: 0; text-align: right; }
-  .total { font-size: 1.25rem; font-weight: 800; margin-top: .5rem; border-top: 1px solid var(--wm-line); padding-top: .5rem; }
-  [data-lines] { padding-inline-start: 1.1rem; }
-  @media (min-width: 740px) { .checkout-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } }
-</style>
-
 <script>
-  import { CART_KEY, DELIVERY, PAY_METHODS, formatPrice, parseCart, productById, totals } from "@lib/shop";
-  import type { CartLine, DeliveryId, PayMethod } from "@lib/shop";
+  import { DELIVERY, PAY_METHODS, formatPrice, productById, totals, type CartLine, type DeliveryId } from "@lib/shop";
+  import { readCart, saveCart } from "@lib/cart";
 
   function element<T extends HTMLElement = HTMLElement>(selector: string): T {
     const el = document.querySelector<T>(selector);
@@ -155,11 +129,8 @@ const nav = [
   const read = (name: string) => document.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value;
   const delivery = () => DELIVERY.find((d) => d.id === read("entrega")) ?? DELIVERY[0];
   const payment = () => PAY_METHODS.find((m) => m.id === read("pago")) ?? PAY_METHODS[0];
-  const readCart = () => {
-    try { return parseCart(JSON.parse(localStorage.getItem(CART_KEY) ?? "[]")); }
-    catch { return []; }
-  };
-  let preview: PayMethod | null = null;
+  type Review = { cart: CartLine[]; shipment: ReturnType<typeof delivery>; method: ReturnType<typeof payment> };
+  let preview: Review | null = null;
   let finished = false;
 
   function lineLabel(line: CartLine, itemized = false): string {
@@ -207,7 +178,9 @@ const nav = [
     const total = formatPrice(summary.total);
     const subtotal = formatPrice(summary.subtotal);
     const next = nextStep(shipment.id);
-    const recipient = `${email.value[0]}•••${email.value.slice(email.value.lastIndexOf("@"))}`;
+    // Do not repeat a non-example domain, even in the temporary preview.
+    const example = email.value.match(/^(.).*@(example\.(?:com|net|org))$/i);
+    const recipient = example ? `${example[1]}•••@${example[2]}` : "•••@example.com";
     email.value = "";
 
     element("[data-reference]").textContent = reference;
@@ -222,7 +195,7 @@ const nav = [
     element("[data-email-message]").textContent = `Tu pedido ${reference} quedó registrado en esta simulación. Total: ${total}. ${shipment.nombre}. ${next}`;
 
     const receipt = [
-      "Trama · Comprobante local",
+      "Trama · Comprobante local · Simulación",
       `Referencia: ${reference}`, "", ...lines, "",
       `Subtotal: ${subtotal}`, `Entrega: ${shipment.nombre} · ${shipping}`,
       `Total: ${total}`, `Medio de pago: ${paymentLabel}`, "",
@@ -239,29 +212,52 @@ const nav = [
     });
   }
 
+  function current(cart: CartLine[] | null) {
+    return preview && preview.method === payment() && preview.shipment === delivery()
+      && JSON.stringify(cart) === JSON.stringify(preview.cart);
+  }
+
   function paint() {
+    if (finished) return;
     const cart = readCart();
-    empty.hidden = finished || cart.length > 0;
-    box.hidden = finished || cart.length === 0;
-    options.hidden = preview !== null;
-    for (const panel of panels) panel.hidden = panel.dataset.preview !== preview;
+    if (preview && !current(cart)) {
+      preview = null;
+      status.textContent = "El carrito cambió. Revisa el resumen antes de continuar.";
+      status.focus();
+    }
+    if (!cart) status.textContent = "El navegador bloqueó el acceso al carrito.";
+    empty.hidden = !cart || cart.length > 0;
+    box.hidden = !cart?.length;
+    if (!cart?.length) email.value = "";
+    options.hidden = !!preview;
+    for (const panel of panels) panel.hidden = panel.dataset.preview !== preview?.method.id;
     continueButton.textContent = `Continuar con ${payment().nombre}`;
-    const summary = totals(cart, delivery().id);
+    const summary = totals(cart ?? [], delivery().id);
     element("[data-subtotal]").textContent = formatPrice(summary.subtotal);
     element("[data-shipping]").textContent = summary.shipping ? formatPrice(summary.shipping) : "Sin costo";
     element("[data-total]").textContent = formatPrice(summary.total);
-    paintLines("[data-lines]", cart.map((line) => lineLabel(line)));
+    element("[data-chosen]").textContent = `${delivery().nombre} · ${payment().nombre}`;
+    document.querySelectorAll("[data-preview-total]").forEach((el) => el.textContent = formatPrice(summary.total));
+    paintLines("[data-lines]", (cart ?? []).map((line) => lineLabel(line, true)));
   }
 
   function openPreview() {
-    if (!readCart().length) return;
+    if (finished || preview) return;
+    const cart = readCart();
+    if (!cart?.length) { paint(); return; }
     if (!validateEmail()) return;
     clearEmailError();
-    preview = payment().id;
+    status.textContent = "";
+    preview = { cart, shipment: delivery(), method: payment() };
     paint();
     panels.find((panel) => !panel.hidden)?.querySelector("h2")?.focus();
   }
   continueButton.addEventListener("click", openPreview);
+  element("[data-example]").addEventListener("click", () => {
+    email.value = "compra@example.com";
+    clearEmailError();
+    email.focus();
+  });
   email.addEventListener("input", clearEmailError);
   email.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.isComposing) return;
@@ -273,30 +269,84 @@ const nav = [
   }
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-confirm]")) {
     button.addEventListener("click", () => {
-      if (finished || !preview || button.dataset.confirm !== preview || preview !== payment().id) return;
-      const cart = readCart();
-      if (!cart.length) { paint(); return; }
+      if (finished || !preview || button.dataset.confirm !== preview.method.id) return;
+      if (!current(readCart())) { paint(); return; }
       if (!email.validity.valid) {
         preview = null;
         paint();
         validateEmail();
         return;
       }
-      const method = payment();
-      const shipment = delivery();
-      try { localStorage.removeItem(CART_KEY); }
-      catch { status.textContent = "No se pudo vaciar el carrito. No se confirmó el pedido."; return; }
+      if (!saveCart([])) {
+        status.textContent = "No se pudo vaciar el carrito. No se confirmó el pedido.";
+        status.focus();
+        return;
+      }
       finished = true;
-      const source = preview === "mercadopago" ? ` (${read("mp-source")})` : " (aprobación local)";
+      const { cart, method, shipment } = preview;
+      preview = null;
+      const source = method.id === "mercadopago" ? ` (${read("mp-source")})` : " (aprobación local)";
       showReceipt(cart, shipment, method.nombre + source);
+      status.textContent = "";
+      box.hidden = true;
+      element("[data-intro]").hidden = true;
       confirmation.hidden = false;
       window.dispatchEvent(new Event("trama:cart"));
-      paint();
-      confirmation.querySelector("h2")?.focus();
+      element("#order-complete").focus({ preventScroll: true });
+      window.scrollTo(0, 0);
     });
   }
   options.addEventListener("change", paint);
   window.addEventListener("storage", paint);
+  window.addEventListener("pagehide", () => { email.value = ""; preview = null; });
   window.addEventListener("pageshow", paint);
   paint();
 </script>
+
+<style>
+  .checkout { padding-block: clamp(1.8rem, 3.4vw, 4rem) var(--space); max-width: 79rem; }
+  [data-intro] { margin-bottom: 1.75rem; }
+  h1 { font-size: clamp(2.4rem, 4.6vw, 4.5rem); margin-block: .6rem; }
+  .checkout-grid { display: grid; gap: 2rem; }
+  fieldset { margin: 0 0 1.4rem; }
+  legend { margin-bottom: .65rem; font-weight: 800; font-size: 1.15rem; letter-spacing: -.035em; }
+  .choices { display: grid; gap: .5rem; }
+  .choices label { display: flex; align-items: center; gap: .8rem; border: 1px solid var(--line); padding: .75rem 1rem; min-height: 52px; }
+  .choices label:has(input:checked) { border-color: var(--ink); box-shadow: inset 4px 0 var(--accent); background: #fffaf0; }
+  .choices input { width: 1.15rem; height: 1.15rem; flex-shrink: 0; margin: 0; }
+  .choices b { margin-left: auto; font-size: .93rem; white-space: nowrap; }
+  .choices small { display: block; color: var(--muted); line-height: 1.45; }
+  .contact label { font-weight: 750; }
+  .contact p, .totals p { font-size: .92rem; }
+  .sample, .checkout-actions { display: flex; flex-wrap: wrap; gap: .45rem 1.1rem; align-items: center; }
+  .sample { margin-top: .75rem; }
+  .sample input { flex: 1; width: 100%; min-width: min(15rem, 100%); border: 1px solid #7b766f; height: 50px; padding-inline: .9rem; background: #fffaf0; }
+  .sample input::placeholder { color: var(--muted); }
+  .sample button { font-size: .88rem; }
+  .totals { align-self: start; }
+  .totals ul { list-style: none; font-size: .96rem; padding-block: 1.25rem; border-bottom: 1px solid var(--line); margin-bottom: .8rem; }
+  .totals :global(li + li) { margin-top: .7rem; }
+  .chosen { font-weight: 800; margin-top: 1rem; }
+  .provider { display: grid; gap: 1.2rem; }
+  .provider h2 { font-size: clamp(1.6rem, 3vw, 2.5rem); }
+  .provider fieldset { margin-bottom: 0; }
+  .local { padding-block: .75rem; border-block: 1px solid var(--line); font-weight: 800; }
+  .review-total { display: flex; justify-content: space-between; font-size: 1.25rem; border-top: 1px solid var(--ink); padding-top: 1rem; }
+  @media (min-width: 570px) { .payment { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 860px) {
+    .checkout-grid { grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr); gap: 5%; }
+    .totals { position: sticky; top: 1.5rem; }
+  }
+  @media (max-width: 520px) {
+    .choices label { padding: .8rem .65rem; gap: .6rem; font-size: .94rem; }
+    .choices b { font-size: .85rem; }
+    .checkout-actions { display: grid; }
+    .checkout-actions .wm-btn { padding-inline: .55rem; }
+    .contact { margin-bottom: .5rem; }
+  }
+  @container (width < 17em) {
+    .choices label { flex-wrap: wrap; }
+    .choices label span { flex: 1 1 6rem; }
+    .review-total { flex-wrap: wrap; }
+  }
+</style>
