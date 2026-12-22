@@ -18,22 +18,26 @@ const interval = signal.interval ?? 3200;
 ---
 
 <span
-  class="inline-flex items-center gap-2 whitespace-nowrap"
+  class="inline-flex items-center gap-2"
   data-wm-live
   data-min={min}
   data-max={max}
   data-interval={interval}
 >
-  <span class="wm-live-dot text-emerald-400" aria-hidden="true"></span>
+  <span class="wm-live-dot" aria-hidden="true"></span>
   <span>{signal.label}</span>
-  <span aria-hidden="true" class="text-muted">&middot;</span>
-  <span class="tabular-nums font-semibold" data-wm-live-value>{signal.count}</span>
-  {signal.unit && <span class="text-muted">{signal.unit}</span>}
+  <span aria-hidden="true">&middot;</span>
+  <span class="font-semibold" data-wm-live-value>{signal.count}</span>
+  {signal.unit && <span>{signal.unit}</span>}
 </span>
 
 <script>
   // El numero "vive". Se re-inicializa en cada navegacion (astro:page-load).
-  const timers = new WeakMap<Element, number>();
+  const timers = new Map<Element, number>();
+  document.addEventListener("astro:before-swap", () => {
+    timers.forEach((timer) => window.clearInterval(timer));
+    timers.clear();
+  });
 
   const start = () => {
     document.querySelectorAll<HTMLElement>("[data-wm-live]").forEach((el) => {
@@ -48,6 +52,7 @@ const interval = signal.interval ?? 3200;
 
       let current = Number(value.textContent ?? String(min));
       const step = () => {
+        if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         const delta = Math.round((Math.random() - 0.5) * 4);
         current = Math.min(max, Math.max(min, current + delta));
         value.textContent = String(current);

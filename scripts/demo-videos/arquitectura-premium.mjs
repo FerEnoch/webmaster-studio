@@ -5,8 +5,8 @@
  * Config y escenas de la demo para el recorder compartido
  * (`scripts/demo-videos/walkthrough.mjs`); el host de composición es
  * `hyperframes/walkthrough-host.html`. Los beats son interacciones reales
- * sobre la demo servida (nada de estados fabricados) con datos dummy que
- * nunca salen de la sesión local: el cotizador es la simulación de la propia
+ * sobre la demo servida con las preferencias de la maqueta, sin solicitar
+ * datos personales: el cotizador es la simulación de la propia
  * demo (pase "RESERVADO" en pantalla, "Demo: no se envían datos ni se cobra
  * nada.") y jamás se toca un CTA de WhatsApp ni ningún envío externo.
  *
@@ -87,8 +87,8 @@ export default {
    * ("US$ 52.920") en la ficha — el poster se toma acá: la casa terminada
    * orbitada con el patio marcado, nunca frame negro — 02 la cotización
    * dinámica: el CTA real del héroe ("Cotizar mi proyecto") navega al paso a
-   * paso, "Proyecto completo" preseleccionado ("Más pedido", "desde $
-   * 2.150.000"), datos dummy tipeados en cámara y las bandas de escala con
+   * paso, "Proyecto completo" preseleccionado ("desde $ 2.150.000"),
+   * preferencias de la maqueta y las bandas de escala con
    * el honorario en vivo: "80 a 150 m²" → Resumen "$ 2.850.000", "150 a 300
    * m²" → "$ 4.200.000" + seña "$ 840.000", el número se mueve con cada tap
    * — 03 la visita simulada: la franja "Miércoles 25" de la agenda y "Tu
@@ -167,13 +167,16 @@ export default {
     await quote.waitFor({ state: "attached" });
     await expect(quote.getByText("1 · Tipo de trabajo")).toBeVisible();
     // Paso 1: el encargo más pedido ya preseleccionado, con su honorario de
-    // referencia a la vista. Datos dummy locales, tipeados en cámara.
+    // referencia a la vista. Comprobar el traspaso local sin pedir datos.
     const proyecto = quote.locator("button.vt-quote__option").filter({ hasText: "Proyecto completo" });
     await expect(proyecto).toHaveAttribute("aria-pressed", "true");
     await expect(proyecto).toContainText("desde $ 2.150.000");
     await hold(0.5);
-    await quote.getByPlaceholder("Ana Gomez").pressSequentially("Ana Gomez", { delay: 18 });
-    await quote.getByPlaceholder("11 1234 5678").pressSequentially("11 1234 5678", { delay: 18 });
+    await expect(quote.locator("input, textarea")).toHaveCount(0);
+    const referencia = quote.getByRole("button", { name: /Casa Patio · Patio/ });
+    await tap(referencia);
+    await expect(referencia).toHaveAttribute("aria-expanded", "true");
+    await expect(quote.getByText("Revoque mineral")).toBeVisible();
     await tap(quote.getByRole("button", { name: "Escala", exact: true }));
     await expect(quote.getByText("2 · Escala")).toBeVisible();
     await hold(0.5);

@@ -1,0 +1,53 @@
+---
+import { obras } from "../content/arquitectura-premium";
+import { appUrl } from "@lib/urls";
+interface Props { preview?: boolean }
+const { preview=false }=Astro.props;
+const items=preview?obras.slice(0,2):obras;
+const filters=["Todas","Obra nueva","Reforma","Comercial"];
+---
+<div data-collection>
+  {!preview && <div class="filters">
+    <div role="group" aria-label="Filtrar obras por tipo">
+      {filters.map((tipo,i)=><button data-filter={tipo} aria-pressed={i===0?"true":"false"}>{tipo}</button>)}
+    </div>
+    <span class="tag" role="status" data-results>{items.length} obras</span>
+  </div>}
+  <div class="archive">
+    {items.map((obra,i)=>
+      <article data-tipo={obra.tipo}>
+        <a href={appUrl(`/obras/${obra.id}`)} class="project-link">
+          <div class="print">
+            <img src={obra.despues.src} alt={obra.despues.alt} loading={!preview && i<2?"eager":"lazy"} />
+            <span class="eyebrow">0{i+1} &nbsp; / &nbsp; {obra.year}</span>
+          </div>
+          <div class="project-title"><h3>{obra.title}</h3><span aria-hidden="true">↗</span></div>
+          <p class="tag">{obra.tipo} · {obra.zona} · {obra.superficie} · {obra.estado}</p>
+        </a>
+        <p>{obra.resumen}</p>
+      </article>
+    )}
+  </div>
+  <p class="tag credit">Fotografías ilustrativas de referencia · Pexels y Unsplash</p>
+</div>
+<script>
+  document.addEventListener("click", e=>{
+    const button=(e.target as Element).closest<HTMLElement>("[data-filter]");
+    const archive=button?.closest<HTMLElement>("[data-collection]");
+    if (!archive || !button) return;
+    const filter=button.dataset.filter;
+    archive.querySelectorAll("[data-filter]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+    let count=0;
+    archive.querySelectorAll<HTMLElement>("[data-tipo]").forEach(item=>{
+      item.hidden=filter!=="Todas" && item.dataset.tipo!==filter;
+      if (!item.hidden) {
+        count++;
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) item.animate(
+          [{opacity:.5,transform:"translateY(14px)"},{opacity:1,transform:"none"}],{duration:320,easing:"ease-out"}
+        );
+      }
+    });
+    archive.dataset.filtered=String(filter!=="Todas");
+    archive.querySelector("[data-results]")!.textContent=`${count} ${count===1?"obra":"obras"}`;
+  });
+</script>

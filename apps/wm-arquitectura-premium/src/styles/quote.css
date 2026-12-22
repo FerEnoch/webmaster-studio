@@ -1,0 +1,77 @@
+.quote-page { padding-block:clamp(25px,4.7vh,70px) var(--space); max-width:1430px; min-height:calc(100svh - var(--head)); }
+.quote-head,.quote-head ol,.quote-actions,.summary-title,.vt-quote dl div,.pass-title,.pass-code,.reference > button { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.quote-head { border-bottom:1px solid var(--rule); padding-bottom:clamp(16px,3vh,45px); }
+.quote-head h1 { font-size:clamp(2.8rem,4.3vw,5.4rem); }
+.quote-head ol { gap:clamp(8px,1.5vw,32px); font-size:clamp(.78rem,.95vw,1.07rem); color:var(--dim); }
+.quote-head ol span { display:block; font: .85em var(--mono); margin-bottom:5px; }
+.quote-head [aria-current] { color:var(--green); font-weight:800; text-decoration:underline; text-underline-offset:5px; }
+.quote-body { display:grid; grid-template-columns:1.52fr 1fr; gap:6.5%; align-items:start; margin-top:clamp(22px,3.5vh,50px); }
+.quote-body h2 { font-size:clamp(2.1rem,3vw,3.7rem); }
+#step-title { scroll-margin-top:10px; outline:none; }
+.quote-body section > .tag { margin:6px 0 14px; }
+.vt-quote__option { display:grid; grid-template-columns:16px 1fr auto; align-items:center; gap:14px; width:100%; text-align:left; border-bottom:1px solid var(--rule); padding:clamp(9px,1.35vh,20px) 12px; min-height:56px; font-size:clamp(.86rem,1.04vw,1.15rem); }
+.vt-quote__option::before { content:""; width:16px; height:16px; border-radius:50%; border:1px solid #777f76; }
+.vt-quote__option small { display:block; font-size:.87em; color:var(--dim); }
+.vt-quote__option>span:last-child { text-align:right; }
+.vt-quote__option:hover { background:#eeece3; }
+.vt-quote__option[aria-pressed=true] { background:#e4e8dd; color:var(--green); border-color:var(--green); }
+.vt-quote__option[aria-pressed=true]::before { border-color:var(--green); background:var(--green); box-shadow:inset 0 0 0 3px #e4e8dd; }
+.quote-actions { margin-top:clamp(18px,2.9vh,38px); flex-wrap:wrap; }
+.quote-actions .back,.reference a,.reference div button { text-decoration:underline; text-underline-offset:4px; min-height:44px; }
+.quote-actions .primary:only-child { margin-left:auto; }
+.visit-error { color:#923411; padding-top:8px; }
+.vt-quote__summary { font-size:clamp(.85rem,1.05vw,1.16rem); background:var(--stone); padding:clamp(20px,2vw,40px); }
+.summary-title { padding-bottom:12px; color:var(--green); border-bottom:1px solid #b4b8a8; margin-bottom:10px; }
+.summary-title span { text-align:right; }
+.vt-quote dl div { padding-block:4px; }
+.vt-quote dd { text-align:right; font-weight:700; }
+.vt-quote dl .sum-total { margin-top:10px; border-top:1px solid var(--rule); padding-top:13px; }
+.sum-total dd { font:clamp(1.7rem,2.25vw,3rem)/1.15 var(--serif); color:var(--green); white-space:nowrap; }
+.vt-quote__summary .tag { margin-top:6px; font-size:.92em; }
+.reference { margin-top:15px; border-top:1px solid var(--rule); }
+.reference > button { width:100%; text-align:left; min-height:44px; font-weight:750; }
+.reference > button span:last-child { font-size:1.25rem; }
+.reference div { font-size:.95em; }
+.reference div button { margin-left:16px; }
+.reference i { display:inline-block; width:.9em; height:.9em; border:1px solid #40312640; margin-right:7px; }
+.notice { margin-top:16px; color:var(--green); font-weight:750; }
+.visit-pass { margin-top:18px; padding:clamp(20px,2.6vw,52px); border:1px solid var(--green); background:linear-gradient(124deg,#eeeee1,transparent); }
+.pass-title { flex-wrap:wrap; }
+.pass-title h3 { font-size:clamp(2rem,3.4vw,4rem); }
+.wm-ticket-stamp { color:var(--green); border:3px double; padding:6px 14px; font:700 .95rem var(--mono); letter-spacing:.065em; transform:rotate(-6deg); }
+.pass-date { font-size:clamp(1.25rem,1.8vw,2rem); margin:24px 0 4px; }
+.pass-code { margin:26px 0 13px; padding-top:20px; border-top:1px dashed #9a9b8b; }
+.pass-code b { font:1.5rem var(--mono); }
+@media(min-width:981px) and (max-height:810px) {
+  .quote-page { padding-top:20px; }
+  .quote-head { padding-bottom:16px; }
+  .quote-body { margin-top:18px; }
+  .vt-quote__summary { padding:17px 22px; }
+  .vt-quote dl div { padding-block:2px; }
+  .summary-title { margin-bottom:7px; padding-bottom:8px; }
+  .reference { margin-top:8px; }
+  .reference dl { display:flex; flex-wrap:wrap; gap:5px 11px; }
+  .reference dl dt { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .reference dl dd { font-weight:600; }
+  .notice { margin-top:10px; }
+}
+@media(max-width:980px) {
+  .quote-head { align-items:start; flex-direction:column; gap:22px; }
+  .quote-head ol { width:100%; max-width:520px; }
+  .quote-body { grid-template-columns:1fr; gap:26px; }
+  .quote-page { max-width:700px; }
+  .vt-quote__option { padding-block:14px; }
+}
+@media(max-width:540px) {
+  .quote-head h1 { font-size:clamp(2.2rem,9.8vw,3rem); }
+  .quote-head ol { font-size:.76rem; }
+  .quote-body h2 { font-size:1.9rem; }
+  .vt-quote__option { gap:3px 10px; grid-template-columns:16px 1fr; padding:12px 9px; }
+  .vt-quote__option::before { grid-row:1/3; }
+  .vt-quote__option>span:last-child { text-align:left; grid-column:2; }
+  .vt-quote__option small { font-size:.9em; }
+  .pass-code { flex-wrap:wrap; }
+  .sum-total dd { font-size:1.55rem; }
+  .vt-quote__summary { padding:16px; }
+  .vt-quote dl div { gap:8px; }
+}

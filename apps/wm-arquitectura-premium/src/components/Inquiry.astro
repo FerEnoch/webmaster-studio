@@ -1,0 +1,17 @@
+---
+import { appUrl } from "@lib/urls";
+import { arquitecturaPremium } from "../content/arquitectura-premium";
+import LiveNow from "./ui/LiveNow.astro";
+---
+<section class="inquiry wrap" data-reveal>
+  <div>
+    <p class="eyebrow">Consulta de presupuesto</p>
+    <h2>Honorarios y visita</h2>
+    <p class="intro">La primera estimación se calcula según el tipo de trabajo y la superficie. Incluye los impuestos y el detalle de la seña.</p>
+  </div>
+  <div>
+    <LiveNow signal={arquitecturaPremium.hero.live} />
+    <a data-inquire href={appUrl("/cotizar")} class="primary">Ir al cotizador</a>
+    <p class="tag">{arquitecturaPremium.conversion.demoNotice}</p>
+  </div>
+</section>

@@ -1,0 +1,59 @@
+---
+import Icon from "./Icon.astro";
+import { appUrl } from "@lib/urls";
+import { daylight, families, finishes } from "@lib/project";
+import { layers, views } from "./model";
+---
+<div class="workshop">
+  <div class="tray" role="group" aria-label="Herramientas del modelo">
+    {([["views","Vistas"],["palette","Acabados"],["sun","Luz"]] as const).map(([id,name])=>
+      <button data-tool={id} aria-expanded="false" aria-controls={`tray-${id}`}><Icon name={id}/>{name}</button>)}
+  </div>
+  <div class="options" hidden>
+    <button class="close-tool" aria-label="Cerrar herramienta" data-close><Icon name="close" /></button>
+    <section id="tray-views" data-tool-panel="views" hidden>
+      <h2>Vistas del modelo</h2>
+      <div class="choices" role="group" aria-label="Vista">
+        {views.map(([id,name])=><button data-view={id}>{name}</button>)}
+      </div>
+      <div data-layers hidden>
+        <p class="tag">Destacar una capa</p>
+        <div class="choices">{layers.map(([id,name])=><button data-layer={id}>{name}</button>)}</div>
+        <p class="tag" data-layer-copy role="status"></p>
+      </div>
+      <label data-cut-label hidden>Altura de corte · <output data-cut-value>1,65 m</output>
+        <input type="range" min="90" max="345" value="165" step="5" data-cut />
+      </label>
+      <p class="tag" data-view-hint>La vista general vuelve a colocar las cubiertas.</p>
+    </section>
+    <section id="tray-palette" data-tool-panel="palette" hidden>
+      <h2>Mesa de acabados</h2>
+      <div class="choices" role="group" aria-label="Superficie">
+        {families.map(f=><button data-family={f}>{finishes[f].label}</button>)}
+      </div>
+      {families.map(f=><div class="samples" data-samples={f} role="group" aria-label={finishes[f].label}>
+        {finishes[f].options.map(o=>
+          <button data-finish={o.id}><span style={`--swatch:${o.hex}`} data-grain={o.grain}></span>{o.name}</button>)}
+      </div>)}
+      <div class="compare-actions">
+        <button data-save>Guardar A</button>
+        <button data-variant="A" hidden>Ver A</button>
+        <button data-variant="B" hidden>Ver B</button>
+        <button data-default>Restablecer</button>
+      </div>
+      <p data-difference class="tag" role="status">Las preferencias de diseño no modifican los honorarios.</p>
+      <a class="text-link" data-inquire href={appUrl("/cotizar")}>Cotizar con esta selección</a>
+    </section>
+    <section id="tray-sun" data-tool-panel="sun" hidden>
+      <h2>Luz natural</h2>
+      <svg class="sun-path" viewBox="0 0 260 70" aria-hidden="true">
+        <path d="M5 60Q130-49 255 60M5 60h250" stroke="currentColor" stroke-width="1" stroke-dasharray="4 3" fill="none" />
+        {[.08,.39,.66,.94].map((t,i)=><circle cx={5+250*t} cy={60-218*t*(1-t)} r="6" data-sun={i}/>)}
+      </svg>
+      <div class="choices" role="group" aria-label="Simulación de iluminación">
+        {daylight.map((label,i)=><button data-light={i}>{label}</button>)}
+      </div>
+      <p class="tag">Las sombras permiten comparar el efecto de los aleros y la pérgola. La orientación y las horas del día son ilustrativas.</p>
+    </section>
+  </div>
+</div>

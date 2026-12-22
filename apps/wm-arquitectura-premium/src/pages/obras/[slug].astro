@@ -1,0 +1,38 @@
+---
+import Base from "../../layouts/Base.astro";
+import AntesDespues from "../../components/AntesDespues.astro";
+import { appUrl } from "@lib/urls";
+import { obras } from "../../content/arquitectura-premium";
+
+export function getStaticPaths() {
+  return obras.map((obra,i)=>({params:{slug:obra.id},props:{obra,i}}));
+}
+const {obra,i}=Astro.props;
+const next=obras[(i+1)%obras.length];
+---
+<Base title={obra.title} description={obra.resumen} image={obra.despues.src}>
+  <article class="wrap work">
+    <div class="work-intro">
+      <div>
+        <a class="eyebrow" href={appUrl("/obras")}>← Archivo &nbsp; / &nbsp; 0{i+1}</a>
+        <h1>{obra.title}</h1>
+        <p class="intro">{obra.resumen}</p>
+        <dl class="technical">
+          {Object.entries({Tipología:obra.tipo,Superficie:obra.superficie,Zona:obra.zona,Año:obra.year,Estado:obra.estado}).map(([label,value])=>
+            <div><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
+        <a class="primary" href={appUrl(`/cotizar?obra=${obra.id}`)}>Consultar un proyecto similar</a>
+      </div>
+      <figure><img src={obra.despues.src} alt={obra.despues.alt} /><figcaption>Imagen ilustrativa · {obra.nota}</figcaption></figure>
+    </div>
+    <div class="work-details split">
+      <div><h2>Intervención</h2><ul>{obra.entregables.map(item=><li>{item}</li>)}</ul></div>
+      <div><h2>Equipo</h2><ul>{obra.equipo.map(item=><li>{item}</li>)}</ul></div>
+    </div>
+    {obra.antes && <section class="references">
+      <p class="eyebrow">Referencias visuales</p><h2>Antes y después</h2>
+      <AntesDespues antes={obra.antes} despues={obra.despues} />
+    </section>}
+    <a class="next-work" href={appUrl(`/obras/${next.id}`)}><span class="eyebrow">Siguiente obra</span><h2>{next.title} ↗</h2></a>
+  </article>
+</Base>
