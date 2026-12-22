@@ -64,7 +64,10 @@ test('Locales y tiendas shows one native family, with distinct covers and real l
   expect(coverSrcs[0]).not.toEqual(coverSrcs[1]);
   await page.screenshot({ path: info.outputPath('locales-y-tiendas-cards.png'), fullPage: true, animations: 'disabled' });
 
-  for (const [card, base, title] of [[telarCard, telar, /^Telar ·/], [tramaCard, trama, /^Trama ·/]]) {
+  for (const [card, base, title] of [
+    [telarCard, telar, 'TELAR · Catálogo de indumentaria'],
+    [tramaCard, trama, 'Trama · Indumentaria urbana'],
+  ]) {
     const cta = card.getByRole('link', { name: /^Ver demo en vivo:/ });
     await expect(cta).toHaveAttribute('href', base);
     await expect(cta).toHaveAttribute('data-astro-reload', '');
@@ -78,12 +81,18 @@ test('Locales y tiendas shows one native family, with distinct covers and real l
   }
 });
 
-test('Telar combines variant filters and shows the garment, collections and sizes without a purchase funnel', async ({ page, baseURL }) => {
+test('Telar combines variant filters and shows the garment, collections and sizes without a purchase funnel', async ({ page, baseURL, isMobile }) => {
   test.skip(!selected('wm-locales-catalogo'), 'Telar unchanged');
   const unexpected = onlyLocalGets(page, baseURL);
   await checkDemo(page, telar, 'catalogo/');
   const status = page.getByRole('status');
   await expect(status).toHaveText('8 de 8 prendas');
+  const filters = page.getByRole('button', { name: 'Filtros (0)', exact: true });
+  if (isMobile) {
+    await expect(filters).toHaveAttribute('aria-expanded', 'false');
+    await filters.click();
+  }
+  await expect(filters).toHaveAttribute('aria-expanded', 'true');
   await page.getByLabel('Categoría').selectOption('Camisas');
   await page.getByLabel('Talle').selectOption('M');
   await page.getByLabel('Color').selectOption('arena');
@@ -92,6 +101,10 @@ test('Telar combines variant filters and shows the garment, collections and size
   await expect(page.getByText('Ninguna prenda coincide', { exact: false })).toBeVisible();
   await page.getByLabel('Disponibilidad').selectOption('agotado');
   await expect(status).toHaveText('1 de 8 prendas');
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Ver resultados', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Filtros (4)', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  }
   await page.getByRole('link', { name: /Ver ficha completa/ }).click();
   await expect(page).toHaveURL(`${baseURL}${telar}producto/camisa-lino/`);
   await expect(studioLink(page)).toHaveCount(1);
@@ -101,6 +114,7 @@ test('Telar combines variant filters and shows the garment, collections and size
   await expect(page.getByRole('button', { name: /comprar|agregar|carrito/i })).toHaveCount(0);
   await page.getByRole('link', { name: 'ver guía', exact: true }).click();
   await expect(page.getByRole('table')).toHaveCount(2);
+  if (isMobile) await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Colecciones' }).click();
   await expect(page.getByRole('region', { name: 'Lino de verano' })).toBeVisible();
   expect(unexpected).toEqual([]);
