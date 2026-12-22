@@ -1,0 +1,54 @@
+---
+import { appUrl } from "@lib/urls";
+import { arquitectura, obras, fotos } from "../content/arquitectura";
+import Duna from "./Duna.astro";
+import Arrow from "./Arrow.astro";
+import "../styles/portada.css";
+const { hero } = arquitectura;
+const [obra] = obras;
+---
+<section class="wrap front" aria-label="Portada">
+  <div class="front-title">
+    <h1>{hero.title[0]}</h1>
+    <div>
+      <p>{hero.subtitle}</p>
+      <a class="line-link" href={appUrl("/obras")}>Ver obras <Arrow direction="right" size={19}/></a>
+    </div>
+  </div>
+  <figure class="drawing" data-compare style="--split:34%">
+    <div class="compare-field">
+      <div class="drawing-sized">
+        <img src={fotos.dunaDespues} srcset={`${fotos.dunaDespues} 1200w, ${fotos.portada} 2200w`} sizes="(max-width: 650px) 165vw, 92vw"
+          width="1200" height="800" fetchpriority="high" alt={obra.despues.alt} draggable="false" />
+      </div>
+      <div class="paper-trace">
+        <div class="drawing-sized"><Duna /></div>
+      </div>
+      <input type="range" min="0" max="100" value="34" aria-label="Proporción de dibujo sobre la fotografía" aria-describedby="drawing-note"/>
+      <span class="divider-handle" aria-hidden="true">
+        <svg viewBox="0 0 40 24" width="36" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="m12 6-6 6 6 6m16-12 6 6-6 6M6 12h28"/>
+        </svg>
+      </span>
+    </div>
+    <figcaption class="front-caption">
+      <div class="front-work">
+        <span class="meta">Fig. 01</span>
+        <a href={appUrl(`/obras/${obra.id}`)}>{obra.title} <Arrow size={20}/></a>
+      </div>
+      <p>{obra.tipo} <i>/</i> {obra.zona} <i>/</i> {obra.superficie} <i>/</i> {obra.year}</p>
+      <div class="compare-controls js-only" role="group" aria-label="Representación de Casa Duna">
+        <button data-position="100" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M2 19 19 2l3 3L5 22H2zm13-13 3 3M2 5h9M5 2v10m16 7h-8m6-7v10"/></svg>Dibujo
+        </button>
+        <button data-position="34" aria-label="Comparar dibujo y fotografía" aria-pressed="true">
+          <svg viewBox="0 0 24 24"><path d="M10 5H2v14h8m4 0h8V5h-8M12 1v22"/><path d="M14 5h8v14h-8Z" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button data-position="0" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M2 4h20v16H2zM2 17l6-6 5 5 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg>Fotografía
+        </button>
+      </div>
+      <span id="drawing-note" class="sr-only">Dibujo ilustrativo de la fachada, sin escala. Las flechas cambian la proporción. Inicio muestra la fotografía completa y Fin muestra el dibujo.</span>
+    </figcaption>
+  </figure>
+</section>

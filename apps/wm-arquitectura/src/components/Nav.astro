@@ -1,0 +1,40 @@
+---
+import { appPath, appUrl } from "@lib/urls";
+import { waLink } from "@lib/whatsapp";
+import { arquitectura } from "../content/arquitectura";
+import Arrow from "./Arrow.astro";
+
+const current = appPath(Astro.url.pathname);
+const { nav, hero } = arquitectura;
+const active = (href: string) => current === href || current.startsWith(href + "/") ? "page" : undefined;
+const chat = waLink();
+---
+<header class="site-head" data-wm-header>
+  <div class="wrap mast">
+    <a class="wm-display identity" href={appUrl("/")} aria-label="Estudio Trazo · Inicio">
+      <img width="38" height="38" src={appUrl("/favicon.svg")} alt="" />
+      <span>Estudio Trazo</span>
+    </a>
+    <nav class="main-nav" aria-label="Principal">
+      {nav.map(({ href, label }) => <a href={appUrl(href)} aria-current={active(href)}>{label}</a>)}
+    </nav>
+    <a href={appUrl(hero.cta.href)} class="action head-cta"><span>Solicitar </span>presupuesto <Arrow size={18}/></a>
+    <button class="menu-button js-only" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu">
+      <span></span><span></span>
+    </button>
+    {import.meta.env.BASE_URL !== "/" &&
+      <div class="portfolio-bar">
+        <span>Demo 03 · Arquitectura</span>
+        <span class="chat-link"><a href={chat} aria-describedby="simulation">WhatsApp</a> <span id="simulation">(simulación)</span></span>
+        <a class="return" href="/" data-astro-reload>Ir a Webmaster Studio <span aria-hidden="true">↗</span></a>
+      </div>
+    }
+  </div>
+  <nav id="menu" aria-label="Menu mobile" data-wm-menu-panel data-open="false">
+    <div class="wrap">
+      {nav.map(({ href, label }) => <a href={appUrl(href)} aria-current={active(href)}>{label}<Arrow direction="right"/></a>)}
+      <a href={appUrl(hero.cta.href)}>Solicitar presupuesto <Arrow/></a>
+      <div class="menu-demo"><a href={chat} aria-describedby="local-chat">Escribir por WhatsApp</a><small id="local-chat">Simulación local</small></div>
+    </div>
+  </nav>
+</header>

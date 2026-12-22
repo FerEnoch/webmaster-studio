@@ -1,0 +1,26 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHead from "../components/PageHead.astro";
+import Servicios from "../components/Servicios.astro";
+import Proceso from "../components/Proceso.astro";
+import Film from "../components/Film.astro";
+import Faq from "../components/Faq.astro";
+import Arrow from "../components/Arrow.astro";
+import { appUrl } from "@lib/urls";
+import { arquitectura } from "../content/arquitectura";
+---
+<Base title="Servicios" description="Servicios de arquitectura, documentación, interiorismo, permisos y dirección de obra.">
+  <PageHead kicker="Proyecto y dirección de obra" title="Servicios" subtitle="El encargo puede incluir el proyecto completo o limitarse a una etapa de una obra en marcha."/>
+  <div class="wrap service-film"><Film clip={3093} description={arquitectura.hero.video.alt}/></div>
+  <Servicios />
+  <Proceso />
+  <Faq />
+  <section class="wrap section section-head ruled">
+    <h2>Consulta de honorarios</h2>
+    <a class="action" href={appUrl("/cotizacion")}>Solicitar presupuesto <Arrow/></a>
+  </section>
+</Base>
+<style>
+  .service-film :global(.film) { aspect-ratio: 3.4; }
+  @media(max-width:700px) { .service-film :global(.film) { aspect-ratio: 1.4; } }
+</style>

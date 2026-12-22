@@ -143,7 +143,7 @@ export default {
     // datos dummy y ticket simulado ("Demo: no se envían datos.").
     mark("Probá el presupuesto simulado");
     await tap(azcuenaga.getByRole("link", { name: "Cotizar un proyecto así", exact: true }));
-    await expect(page.locator("#cotizacion h2")).toContainText("Cotizá tu proyecto en cuatro pasos");
+    await expect(page.locator("#cotizacion").getByRole("heading", { name: "Consulta de presupuesto", exact: true })).toBeVisible();
     await cotizacion.waitFor({ state: "attached" });
     await expect(page.getByText("Resumen de la simulación")).toBeVisible();
     // El paso 1 ya trae preseleccionado el servicio más pedido, con su
@@ -163,8 +163,8 @@ export default {
 
     await tap(cotizacion.getByRole("button", { name: "Tus datos", exact: true }));
     await hold(0.5);
-    await cotizacion.getByPlaceholder("Ana Gomez").pressSequentially("Ana Gomez", { delay: 22 });
-    await cotizacion.getByPlaceholder("11 1234 5678").pressSequentially("11 1234 5678", { delay: 22 });
+    await cotizacion.getByLabel("Nombre de demostración").pressSequentially("Visita Demo", { delay: 22 });
+    await cotizacion.getByLabel("Correo de demostración").pressSequentially("visita@example.com", { delay: 22 });
 
     // Paso 4: la consulta simulada ("Demo: no se envían datos."). El
     // cierre tapa la cola (modelo del piloto): hold final adaptativo

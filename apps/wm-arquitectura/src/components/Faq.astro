@@ -1,0 +1,12 @@
+---
+import { faq } from "../content/arquitectura";
+---
+<section class="wrap section columns ruled services" id="faq">
+  <h2>{faq.title}</h2>
+  <div class="fold-list">
+    {faq.items?.map(item => <details>
+      <summary>{item.title}<span class="plus" aria-hidden="true"></span></summary>
+      <div class="fold-body"><p>{item.body}</p></div>
+    </details>)}
+  </div>
+</section>

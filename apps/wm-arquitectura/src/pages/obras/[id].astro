@@ -1,0 +1,119 @@
+---
+import { appUrl } from "@lib/urls";
+import { fotos, materiales, obras, numberLabel, type Obra } from "../../content/arquitectura";
+import Base from "../../layouts/Base.astro";
+import Arrow from "../../components/Arrow.astro";
+import Comparativa from "../../components/Comparativa.astro";
+
+export function getStaticPaths() {
+  return obras.map((obra, index) => ({ params: { id: obra.id }, props: { obra, index } }));
+}
+interface Props { obra: Obra; index: number }
+const { obra, index } = Astro.props;
+const next = obras[(index + 1) % obras.length];
+const main = { ...obra.despues, src: obra.id === "casa-duna" ? fotos.portada : obra.despues.src };
+const images = [main, ...(obra.antes ? [obra.antes] : [])];
+const material = materiales.find(item => item.obra === obra.id);
+const quote = appUrl(`/cotizacion?obra=${obra.id}`);
+---
+<Base title={obra.title} description={obra.resumen}>
+  <div class="wrap detail" data-gallery>
+    <div class="breadcrumb meta">
+      <a href={appUrl("/obras")}><Arrow direction="left" size={17}/> Archivo de obras</a>
+      <span>{numberLabel(index)} / {String(obras.length).padStart(2,"0")}</span>
+    </div>
+    <header>
+      <h1>{obra.title}</h1>
+      <a href={quote} class="line-link">Cotizar un proyecto así <Arrow/></a>
+    </header>
+    <figure>
+      <a class="zoom" href={main.src} data-enlarge={0} aria-label={`Ampliar imagen de ${obra.title}`}>
+        <img src={main.src} width="1200" height="800" fetchpriority="high" alt={main.alt} style={`view-transition-name: photo-${obra.id}`}/>
+        <span aria-hidden="true"><svg width="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></span>
+      </a>
+      <figcaption class="note">Imagen de demostración · {obra.tipo} en {obra.zona}</figcaption>
+    </figure>
+    <section class="columns section memory">
+      <dl>
+        {Object.entries({ Tipología: obra.tipo, Zona: obra.zona, Año: obra.year, Superficie: obra.superficie, Estado: obra.estado }).map(([label,value]) =>
+          <div><dt class="meta">{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+      <div>
+        <h2>Memoria de proyecto</h2>
+        <p class="lead">{obra.resumen}</p>
+        {material && <p><strong>Referencia de material · {material.nombre}.</strong> {material.texto}</p>}
+        <div class="scope">
+          <div><h3 class="meta clay">Alcance</h3><ul>{obra.entregables.map(item => <li>{item}</li>)}</ul></div>
+          <div><h3 class="meta clay">Equipo de la demo</h3><ul>{obra.equipo.map(item => <li>{item}</li>)}</ul></div>
+        </div>
+      </div>
+    </section>
+    {obra.antes &&
+      <section class="section ruled">
+        <header class="section-head">
+          <h2>Antes y después</h2>
+          <a href={obra.antes.src} class="line-link" data-enlarge={1}>Ampliar imágenes <Arrow/></a>
+        </header>
+        <Comparativa obra={obra}/>
+      </section>
+    }
+    <dialog aria-label={`Galería de ${obra.title}`} class="viewer">
+      <div class="viewer-bar">
+        <p>{obra.title}</p>
+        <button data-close>Cerrar <span aria-hidden="true">×</span></button>
+      </div>
+      <div class="slides">
+        {images.map((image,i) => <img hidden={i !== 0} src={image.src} loading="lazy" width="1200" height="800" alt={image.alt}/>)}
+      </div>
+      <div class="viewer-bar">
+        {images.length > 1 && <button data-prev aria-label="Imagen anterior"><Arrow direction="left" size={30}/></button>}
+        <p aria-live="polite" data-caption>{obra.antes ? "Después · 1 / 2" : "Imagen ilustrativa"}</p>
+        {images.length > 1 && <button data-next aria-label="Imagen siguiente"><Arrow direction="right" size={30}/></button>}
+      </div>
+    </dialog>
+    <div class="next-work section ruled">
+      <a class="action" href={quote}>Consultar por este proyecto <Arrow/></a>
+      <a class="next" href={appUrl(`/obras/${next.id}`)}>
+        <span class="meta">Siguiente obra</span>
+        <span>{next.title} <Arrow direction="right" size={28}/></span>
+      </a>
+    </div>
+  </div>
+</Base>
+<style>
+  .breadcrumb, .detail header, .next-work, .viewer-bar, dl > div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .breadcrumb { padding-top: 2rem; color: var(--muted); }
+  .detail > header { align-items: end; margin: clamp(2rem,3vw,4rem) 0; }
+  .line-link { color: var(--clay); }
+  .zoom { display: block; position: relative; cursor: zoom-in; }
+  .zoom img { width: 100%; height: clamp(20rem, 52vw, 78svh); object-fit: cover; }
+  .zoom span { position: absolute; bottom: 1rem; right: 1rem; padding: .85rem; background: var(--paper); }
+  figcaption { margin-top: .8rem; }
+  dl { grid-column: span 4; }
+  dl > div { border-top: 1px solid var(--line); padding: 1rem 0; }
+  dt { color: var(--muted); }
+  .memory > div { grid-column: 6/-1; }
+  .memory p { max-width: 58ch; margin-top: 1.6rem; }
+  .scope { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2.6rem; }
+  ul { margin-top: .75rem; }
+  li { padding: .4rem 0; }
+  .next { display: grid; text-align: right; gap: .55rem; }
+  .next span:last-child { font-size: clamp(1.6rem,3vw,4rem); letter-spacing: -.05em; line-height: 1.1; }
+  .viewer { width: 100%; height: 100dvh; max-width: none; max-height: none; background: #21221f; color: var(--paper); padding: 0 var(--edge); }
+  .viewer[open] { display: grid; grid-template-rows: 5rem minmax(0,1fr) 5rem; }
+  .viewer::backdrop { background: #21221f; }
+  .viewer button { min-height: 44px; min-width: 44px; font-weight: 600; }
+  .viewer button:focus-visible { outline-color: var(--paper); }
+  .viewer button span { font-size: 1.6rem; vertical-align: middle; margin-left: .3rem; }
+  .slides { touch-action: pan-y pinch-zoom; }
+  .slides img { width: 100%; height: 100%; object-fit: contain; }
+  :global(html:has(.viewer[open])) { overflow: hidden; }
+  @media(max-width: 830px) {
+    dl, .memory > div { grid-column: 1/-1; }
+    .memory { row-gap: 2.75rem; }
+    .scope { grid-template-columns: 1fr; }
+    .next-work { gap: 3rem; }
+    .next { text-align: left; }
+    .viewer-bar { font-size: .9rem; gap: .35rem; }
+  }
+</style>
