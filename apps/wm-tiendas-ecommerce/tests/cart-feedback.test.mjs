@@ -1,9 +1,12 @@
 // Tests determinísticos del feedback de carrito (T8 / S11-S13): portadas
 // reales del portfolio, copy "carrito" y confirmación accesible en TRAMA.
-// node --test apps/wm-tiendas-ecommerce/tests/*.test.mjs
+// Con el sitio integrado en dist/: node --test apps/wm-tiendas-ecommerce/tests/*.test.mjs
 import assert from "node:assert/strict";
+import { hash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { test } from "node:test";
+import { RUBROS } from "../../../packages/webmaster-kit/rubros.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const has = (path) => existsSync(new URL(path, import.meta.url));
@@ -134,11 +137,40 @@ test("S11: portadas reales, locales, óptimas, distintas y acreditadas", () => {
     }
   }
   assert.ok(!bytes[covers[0][0]].equals(bytes[covers[1][0]]), "las portadas deben ser distintas");
+});
 
-  // La tarjeta renderiza las portadas con dimensiones y carga diferida.
-  const card = read("../../wm-portfolio/src/components/SolutionCard.astro");
-  assert.match(card, /apparelCovers/);
-  assert.match(card, /loading="lazy"/);
-  assert.match(card, /width=\{800\}/);
-  assert.match(card, /height=\{500\}/);
+test("S11: las 11 tarjetas de Soluciones muestran vistas previas locales, distintas y diferidas", async (t) => {
+  const portfolio = createRequire(new URL("../../wm-portfolio/package.json", import.meta.url));
+  const sharp = createRequire(portfolio.resolve("astro/package.json"))("sharp");
+  const html = read("../../../dist/soluciones/index.html").replace(/<!--[\s\S]*?-->/g, "");
+  assert.doesNotMatch(html, /<video\b/i);
+  const cards = [...html.matchAll(/<article\b[^>]*\bdata-wm-rubro-card="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];
+  assert.equal(cards.length, 11);
+  assert.deepEqual(cards.map(([, id]) => id).sort(), RUBROS.map(({ id }) => id).sort());
+
+  const previews = new Set();
+  for (const [, id, card] of cards) {
+    const images = card.match(/<img\b[^>]*>/g) ?? [];
+    assert.equal(images.length, 1, `Se esperaba una vista previa en ${id}`);
+    const attrs = Object.fromEntries([...images[0].matchAll(/\s([\w-]+)="([^"]*)"/g)].map(([, key, value]) => [key, value]));
+    assert.equal(attrs.src, `/media/${id}-recorrido.webp`, id);
+    assert.equal(attrs.width, "960", id);
+    assert.equal(attrs.height, "600", id);
+    assert.equal(attrs.loading, "lazy", id);
+    assert.doesNotMatch(card, /<source\b|\bsrcset=/i, `Vista previa alternativa en ${id}`);
+
+    const asset = readFileSync(new URL(`../../../dist${attrs.src}`, import.meta.url));
+    const original = readFileSync(new URL(`../../wm-portfolio/public${attrs.src}`, import.meta.url));
+    assert.ok(asset.equals(original), `${attrs.src} no coincide con el original`);
+    assert.ok(asset.length < 240_000, `${attrs.src} pesa demasiado`);
+    const image = sharp(asset);
+    assert.equal((await image.metadata()).format, "webp", attrs.src);
+    // Decodificar la imagen completa detecta corrupción y duplicados con metadatos diferentes.
+    const { data, info } = await image.raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual([info.width, info.height], [1152, 720], attrs.src);
+    const digest = hash("sha256", data);
+    assert.ok(!previews.has(digest), `Vista previa repetida: ${attrs.src}`);
+    previews.add(digest);
+  }
+  t.diagnostic(`${previews.size} vistas previas WebP distintas de 1152 × 720, todas menores a 240 kB`);
 });
