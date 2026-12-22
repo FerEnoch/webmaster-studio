@@ -129,6 +129,14 @@ for (const app of demos) {
       const contactLink = namedLink(panel, contact.action ?? 'Contacto');
       const target = app.base + (contact.target ?? 'contacto/');
       await expect(panel).toBeHidden();
+      if (custom?.ribbon) {
+        await menu.click();
+        await expect(menu).toHaveAttribute('aria-expanded', 'true');
+        await expect(panel).toBeVisible();
+        await header.getByText('Demo 09 · Institución ficticia', { exact: true }).click();
+        await expect(menu).toHaveAttribute('aria-expanded', 'false');
+        await expect(panel).toBeHidden();
+      }
       await menu.focus();
       await menu.press('Enter');
       await expect(menu).toHaveAttribute('aria-expanded', 'true');

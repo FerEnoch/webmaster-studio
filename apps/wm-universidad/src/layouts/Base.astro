@@ -70,7 +70,10 @@ const tools=[['Atlas académico','/#buscador'],['Comparar carreras','/carreras#b
      toggle.addEventListener('click',()=>menu(!nav.classList.contains('open')),{signal});
      nav.addEventListener('click',()=>menu(false),{signal});
      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){menu(false);toggle.focus()}},{signal});
-     document.addEventListener('click',e=>{if(!(e.target as HTMLElement).closest('.mast'))menu(false)},{signal});
+     document.addEventListener('click',e=>{
+       const target=e.target as HTMLElement;
+       if(!target.closest('.mast')||target.closest('.demo-ribbon'))menu(false);
+     },{signal});
      const images=document.querySelectorAll('.photo img');
      if(!images.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
      const [{gsap},{ScrollTrigger}]=await Promise.all([import('gsap'),import('gsap/ScrollTrigger')]);
