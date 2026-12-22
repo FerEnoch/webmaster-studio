@@ -3,10 +3,10 @@ import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { createHash } from "node:crypto";
 import { createServer } from "node:net";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 import { APPS } from "../packages/webmaster-kit/rubros.ts";
 
@@ -206,7 +206,7 @@ test("scaffolding rejects invalid origins before creating a destination or print
   }
 });
 
-test("deployment help is read-only and copied kit sources stay consistent", (t) => {
+test("deployment help is read-only", (t) => {
   const { dir, env } = fixture(t);
   const before = readdirSync(dir);
   for (const script of ["build-site.mjs", "preview-site.mjs", "check-site.mjs", "new-app.mjs"]) {
@@ -216,39 +216,122 @@ test("deployment help is read-only and copied kit sources stay consistent", (t) 
     assert.ok(result.stdout.includes("--help"));
   }
   assert.deepEqual(readdirSync(dir), before);
-  for (const slug of slugs) {
-    assert.equal(readFileSync(join(root, `apps/wm-${slug}/src/lib/urls.ts`), "utf8"), readFileSync(join(root, "packages/webmaster-kit/urls.ts"), "utf8"));
-    const registry = readFileSync(join(root, `apps/wm-${slug}/src/lib/rubros.ts`), "utf8");
-    if (slug === "portfolio") {
-      assert.match(registry, /export \* from "\.\.\/\.\.\/\.\.\/\.\.\/packages\/webmaster-kit\/rubros\.ts"/);
-    } else {
-      // Demo registries are deliberately stable, self-contained snapshots. They
-      // need their own identity and deployment path, not every future catalogue entry.
-      assert.doesNotMatch(registry, /(?:import|export).*from/);
-      assert.ok(registry.includes(`id: "${slug}"`));
-      assert.ok(registry.includes(`demoUrl: "/demos/${slug}/"`));
-      assert.match(registry, /export function requireRubro/);
-    }
-    const sha256 = (path) => createHash("sha256").update(readFileSync(join(root, path), "utf8")).digest("hex");
-    for (const file of ["BaseLayout.astro", "Nav.astro", "Footer.astro", "RubroCard.astro", "PageHero.astro"]) {
-      if (slug === "portfolio" && file !== "RubroCard.astro") {
-        // Portfolio components are studio-owned: they diverged from the kit in
-        // the user-approved El Contrapeso integration (2026-12-14, commits
-        // 239030c favicon link / 18aaf33 satellite hero / 7ceb759 mark + dot).
-        // Any further change to these files must update the pins consciously.
-        const pins = {
-          "BaseLayout.astro": "a47337a3794714c4fa75c029dd26e8d9f5538753caca6c9f1465299595533da2",
-          "Nav.astro": "0cc27256b967068346dd7abdffce73a789bc0bcc234d9c106ce1966eab9bcd7c",
-          "Footer.astro": "6437b8f2fc38b6dbdffde47de9213ceb63b586e1e60158675d1c2684e8351efa",
-          "PageHero.astro": "179e337e21c09f7303db106d8fef20c81150e3b6a3d8d540512a00062a06116e",
-        };
-        assert.equal(sha256(`apps/wm-portfolio/src/components/ui/${file}`), pins[file], file);
+});
+
+// These are source contracts, not a scan of whatever survived a build. Only
+// AUTOPISTA and ESQUINA BRILLO retired components from the original five.
+const retiredUi = {
+  concesionario: ["BaseLayout.astro", "Nav.astro", "Footer.astro", "RubroCard.astro", "PageHero.astro"],
+  lavadero: ["RubroCard.astro", "PageHero.astro"],
+};
+const localSignals = ["concesionario", "lavadero", "arquitectura", "arquitectura-premium"];
+const kitTypes = ["lavadero", "lavadero-premium", "estetica", "universidad", "inmobiliaria-premium"];
+const kitWhatsapp = ["lavadero-premium", "universidad", "portfolio"];
+
+// Studio-owned since El Contrapeso (239030c favicon link / 18aaf33 satellite
+// hero / 7ceb759 mark + dot). Update these pins only for approved changes.
+const portfolioPins = {
+  "BaseLayout.astro": "a47337a3794714c4fa75c029dd26e8d9f5538753caca6c9f1465299595533da2",
+  "Nav.astro": "0cc27256b967068346dd7abdffce73a789bc0bcc234d9c106ce1966eab9bcd7c",
+  "Footer.astro": "6437b8f2fc38b6dbdffde47de9213ceb63b586e1e60158675d1c2684e8351efa",
+  "PageHero.astro": "179e337e21c09f7303db106d8fef20c81150e3b6a3d8d540512a00062a06116e",
+};
+
+function checkAutopista(source) {
+  // Identity now lives in the content consumed by Base, with the deployment
+  // route supplied by the shared catalogue through appConfig.
+  const content = source("src/content/concesionario.ts");
+  assert.match(content, /export const brand = "AUTOPISTA"/);
+  assert.match(content, /export const concesionario = \{\s*id: "concesionario",\s*brand,/);
+  assert.doesNotMatch(content, /(?:import|export).*rubros/);
+  assert.match(source("astro.config.mjs"), /\.\.\.appConfig\("concesionario"\)/);
+  const layout = source("src/layouts/Base.astro");
+  assert.match(layout, /import \{ concesionario, notice \} from "\.\.\/content\/concesionario"/);
+  assert.match(layout, /content = concesionario,/);
+  assert.match(layout, /<nav aria-label="Principal">[\s\S]*?content\.nav\.map/);
+  assert.match(layout, /<footer\b[\s\S]*?AUTOPISTA[\s\S]*?<\/footer>/);
+  const home = source("src/pages/index.astro");
+  assert.match(home, /import Base from "\.\.\/layouts\/Base\.astro"/);
+  assert.match(home, /<Base>\s*<Cover client:load/);
+  assert.match(source("src/components/Cover.tsx"), /<h1\b[^>]*>\{nameOf\(car\)\}/);
+  assert.match(home, /<AutoCard auto=\{auto\}/);
+  assert.match(source("src/components/AutoCard.astro"), /<Car auto=\{auto\}/);
+  const notFound = source("src/pages/404.astro");
+  assert.match(notFound, /import Base from "\.\.\/layouts\/Base\.astro"/);
+  assert.match(notFound, /<Base title="Página no encontrada · AUTOPISTA">/);
+  assert.match(notFound, /Error 404<\/div>\s*<h1>Página no encontrada<\/h1>/);
+  assert.match(notFound, /href=\{appUrl\("\/"\)\}>Volver a AUTOPISTA/);
+}
+
+function checkEsquinaBrillo(source) {
+  const services = source("src/pages/servicios.astro");
+  assert.match(services, /import PageHead from "\.\.\/components\/PageHead\.astro"/);
+  assert.match(services, /<PageHead kicker="Servicios" title="Lavados y precios"/);
+  assert.match(source("src/components/PageHead.astro"), /<h1\b[^>]*>\{title\}<\/h1>/);
+  assert.match(services, /import PriceList from "\.\.\/components\/PriceList\.astro"/);
+  assert.match(services, /<PriceList \/>/);
+  assert.match(source("src/components/PriceList.astro"), /servicios\.map\([\s\S]*?\{service\.title\}/);
+}
+
+test("copied kit sources, local identities and approved retirements match the deployment inventory", async (t) => {
+  assert.deepEqual([...slugs].sort(), [
+    "arquitectura", "arquitectura-premium", "concesionario", "estetica", "inmobiliaria", "inmobiliaria-premium",
+    "lavadero", "lavadero-premium", "locales-catalogo", "portfolio", "tiendas-ecommerce", "universidad",
+  ]);
+  for (const { id: slug, demoUrl, port } of APPS) {
+    await t.test(slug, async () => {
+      const app = join(root, `apps/wm-${slug}`);
+      const source = (file) => readFileSync(join(app, file), "utf8");
+      const retired = (file) => assert.throws(() => lstatSync(join(app, file)), { code: "ENOENT" }, file);
+      const copy = (file, upstream) => assert.deepEqual(
+        readFileSync(join(app, file)), readFileSync(join(root, "packages/webmaster-kit", upstream)), file,
+      );
+      assert.equal(demoUrl, slug === "portfolio" ? "/" : `/demos/${slug}/`);
+      copy("src/lib/urls.ts", "urls.ts");
+      if (kitTypes.includes(slug)) copy("src/lib/types.ts", "types.ts");
+      if (kitWhatsapp.includes(slug)) copy("src/lib/whatsapp.ts", "whatsapp.ts");
+      if (localSignals.includes(slug)) {
+        assert.match(source("src/components/ui/LiveNow.astro"), /data-wm-live-value>\{signal\.count\}/);
       } else {
-        // Demos (and portfolio's RubroCard) stay byte-identical to the kit.
-        assert.equal(readFileSync(join(root, `apps/wm-${slug}/src/components/ui/${file}`), "utf8"), readFileSync(join(root, `packages/webmaster-kit/components/${file}`), "utf8"));
+        copy("src/components/ui/LiveNow.astro", "components/LiveNow.astro");
       }
-    }
-    assert.equal(readFileSync(join(root, `apps/wm-${slug}/public/404.html`), "utf8"), readFileSync(join(root, "packages/webmaster-kit/app-template/public/404.html"), "utf8"));
+      for (const file of ["BaseLayout.astro", "Nav.astro", "Footer.astro", "RubroCard.astro", "PageHero.astro"]) {
+        const path = `src/components/ui/${file}`;
+        if (retiredUi[slug]?.includes(file)) {
+          retired(path);
+        } else if (slug === "portfolio" && file !== "RubroCard.astro") {
+          assert.equal(createHash("sha256").update(readFileSync(join(app, path))).digest("hex"), portfolioPins[file], file);
+        } else {
+          copy(path, `components/${file}`);
+        }
+      }
+      if (slug === "concesionario") {
+        retired("src/lib/rubros.ts");
+        retired("src/lib/whatsapp.ts");
+        retired("public/404.html");
+        checkAutopista(source);
+      } else {
+        copy("public/404.html", "app-template/public/404.html");
+        const registry = source("src/lib/rubros.ts");
+        if (slug === "portfolio") {
+          assert.match(registry, /export \* from "\.\.\/\.\.\/\.\.\/\.\.\/packages\/webmaster-kit\/rubros\.ts"/);
+        } else {
+          // Resolve the app's own entry: a matching URL on another record in a
+          // multi-demo snapshot must not count as a valid deployment route.
+          assert.doesNotMatch(registry, /(?:import|export).*from|^\s*import\b/m);
+          assert.ok(registry.includes(`id: "${slug}"`));
+          assert.ok(registry.includes(`demoUrl: "${demoUrl}"`));
+          assert.match(registry, /export function requireRubro/);
+          const { requireRubro } = await import(pathToFileURL(join(app, "src/lib/rubros.ts")));
+          const local = requireRubro(slug);
+          assert.equal(local.id, slug);
+          assert.equal(local.demoUrl, demoUrl);
+          assert.equal(local.port, port);
+          assert.throws(() => requireRubro("missing-demo"));
+        }
+        if (slug === "lavadero") checkEsquinaBrillo(source);
+      }
+    });
   }
 });
 
