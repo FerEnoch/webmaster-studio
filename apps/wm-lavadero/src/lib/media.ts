@@ -53,24 +53,19 @@ export const VERIFIED: Record<string, { videos: number[]; photos: string[] }> = 
       "1449965408869-eaa3f722e40d",
     ],
   },
-  /**
-   * LAVADERO ESTÁNDAR — ESQUINA BRILLO (2026-11-19).
-   *
-   * Hero 4307 (agua a presión, barrio); el premium usa 47833 (pulido en
-   * detalle). Tamaño Compacto con Pexels 30782480 (compacto negro urbano,
-   * HTTP 200), sin reusar el Fiat 500 de concesionario.
-   */
+  // Revisados por imagen y HTTP 200. Mixkit 4307 es estática de TV.
+  // WebP locales en public/media; espuma-780 es otro corte de la misma foto.
   lavadero: {
-    videos: [4307, 4293, 4295, 3082, 4189],
+    videos: [],
     photos: [
-      "1626668893632-6f3a4466d22f", // auto en tunel con luz turquesa
-      "1590362891991-f776e747a588", // auto blanco en garage iluminado
-      "1492144534655-ae79c964c9d7", // garage oscuro + auto
-      "1625047509248-ec889cbff17f", // tecnico trabajando en el motor
-      // Pexels 30782480 (chico estándar) + resto Unsplash:
-      "1517248135467-4c7edcad34c4", // interior de bar
-      "1530610476181-d83430b64dcd", // medialunas / facturas
-      "1470337458703-46ad1756a187", // brindis (servicio a la barra)
+      "pexels:14677029", // espuma, Borta
+      "pexels:13574106", // faros, lil artsy
+      "pexels:30782480", // compacto
+      "pexels:6873180", // agua, Tima Miroshnichenko
+      "pexels:6459729", // terminación, El Jundi
+      "pexels:38300758", // salida, Borta
+      "pexels:2013798", // café, Marta Dzedyshko
+      "1530610476181-d83430b64dcd", // medialunas, Unsplash
     ],
   },
   estetica: {

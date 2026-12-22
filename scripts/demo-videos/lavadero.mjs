@@ -96,15 +96,15 @@ export default {
 
     // ── Beat 01 · Consultá servicios y precios ─────────────────────
     await goto("servicios/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("precio a la vista");
-    await expect(page.getByRole("heading", { name: "El precio depende del tamaño, no del humo" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Lavados y precios");
+    await expect(page.getByRole("heading", { name: "Precios por tamaño de vehículo" })).toBeVisible();
     begin();
     mark("Consultá servicios y precios");
     await hold(0.8);
 
     // S9: la grilla de niveles con los precios a la vista se sostiene
     // legible (el +4 s del film vive acá, no en el movement).
-    const levels = page.getByRole("heading", { name: "Elegí el lavado según el estado del auto" });
+    const levels = page.getByRole("heading", { name: "Tipos de lavado" });
     const levelsAt = await scrollOffsetOf(levels, 150);
     await smoothScroll(levelsAt);
     await expect(levels).toBeVisible();
@@ -120,7 +120,7 @@ export default {
     await goto("bar/");
 
     // ── Beat 02 · Explorá la carta del bar ───────────────────────────
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("La carta que podés pedir");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Carta del bar");
     mark("Explorá la carta del bar");
     await hold(0.4);
 
@@ -134,7 +134,7 @@ export default {
     await goto("reservar/");
 
     // ── Beat 03 · Probá la reserva simulada ──────────────────────────
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Reservá tu lavado");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Reserva de lavado");
     const island = page.locator('astro-island[component-url*="LavadoBooking"]:not([ssr])');
     await island.waitFor({ state: "attached" });
     mark("Probá la reserva simulada");
@@ -156,13 +156,13 @@ export default {
 
     // Paso 2 → 3: turno (datos de prueba dummy, locales a esta sesión).
     await tap(page.getByRole("button", { name: "Elegir el turno", exact: true }));
-    await expect(page.getByText("Elegí el turno", { exact: true })).toBeVisible();
+    await expect(page.getByText("Horarios disponibles", { exact: true })).toBeVisible();
     await hold(0.35);
     await tap(page.getByRole("button", { name: /Martes 21 11:30/ }));
     await expect(page.getByPlaceholder("Ana Gomez")).toBeVisible();
     await hold(0.35);
     await page.getByPlaceholder("Ana Gomez").pressSequentially("Ana Gomez", { delay: 20 });
-    await page.getByPlaceholder("11 1234 5678").pressSequentially("11 1234 5678", { delay: 20 });
+    await page.getByPlaceholder("00 0000 0000").pressSequentially("00 0000 0000", { delay: 20 });
     await page.getByPlaceholder("AB 123 CD").pressSequentially("AB 123 CD", { delay: 20 });
     await expect(page.getByRole("button", { name: "Confirmar y ver mi pase", exact: true })).toBeVisible();
 

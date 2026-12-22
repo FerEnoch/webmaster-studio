@@ -1,0 +1,54 @@
+---
+import { proceso } from "../content/lavadero";
+---
+<section class="story ink">
+  <div class="wm-container block-pad">
+    <p class="wm-kicker">Dentro del box</p>
+    <h2 class="headline">Etapas del lavado</h2>
+    <div class="sequence">
+      <figure aria-hidden="true">
+        {proceso.map(step => <img src={step.foto} width="900" height="720" loading="lazy" alt="" />)}
+      </figure>
+      <div class="steps">
+        <div class="rail" aria-hidden="true"><div class="track"></div></div>
+        <ol>
+        {proceso.map((step, i) => (
+          <li>
+            <img src={step.foto} width="400" height="300" loading="lazy" alt="" />
+            <span class="wm-display">0{i+1}</span>
+            <div>
+              <h3 class="wm-display">{step.titulo}</h3>
+              <p>{step.texto}</p>
+            </div>
+          </li>
+        ))}
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+  .sequence { margin-top: 3rem; display: grid; gap: 5vw; }
+  figure, .rail { display: none; }
+  .steps { position: relative; }
+  li { display: flex; align-items: center; gap: clamp(.8rem, 2vw, 2.4rem); padding-block: 1.4rem; border-bottom: var(--rule); }
+  li img { width: min(32%,16rem); aspect-ratio: 1; object-fit: cover; }
+  li span { color: var(--water); font-size: clamp(1.4rem, 3vw, 3rem); }
+  h3 { font-size: clamp(1.5rem, 3vw, 3rem); }
+  li p { max-width: 30ch; margin-top: .55rem; color: #d7e4f1; }
+  @media(min-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .sequence { grid-template-columns: 1.2fr 1fr; }
+    figure { display: block; position: sticky; top: 18svh; height: 64svh; overflow: clip; }
+    figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    figure img:not(:first-child) { clip-path: inset(0 100% 0 0); }
+    li { min-height: 28svh; }
+    li img { display: none; }
+    .rail { display: block; position: absolute; inset: 0 auto 0 -2.5vw; width: 3px; background: #ffffff33; }
+    .track { background: var(--lime); height: 100%; transform-origin: top; }
+  }
+  @media(max-width: 550px) {
+    li { display: grid; grid-template-columns: 1fr 1.8fr; }
+    li img { width: 100%; aspect-ratio: 4/5; grid-row: span 2; }
+    li p { font-size: .85rem; }
+  }
+</style>

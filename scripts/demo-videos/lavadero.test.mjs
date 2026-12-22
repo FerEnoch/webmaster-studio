@@ -46,8 +46,8 @@ const flightMs = (distance) => Math.min(1300, Math.max(320, Math.abs(distance) /
 const GEOMETRY = {
   'servicios/': {
     'heading:level=1': { docTop: 90, height: 130 },
-    'heading:El precio depende del tamaño, no del humo': { docTop: 280, height: 70 },
-    'heading:Elegí el lavado según el estado del auto': { docTop: 1400, height: 70 },
+    'heading:Precios por tamaño de vehículo': { docTop: 280, height: 70 },
+    'heading:Tipos de lavado': { docTop: 1400, height: 70 },
     'text:Brillo Premium': { docTop: 1500, height: 40 },
   },
   'bar/': {
@@ -60,13 +60,13 @@ const GEOMETRY = {
     'text:Camioneta o SUV': { docTop: 1900, height: 180 },
     'text:Nivel de lavado': { docTop: 1980, height: 30 },
     'text:Total del lavado': { docTop: 2380, height: 70 },
-    'text:Elegí el turno': { docTop: 1980, height: 30 },
+    'text:Horarios disponibles': { docTop: 1980, height: 30 },
     'text:Reservado (demo)': { docTop: 1930, height: 30 },
     'button:Elegir el lavado': { docTop: 2320, height: 56 },
     'button:Elegir el turno': { docTop: 2430, height: 56 },
     'button:/Martes 21 11:30/': { docTop: 2060, height: 64 },
     'placeholder:Ana Gomez': { docTop: 2200, height: 52 },
-    'placeholder:11 1234 5678': { docTop: 2260, height: 52 },
+    'placeholder:00 0000 0000': { docTop: 2260, height: 52 },
     'placeholder:AB 123 CD': { docTop: 2320, height: 52 },
     'button:Confirmar y ver mi pase': { docTop: 2560, height: 56 },
     'css:.wm-ticket': { docTop: 2010, height: 644, left: 147, width: 384 },
@@ -326,7 +326,7 @@ test('S9: cada acción de la reserva tiene su beat', async () => {
   }
   // Los tres campos dummy se tipean en cámara, con el mismo delay del piloto.
   const typings = transcript.typings.map((t) => t.text);
-  assert.deepEqual(typings, ['Ana Gomez', '11 1234 5678', 'AB 123 CD']);
+  assert.deepEqual(typings, ['Ana Gomez', '00 0000 0000', 'AB 123 CD']);
   assert.ok(transcript.typings.every((t) => t.delay === 20));
 });
 

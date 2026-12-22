@@ -1,0 +1,151 @@
+---
+import { lavadero, tamanos, servicios, PRECIOS, precio, paquetes } from "../content/lavadero";
+import { appUrl } from "@lib/urls";
+import Arrow from "./Arrow.astro";
+
+const [sizes, levels, plans] = lavadero.sections;
+const outlines = [
+  "M4 29V17l6-3 5-9h20l11 9 12 3 2 6v6H4Z M18 8h9v6H15Zm12 0h4l8 6H30Z",
+  "M2 29V12h22l3-9h14l8 10 11 2 2 14H2Z M29 6h10l6 7H27Z",
+  "M2 29V3h42l8 12 8 2 2 12H2Z M36 6h6l6 9H36Z M6 6h26v9H6Z",
+];
+const first = tamanos[0].id;
+const booking = (vehicle: string, wash: string) => appUrl(`/reservar?tamano=${vehicle}&lavado=${wash}`);
+---
+<section class="prices wm-container" id="lavados">
+  <div class="heading">
+    <p class="wm-kicker">01 / Vehículo</p>
+    <h2 class="headline">{sizes.title}</h2>
+  </div>
+  <fieldset>
+    <legend>{sizes.body}</legend>
+    <div class="vehicles">
+      {tamanos.map((size, i) => (
+        <label>
+          <input type="radio" class="sr-only" name="vehicle" value={size.id} checked={i === 0} />
+          <svg viewBox="0 0 64 36" aria-hidden="true">
+            <path fill-rule="evenodd" fill="currentColor" d={outlines[i]} />
+            <g fill="currentColor" stroke="var(--car-bg)" stroke-width="2.5">
+              <circle cx="15" cy="28" r="6.5"/><circle cx="49" cy="28" r="6.5"/>
+            </g>
+          </svg>
+          <span><strong>{size.title}</strong><small>{size.kicker}</small></span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+  <section id="servicios">
+    <div class="levels">
+      <p class="wm-kicker">02 / Servicio</p>
+      <h2 class="wm-display">{levels.title}</h2>
+    </div>
+    <div aria-live="polite">
+      {servicios.map((service, i) => (
+        <article data-choices={JSON.stringify(Object.fromEntries(tamanos.map(({ id }) =>
+          [id, { price: precio(PRECIOS[service.id][id]), href: booking(id, service.id) }]
+        )))}>
+          <div>
+            <h3 class="wm-display">{service.title}</h3>
+            <p>{service.meta?.[0].value}</p>
+          </div>
+          <ul>{service.points?.map(point => <li>{point}</li>)}</ul>
+          <strong class="wm-display">{precio(PRECIOS[service.id][first])}</strong>
+          <a class:list={["wm-btn", i !== 1 && "wm-btn--ghost"]} href={booking(first,service.id)}
+            aria-label={`Reservar ${service.title}`}>Reservar <Arrow /></a>
+        </article>
+      ))}
+    </div>
+    <p class="fine">Precios finales en pesos argentinos, con IVA. La seña del 20% se descuenta del total.</p>
+  </section>
+</section>
+<section id="paquetes" class="wm-container">
+  <div>
+    <p class="wm-kicker">{plans.kicker}</p>
+    <h2 class="wm-display">{plans.title}</h2>
+    <a href={appUrl("/contacto")} class="direction">Consultar paquetes <Arrow /></a>
+  </div>
+  <div>
+    {paquetes.map(plan => (
+      <details>
+        <summary><b>{plan.title}</b> <span>{plan.price?.amount}</span></summary>
+        <p>{plan.price?.note} · {plan.meta?.[1].label}: {plan.meta?.[1].value}</p>
+        <p>{plan.points?.join(" · ")}</p>
+      </details>
+    ))}
+  </div>
+</section>
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const list = document.querySelector<HTMLElement>(".prices");
+    if (!list) return;
+    const rows = Array.from(list.querySelectorAll("article"), row => ({
+      choices: JSON.parse(row.dataset.choices!),
+      price: row.querySelector("strong")!,
+      link: row.querySelector("a")!,
+    }));
+    function update() {
+      const id = list?.querySelector<HTMLInputElement>("input:checked")?.value;
+      if (!id) return;
+      for (const { choices, price, link } of rows) {
+        price.textContent = choices[id].price;
+        link.href = choices[id].href;
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          price.animate([{ transform: "translateY(.18em)", opacity: .45 }, { transform: "none", opacity: 1 }], 200);
+        }
+      }
+    }
+    update();
+    list.addEventListener("change", update);
+    document.addEventListener("astro:before-swap", () => list.removeEventListener("change", update), { once: true });
+  });
+</script>
+<style>
+  .prices { border-top: var(--rule); padding-top: var(--space); }
+  .heading { display: grid; grid-template-columns: 1fr 3fr; align-items: start; }
+  .heading h2 { margin: 0; max-width: 20ch; font-size: clamp(2.6rem,5.1vw,5.6rem); }
+  fieldset { margin-block: 2.5rem 3rem; }
+  legend { margin-bottom: 1rem; font-weight: 700; }
+  .vehicles { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; perspective: 900px; }
+  label {
+    --car-bg: #e3e9ee;
+    display: flex; align-items: center; justify-content: center; gap: 1.25rem;
+    background: var(--car-bg); padding: 1.4rem .6rem;
+    transition: transform .22s, color .22s, background .22s;
+  }
+  label:hover { transform: rotateX(5deg) translateZ(4px); --car-bg: #cddcf6; }
+  label:has(:checked) { --car-bg: var(--blue); color: white; }
+  label svg { width: clamp(3rem, 5.5vw, 6rem); }
+  label:has(:checked) svg { color: var(--lime); }
+  label strong { display: block; font-size: clamp(.95rem,1.5vw,1.45rem); }
+  h2.wm-display { margin-block: .8rem 1.5rem; font-size: clamp(1.8rem,3.1vw,3.4rem); }
+  article {
+    display: grid; grid-template-columns: 1.2fr 1.7fr .8fr auto; align-items: center;
+    padding: 1.45rem 0; gap: 1rem; border-top: var(--rule);
+  }
+  article:last-child { border-bottom: var(--rule); }
+  article h3 { font-size: clamp(1.5rem,2.25vw,2.55rem); }
+  article strong { font-size: clamp(2rem,3.2vw,3.6rem); color: var(--blue); white-space: nowrap; }
+  article p, .fine { font-size: .86rem; margin-top: .6rem; color: #41536a; }
+  li { font-size: .9rem; }
+  li::before { content: "+"; margin-right: .6em; font-weight: 800; color: var(--blue); }
+  #paquetes { padding-block: var(--space); display: grid; grid-template-columns: 2fr 3fr; gap: 6vw; }
+  summary { display: flex; gap: .5rem; align-items: center; font-size: clamp(.95rem,1.5vw,1.4rem); }
+  summary span { margin-left: auto; font-weight: 800; white-space: nowrap; }
+  details p { margin: .5rem 0; }
+  @media(max-width: 950px) {
+    .heading, #paquetes { grid-template-columns: 1fr; gap: 1.3rem; }
+    label { flex-direction: column; gap: .5rem; text-align: center; }
+    article { grid-template-columns: 1fr auto; }
+    article strong { grid-area: 1/2; justify-self: end; }
+  }
+  @media(max-width: 540px) {
+    .vehicles { gap: 2px; }
+    label { padding: 1rem .35rem; justify-content: flex-start; }
+    label strong { font-size: .82rem; }
+    label small { display: none; }
+    article ul { grid-column: span 2; }
+    article strong { font-size: 1.75rem; }
+    article .wm-btn { justify-self: start; padding: .8rem 1rem; min-height: 44px; }
+    article { column-gap: .5rem; }
+  }
+</style>

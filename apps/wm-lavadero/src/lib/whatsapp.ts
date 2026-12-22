@@ -6,6 +6,7 @@
  */
 
 import { RUBROS, getRubro, type Rubro } from "./rubros";
+import { appUrl } from "./urls";
 
 /**
  * Construye el link de WhatsApp.
@@ -15,6 +16,8 @@ import { RUBROS, getRubro, type Rubro } from "./rubros";
  */
 export function waLink(phone: string, text: string): string {
   const digits = phone.replace(/\D/g, "");
+  // Demo-only contacts open the local simulation instead of a messaging client.
+  if (!digits) return appUrl("/contacto#consulta");
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 

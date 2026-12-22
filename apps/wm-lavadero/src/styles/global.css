@@ -1,67 +1,201 @@
-/* Entrada de estilos de ESQUINA BRILLO (lavadero + bar).
-   1) Tailwind v4 (genera las utilidades)
-   2) Tokens + utilidades de la firma (copiados del kit)
-   3) Estilos propios de la app
-*/
-
 @import "tailwindcss";
 @import "./tokens.css";
 
-/* ─── Estilos propios de la app ─────────────────────────────────── */
-
-/* Los <details> de FAQ usan un signo propio en vez del marcador del browser. */
-details > summary::-webkit-details-marker {
-  display: none;
+:root {
+  --ink: #0c192a;
+  --blue: #084fe2;
+  --water: #83deff;
+  --foam: #f5f7f4;
+  --lime: #dcff4c;
+  --paper: #fff1dd;
+  --coffee: #451c11;
+  --gutter: clamp(1.15rem, 5.5vw, 7rem);
+  --space: clamp(3.5rem, 7vw, 8rem);
+  --rule: 1px solid color-mix(in srgb, currentColor 21%, transparent);
+  scroll-padding-top: 6rem;
+  scroll-behavior: auto;
 }
 
-/* El borde del <details> abierto se apoya en la grilla del kit. */
-details[open] > summary {
-  margin-bottom: 0.25rem;
+body { font-family: var(--wm-font-body), sans-serif; font-weight: 500; }
+:is(button, summary, label:has(input[type="radio"], input[type="checkbox"])) { cursor: pointer; }
+body :focus-visible, label:has(input[type="radio"]:focus-visible) {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--blue);
 }
-
-/* Zoom lento de las fotos de la portada: la imagen "acompaña" el scroll. */
-.wm-grade img {
-  transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+.wm-container { max-width: 112rem; padding-inline: var(--gutter); }
+.block-pad { padding-block: var(--space); }
+.wm-display, .headline {
+  font-family: var(--wm-font-display), Impact, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1.05;
+  letter-spacing: -.015em;
 }
-
-.group:hover .wm-grade img {
-  transform: scale(1.03);
+.headline { font-size: clamp(2.45rem, 5.6vw, 6.4rem); text-wrap: balance; }
+.wm-kicker, .label {
+  font: 800 clamp(.68rem, .85vw, .86rem)/1.35 var(--wm-font-body), sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .12em;
 }
-
-/* La barra: la carta se lee como una lista de mostrador, sin cajas. */
-.wm-carta li {
-  transition: color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+.wm-kicker { color: var(--wm-accent); gap: .6rem; }
+.wm-kicker::before {
+  height: .95em; width: 1.5em; flex-shrink: 0; transform: skew(-24deg);
+  background: repeating-linear-gradient(90deg, currentColor 0 20%, transparent 20% 36%);
 }
-
-.wm-carta li:hover {
-  color: var(--wm-fg);
+.wm-kicker + .headline { margin-top: 1.1rem; }
+.text-muted { color: color-mix(in srgb, var(--wm-fg) 75%, var(--wm-bg)); }
+.wm-btn {
+  gap: 1rem; min-height: 3.1rem; border-radius: .35rem;
+  font-size: .94rem; font-weight: 800; letter-spacing: -.01em;
+  line-height: 1.25; text-transform: none;
+  transition: transform .2s, background .2s, color .2s;
 }
+.wm-btn:hover { filter: none; background: var(--ink); color: white; }
+.wm-btn:active { transform: translateY(1px) scale(.98); }
+.action {
+  background: var(--lime); color: var(--ink);
+  font-size: clamp(1rem,1.25vw,1.25rem); padding: 1.05em 1.4em; gap: 1.6em;
+}
+.action:hover { background: white; color: var(--ink); }
+.action svg, .direction svg { transition: transform .22s var(--wm-ease); }
+:is(.action, .direction):is(:hover, :focus-visible) svg { transform: translate(3px,-3px); }
+.direction {
+  display: inline-flex; align-items: center; justify-content: space-between;
+  min-height: 44px; gap: .8em; border-bottom: 2px solid;
+  font-weight: 800; transition: color .2s;
+}
+.direction:hover { color: var(--wm-accent); }
+main details { border-top: var(--rule); }
+main details:last-child { border-bottom: var(--rule); }
+main summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding-block: 1.2rem; font-weight: 750; list-style: none; transition: color .18s;
+}
+main summary::-webkit-details-marker { display: none; }
+main summary::after { content: "+"; color: var(--blue); font-size: 1.6rem; line-height: 1; transition: transform .2s; }
+main details[open] summary::after { transform: rotate(45deg); }
+main details[open] summary, main summary:hover { color: var(--blue); }
+main details p { padding-bottom: 1rem; line-height: 1.65; max-width: 62ch; }
+.ink, footer {
+  --wm-bg: var(--ink); --wm-fg: var(--foam); --wm-accent: var(--water);
+  background: var(--ink); color: var(--foam);
+}
+footer { overflow-wrap: anywhere; margin-top: 0; }
+input:not([type="radio"],[type="checkbox"]), textarea {
+  transition: border-color .2s, background-color .2s;
+  border-color: color-mix(in srgb, var(--wm-fg) 45%, var(--wm-bg));
+  font-size: 1rem;
+}
+input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--wm-fg) 68%, var(--wm-bg)); }
+footer .wm-btn:hover, .ink .wm-btn:hover { color: var(--ink); background: var(--lime); }
+footer .wm-display { font-size: 2rem; transform: skewX(-7deg); }
+footer a:hover { text-decoration: underline; text-underline-offset: .24em; }
+.wm-float-wa { display: none; }
 
-/* ─── CTA fijo de mobile ────────────────────────────────────────
-   Aparece cuando el hero sale de pantalla. Sin `!important` no
-   ganaría a las utilidades de Tailwind (capa utilities > components),
-   pero estas reglas no compiten con `md:hidden`. */
-
+/* The kit owns navigation, its active-link transition and the studio boundary. */
+.wm-header, .wm-menu {
+  --wm-fg: var(--foam); --wm-bg: var(--ink); --wm-accent: var(--lime);
+  background: var(--ink); color: var(--foam);
+}
+.wm-header {
+  width: 100%; backdrop-filter: none; border-color: #ffffff38;
+  transition: background .25s, transform .32s var(--wm-ease);
+}
+body:has(.cover):not(:has(.wm-menu[data-open="true"])) .wm-header:not(.scrolled) {
+  background: linear-gradient(#03184688, transparent);
+}
+.wm-header[data-hidden="true"]:not(:focus-within) { transform: translateY(-102%); }
+.wm-header:focus-within { transform: none; }
+.wm-header > .wm-container { flex-wrap: nowrap; gap: 1.2rem; padding-block: 1rem; }
+.wm-header > div > a {
+  display: flex; align-items: center; gap: .32em;
+  font-size: clamp(1.4rem, 2vw, 2.2rem); letter-spacing: -.02em;
+  transform: skew(-8deg); white-space: nowrap;
+}
+.wm-header > div > a span { display: none; }
+.wm-header > div > a::before {
+  content: ""; width: 1.42em; height: 1.5em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 50'%3E%3Cpath fill='%23dcff4c' d='M24 0C23 13 15 21 2 23c13 2 20 9 22 24 2-15 9-22 22-24C32 21 26 13 24 0Z'/%3E%3Cpath fill='white' d='M40 1q0 7-7 8 7 1 7 8 1-7 8-8-7-1-8-8ZM7 31q-1 7-7 8 6 1 7 8 1-7 7-8-6-1-7-8Z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.wm-header nav { order: 0; width: auto; }
+.wm-header ul { background: none; padding: 0; border: none; flex-wrap: nowrap; gap: clamp(.5rem,1.9vw,2rem); }
+.wm-header nav a {
+  padding: .75rem 0; font-size: .94rem; font-weight: 700;
+  line-height: 1.35; border-radius: 0;
+}
+.wm-header nav .relative > span.relative { color: inherit; }
+.wm-header nav a:is(:hover,[aria-current]) { color: var(--lime); }
+.wm-header nav span.absolute { inset: auto 0 .25rem; height: 2px; background: currentColor; }
+.wm-header nav li:last-child a {
+  border: 1px solid currentColor; padding-inline: 1.25rem; border-radius: .35rem;
+}
+.wm-header nav li:last-child a:hover { background: var(--lime); color: var(--ink); }
+.wm-header > div > div { margin: 0; flex-basis: auto; flex-wrap: nowrap; }
+.wm-header [data-astro-reload] { font-size: .94rem; border: none; padding: 0 .3rem; white-space: nowrap; }
+.wm-header .wm-btn { background: transparent; color: inherit; padding: 0; min-height: 44px; }
+.wm-header .wm-btn:hover { color: var(--lime); }
+.wm-header .wm-btn::after {
+  content: ""; width: .85em; height: .85em; margin-left: -.6em;
+  background: currentColor;
+  clip-path: polygon(0 12%,100% 12%,100% 100%,84% 100%,84% 38%,15% 100%,4% 89%,73% 27%,0 27%);
+}
+.wm-header button { border-radius: .35rem; }
+.wm-menu { padding: 5.3rem var(--gutter) 2rem; justify-content: flex-start; overflow: auto; }
+.wm-menu [data-wm-menu-link] { font-size: clamp(1.6rem,5svh,3rem); }
+.wm-menu [aria-current] { color: var(--lime); }
+.wm-menu .wm-btn:hover { background: white; color: var(--ink); }
 .wm-mobile-cta {
-  transform: translate3d(0, 110%, 0);
-  transition: transform 340ms cubic-bezier(0.16, 1, 0.3, 1);
-  background-color: color-mix(in oklab, var(--wm-bg) 92%, transparent);
-  backdrop-filter: blur(14px);
-  border-top: 1px solid color-mix(in oklab, var(--wm-fg) 16%, transparent);
+  transform: translateY(105%); visibility: hidden; padding-bottom: env(safe-area-inset-bottom);
+  background: var(--ink); transition: transform .25s, visibility .25s;
 }
-
-.wm-mobile-cta[data-visible="true"] {
-  transform: translate3d(0, 0, 0);
+body:not(:has(.wm-menu[data-open="true"])) .wm-mobile-cta[data-visible="true"] {
+  transform: none; visibility: visible;
 }
+.wm-mobile-cta .wm-btn { background: var(--lime); color: var(--ink); padding: .8rem; }
 
-/* En mobile el WhatsApp vive dentro de la barra fija: el flotante
-   del kit estorbaria. */
+/* Both snapshots move in one direction, independent of network and kit reset timers. */
+.wm-curtain { display: none; }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-image-pair(root) { background: var(--blue); }
+  ::view-transition-old(root) {
+    mix-blend-mode: normal;
+    animation: wash-out .44s var(--wm-ease-inout) both;
+  }
+  ::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: wash-in .44s var(--wm-ease-inout) .08s both;
+  }
+}
+@keyframes wash-out {
+  from { clip-path: polygon(0 0, 100% 0, 100% 100%, -14% 100%); }
+  to { clip-path: polygon(114% 0, 100% 0, 100% 100%, 100% 100%); }
+}
+@keyframes wash-in {
+  from { clip-path: polygon(0 0, 0 0, -14% 100%, 0 100%); }
+  to { clip-path: polygon(0 0, 114% 0, 100% 100%, 0 100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-delay: 0s !important; transition-delay: 0s !important; }
+}
+@media (max-width: 1199px) {
+  .wm-header > .wm-container { padding-inline: 3vw; gap: .5rem; }
+  .wm-header nav a, .wm-header .wm-btn { font-size: .85rem; }
+  .wm-header ul { gap: 1.2vw; }
+}
+@media (max-width: 959px) {
+  .wm-header nav, .wm-header .wm-btn { display: none; }
+  .wm-header [data-nav-toggle], .wm-menu { display: flex; }
+  .wm-header > .wm-container { padding-block: .6rem; }
+  .wm-header > div > a { font-size: clamp(1rem, 4.7vw, 1.6rem); }
+  .wm-header [data-astro-reload] { font-size: clamp(.7rem, 3.2vw, 1rem); gap: .2em; }
+}
 @media (max-width: 767px) {
-  .wm-float-wa {
-    display: none !important;
-  }
-
-  body {
-    padding-bottom: 5rem;
-  }
+  html:has(.wm-mobile-cta) { scroll-padding-bottom: 5.5rem; }
+  body:has(.wm-mobile-cta) footer { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 370px) {
+  .wm-header:has([data-astro-reload]) > div > a { white-space: normal; width: 5.8em; }
+  .wm-header > div > a::before { flex-shrink: 0; }
 }

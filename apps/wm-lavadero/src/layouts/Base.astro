@@ -26,12 +26,24 @@ const { content, title, description, ogType } = Astro.props;
   legal={content.legal}
   contact={content.contact}
   ogType={ogType}
+  ogImage={new URL(content.hero.video.src, Astro.site ?? Astro.url).href}
   jsonLd={content.jsonLd}
 >
   <slot />
 </BaseLayout>
 
 <script>
+  import { setupPage } from "../lib/page";
+  let dispose: (() => void) | undefined;
+  document.addEventListener("astro:page-load", () => {
+    dispose?.();
+    dispose = setupPage();
+  });
+  document.addEventListener("astro:before-swap", () => {
+    dispose?.();
+    dispose = undefined;
+  });
+
   /**
    * TRAMPA: el <ClientRouter /> del kit intercepta los `submit` de los
    * formularios y dispara una navegacion (view transition) ANTES de que

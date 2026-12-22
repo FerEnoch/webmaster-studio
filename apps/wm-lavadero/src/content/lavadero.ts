@@ -1,15 +1,12 @@
 /**
  * Contenido de ESQUINA BRILLO — lavadero de autos con bar.
  *
- * MARCA FICTICIA. Todos los datos (dirección, teléfonos, precios, CUIT,
- * horarios) son inventados para demostración de portfolio.
- *
- * Rubro con una idea propia: el auto entra al lavado y la espera se
- * convierte en consumo en la barra. Por eso la seña es el 20% y el ticket
- * final muestra ese monto, no el total.
+ * Marca ficticia. Los turnos y los datos de contacto son de demostración.
  */
 
-import { img, pex, poster, video } from "@lib/media";
+import { appUrl } from "@lib/urls";
+import fonts from "../styles/fonts.css?url";
+import { precio } from "@lib/precio";
 import { RUBROS } from "@lib/rubros";
 import type { CatalogItem, RubroContent, Section } from "@lib/types";
 
@@ -17,17 +14,35 @@ const rubro = RUBROS.find((r) => r.id === "lavadero")!;
 
 export const brand = "ESQUINA BRILLO";
 
-/** ── Formato de precio AR (determinista, sin depender del locale) ──── */
-export function precio(n: number): string {
-  return `$ ${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
-}
+export { precio };
+
+/** Derivados locales del pool verificado de media.ts. */
+export const fotos = {
+  espuma: appUrl("/media/espuma.webp"),
+  mobile: appUrl("/media/espuma-780.webp"),
+  faros: appUrl("/media/faros.webp"),
+  chico: appUrl("/media/compacto.webp"),
+  agua: appUrl("/media/agua.webp"),
+  terminacion: appUrl("/media/terminacion.webp"),
+  salida: appUrl("/media/salida.webp"),
+  cafe: appUrl("/media/cafe.webp"),
+  medialunas: appUrl("/media/medialunas.webp"),
+};
+
+export const proceso = [
+  { titulo: "Recepción", texto: "El personal recibe el pase y las llaves del vehículo.", foto: fotos.chico },
+  { titulo: "Agua a presión", texto: "El primer enjuague desprende la tierra de la carrocería.", foto: fotos.agua },
+  { titulo: "Espuma activa", texto: "El lavado a mano comienza en el techo y termina en las ruedas.", foto: fotos.espuma },
+  { titulo: "Secado", texto: "Después del secado se revisan los vidrios y las molduras.", foto: fotos.terminacion },
+  { titulo: "Entrega", texto: "El personal avisa en la cafetería cuando el auto está listo.", foto: fotos.salida },
+];
 
 /** ── Tamaños de auto (paso 1 de la reserva) ───────────────────────── */
 export const tamanos: CatalogItem[] = [
   {
     id: "compacto",
     title: "Compacto",
-    kicker: "Hatch o sedan",
+    kicker: "Hatchback o sedán",
     body: "Fiat Cronos, Gol, Onix, Corolla. Hasta 4,20 m de largo.",
     points: [
       "Espuma activa y lavado a mano",
@@ -39,7 +54,6 @@ export const tamanos: CatalogItem[] = [
       { label: "Desde", value: precio(18500) },
     ],
     price: { amount: precio(18500), note: "lavado exterior, final con impuestos" },
-    badge: "Más pedido",
   },
   {
     id: "camioneta",
@@ -81,7 +95,7 @@ export const servicios: CatalogItem[] = [
     id: "express",
     title: "Brillo Express",
     kicker: "Nivel 1",
-    body: "El lavado de siempre, sin vueltas: espuma activa, lavado a mano, secado sin contacto y una pasada final de brillo.",
+    body: "Lavado exterior a mano con espuma activa y secado con aire comprimido.",
     points: [
       "Espuma activa y lavado a mano",
       "Secado sin contacto con aire comprimido",
@@ -97,7 +111,7 @@ export const servicios: CatalogItem[] = [
     id: "completo",
     title: "Brillo Completo",
     kicker: "Nivel 2",
-    body: "Todo el exterior más el interior: aspirado, limpieza de tapizados, alfombras, molduras y encerado.",
+    body: "Lavado exterior, aspirado, limpieza de tapizados, alfombras y molduras, y encerado.",
     points: [
       "Exterior completo",
       "Interior aspirado y tapizados limpios",
@@ -108,13 +122,12 @@ export const servicios: CatalogItem[] = [
       { label: "Desde", value: precio(32900) },
     ],
     price: { amount: precio(32900), note: "desde, final con impuestos" },
-    badge: "Más pedido",
   },
   {
     id: "premium",
     title: "Brillo Premium",
     kicker: "Nivel 3",
-    body: "Detalle técnico: vapor sobre tapizados, pulido de pintura y sellado cerámico. El auto sale como nuevo.",
+    body: "Incluye limpieza de tapizados con vapor, pulido de pintura y sellado cerámico.",
     points: [
       "Todo lo del nivel 2",
       "Higienización con vapor",
@@ -182,8 +195,8 @@ export const paquetes: CatalogItem[] = [
   {
     id: "semanal",
     title: "Brillo Semanal",
-    kicker: "Para el auto que circula",
-    body: "Lavadito de afuera, todos los lunes. El café de cortesía viene incluido en cada turno.",
+    kicker: "Frecuencia semanal",
+    body: "Lavado exterior todos los lunes, con café de cortesía en cada turno.",
     points: [
       "4 lavados Express al mes",
       "Turno fijo: siempre el mismo horario",
@@ -194,13 +207,13 @@ export const paquetes: CatalogItem[] = [
       { label: "Seña por turno", value: precio(2800) },
     ],
     price: { amount: precio(55500), note: "4 lavados al mes, final con impuestos" },
-    badge: "Ahorra 25%",
+    badge: "25% de descuento",
   },
   {
     id: "quincenal",
     title: "Esquina Quincenal",
     kicker: "Auto + interior",
-    body: "Cada 15 días, lavado completo con interior y encerado. El auto vuelve a estar como el día que lo compraste.",
+    body: "Lavado completo con limpieza interior y encerado cada 15 días.",
     points: [
       "2 lavados Completos al mes",
       "Turno fijo con prioridad",
@@ -211,13 +224,12 @@ export const paquetes: CatalogItem[] = [
       { label: "Seña por turno", value: precio(6600) },
     ],
     price: { amount: precio(65800), note: "2 lavados al mes, final con impuestos" },
-    badge: "Más pedido",
   },
   {
     id: "detalle",
     title: "Carta de Detalle",
-    kicker: "Una vez, bien hecho",
-    body: "Un Premium al año, con pulido y sellado. Con foto antes y después en tu pase.",
+    kicker: "Frecuencia anual",
+    body: "Un lavado Premium al año con pulido, sellado y fotos del vehículo antes y después.",
     points: [
       "1 lavado Premium por año",
       "Foto antes y después",
@@ -237,21 +249,21 @@ export const carta: CatalogItem[] = [
     id: "espresso",
     title: "Espresso doble",
     kicker: "Café de barra",
-    body: "Blend de la casa, tueste medio. Sale con un vasito de agua.",
+    body: "Café de tueste medio con un vaso de agua.",
     price: { amount: precio(3200) },
   },
   {
     id: "cortado",
     title: "Cortado",
     kicker: "Café de barra",
-    body: "Espresso cortado con un hilo de leche. Corto, como corresponde.",
+    body: "Espresso con un poco de leche caliente.",
     price: { amount: precio(3900) },
   },
   {
     id: "capuccino",
     title: "Cappuccino",
     kicker: "Café de barra",
-    body: "Espuma firme y canela. Para esperar sin apuro.",
+    body: "Espresso con leche, espuma y canela.",
     price: { amount: precio(5400) },
   },
   {
@@ -265,21 +277,21 @@ export const carta: CatalogItem[] = [
     id: "tostado",
     title: "Tostado de la casa",
     kicker: "Para esperar",
-    body: "Miga de queso y pesto sobre pan de piedra. Se arma mientras tu auto entra.",
+    body: "Pan de piedra con queso y pesto.",
     price: { amount: precio(7900) },
   },
   {
     id: "limonada",
     title: "Limonada de la casa",
     kicker: "Sin alcohol",
-    body: "Limón, menta y hielo. La más pedida en verano.",
+    body: "Jugo de limón con menta y hielo.",
     price: { amount: precio(6200) },
   },
   {
     id: "cerveza",
     title: "Cerveza tirada",
     kicker: "Algo más",
-    body: "Dos opciones, 330 ml. Para quedarse un rato largo.",
+    body: "Dos variedades disponibles, 330 ml.",
     price: { amount: precio(4500) },
   },
   {
@@ -295,8 +307,8 @@ export const carta: CatalogItem[] = [
 const lavados: Section = {
   id: "lavados",
   kicker: "Por tamaño de auto",
-  title: "El precio depende del tamaño, no del humo",
-  body: "Decinos cuánto mide tu auto y te decimos cuánto sale. Sin sorpresas en el mostrador: el precio publicado es el que pagás.",
+  title: "Precios por tamaño de vehículo",
+  body: "Los precios se actualizan según el tamaño seleccionado e incluyen impuestos.",
   layout: "grid",
   items: tamanos,
 };
@@ -304,8 +316,8 @@ const lavados: Section = {
 const serviciosSection: Section = {
   id: "servicios",
   kicker: "Tres niveles",
-  title: "Elegí el lavado según el estado del auto",
-  body: "Todos los niveles incluyen espuma activa, lavado a mano y secado sin contacto. La diferencia es cuánto se abre el auto.",
+  title: "Tipos de lavado",
+  body: "Los tres servicios incluyen espuma activa, lavado a mano y secado.",
   layout: "grid",
   items: servicios,
 };
@@ -314,7 +326,7 @@ const paquetesSection: Section = {
   id: "paquetes",
   kicker: "Turno fijo",
   title: "Paquetes con precio fijo y turno reservado",
-  body: "Producto listo, no un presupuesto a medir. Pagás el 20% de seña al reservar y el resto cuando retirás el auto.",
+  body: "La seña es del 20%. El saldo se paga al retirar el vehículo.",
   layout: "grid",
   items: paquetes,
 };
@@ -322,8 +334,8 @@ const paquetesSection: Section = {
 const barSection: Section = {
   id: "bar",
   kicker: "La barra",
-  title: "Mientras tu auto se lava, la barra está abierta",
-  body: "El bar no es un extra: es la mitad del servicio. Por eso lo limpiamos, lo iluminamos y siempre hay alguien en la barra.",
+  title: "Carta del bar",
+  body: "Cada lavado incluye un café de cortesía. Los demás productos se cobran por separado.",
   layout: "list",
   items: carta,
 };
@@ -331,40 +343,46 @@ const barSection: Section = {
 const faq: Section = {
   id: "faq",
   kicker: "Dudas",
-  title: "Lo que todos preguntan antes de reservar",
+  title: "Preguntas frecuentes",
   layout: "list",
   items: [
     {
       id: "f1",
       title: "¿Cuánto tarda el lavado?",
-      body: "Un Express de auto compacto tarda 35 minutos; una camioneta, 45. El Completo va de 75 a 100 minutos y el Premium de 150 a 210. Cuando reservás te decimos la hora exacta en que queda listo.",
+      body: "El lavado Express tarda entre 35 y 55 minutos, el Completo entre 75 y 100 y el Premium entre 150 y 210. La duración varía según el tamaño y el estado del vehículo.",
     },
     {
       id: "f2",
       title: "¿Puedo esperar adentro mientras lavan el auto?",
-      body: "Sí, y es lo que más nos gusta. El turno incluye café de cortesía mientras dura el lavado. La barra atiende de martes a domingo, de 10 a 22 h.",
+      body: "Sí. La cafetería abre de martes a domingo de 10 a 22 h. El lavado incluye un café de cortesía.",
     },
     {
       id: "f3",
       title: "¿Cómo se paga la seña?",
-      body: "La seña es el 20% del total y se toma al reservar, por transferencia o en efectivo cuando llegás. Se descuenta del total el día del lavado.",
+      body: "La seña del 20% se descuenta del precio final. Las formas de pago previstas son transferencia y efectivo. Esta demo solo muestra el cálculo.",
     },
     {
       id: "f4",
       title: "¿Qué pasa si llego tarde?",
-      body: "Podés dejar el auto con el responsable de turno hasta dos horas después de la hora reservada. Pasada esa ventana, el auto queda en el box hasta que llegues.",
+      body: "El personal de turno puede recibir el vehículo hasta dos horas después del horario reservado.",
     },
     {
       id: "f5",
       title: "¿La seña se devuelve si cancelo?",
-      body: "Si avisás con más de 4 horas de anticipación, te devolvemos la seña completa. Con menos de 4 horas, la seña se consume en el turno reservado.",
+      body: "La seña se devuelve completa si la cancelación se realiza con más de 4 horas de anticipación. Con menos de 4 horas, se retiene.",
     },
     {
       id: "f6",
       title: "¿Los datos de esta web son reales?",
-      body: "No. Es una demo de portfolio: la marca, los precios, la dirección y la carta son ficticios, y las reservas no envían datos a ningún servidor.",
+      body: "La marca, los precios y la carta son ficticios. Las reservas son simuladas y los formularios no envían datos.",
     },
   ],
+};
+
+const demoContact = {
+  phone: "012 3456789",
+  address: "Av. Ada Ficticia 1234",
+  email: "contacto@esquinabrillo.invalid",
 };
 
 /** ── Contenido completo ────────────────────────────────────────────── */
@@ -372,43 +390,41 @@ export const lavadero: RubroContent = {
   id: rubro.id,
   brand,
   rubro: rubro.rubro,
-  tagline: rubro.tagline,
-  objeccion: rubro.objeccion,
+  tagline: "Lavado de autos a mano, servicios adicionales y cafetería. Sitio de demostración.",
+  objeccion: "¿Cómo se realiza el lavado?",
   theme: {
     name: "esquina-brillo",
-    palette: { ...rubro.palette },
-    fonts: { display: "Fraunces", body: "Archivo" },
-    radius: "0.6rem",
+    palette: { bg: "#f5f7f4", fg: "#0c192a", accent: "#084fe2" },
+    fonts: { display: "Anton", body: "Manrope Variable", href: fonts },
+    radius: "0.35rem",
   },
   nav: [
     { label: "Inicio", href: "/" },
     { label: "Servicios", href: "/servicios" },
     { label: "Bar", href: "/bar" },
-    { label: "Reservar", href: "/reservar" },
     { label: "Contacto", href: "/contacto" },
     { label: "Legal", href: "/legal" },
+    { label: "Reservar", href: "/reservar" },
   ],
   hero: {
-    kicker: "Autolavado con bar",
-    title: ["Lavá tu auto.", "Tomá algo.", "Te vas."],
-    subtitle:
-      "Reservás el turno, dejás el auto en el box y te sentás en la barra hasta que esté listo. El lavado sale con pase, la espera sale con café.",
-    cta: { label: "Reservar mi lavado", href: "/reservar" },
+    kicker: "Servicio con turno",
+    title: ["Lavado", "de autos", "y cafetería"],
+    subtitle: "El lavado a mano incluye un café de cortesía durante la espera.",
+    cta: { label: "Reservar un lavado", href: "/reservar" },
     secondaryCta: { label: "Ver los servicios", href: "/servicios" },
     video: {
-      src: video(4307),
-      poster: poster(4307),
-      alt: "Agua a presión en el box de lavado de ESQUINA BRILLO (imagen de demostración).",
-      isVideo: true,
+      src: fotos.espuma,
+      alt: "Un Volkswagen blanco cubierto de espuma en el box de lavado.",
+      isVideo: false,
     },
-    live: { label: "Abierto ahora", count: 2, min: 1, max: 3, unit: "lugares en la barra", interval: 3800 },
+    live: { label: "Barra · Demo", count: 2, min: 1, max: 3, unit: "lugares libres", interval: 3800 },
   },
   sections: [lavados, serviciosSection, paquetesSection, barSection, faq],
   conversion: {
     id: "reserva",
-    kicker: "Reservá tu lavado",
-    title: "Reservá tu lavado en cuatro pasos",
-    body: "Elegís el tamaño de tu auto, el nivel de lavado con sus extras, el turno y pagás la seña. Te queda un pase con código, la hora exacta de entrega y el monto de la seña.",
+    kicker: "Reserva de lavado",
+    title: "Reserva de lavado en cuatro pasos",
+    body: "El pase incluye el servicio, los adicionales, el horario, la duración estimada y la seña.",
     steps: ["Tu auto", "Lavado y extras", "Turno y seña", "Tu pase"],
     options: tamanos,
     slots: [
@@ -426,19 +442,17 @@ export const lavadero: RubroContent = {
     demoNotice: "Demo: no se envían datos.",
   },
   legal: {
+    ...demoContact,
     company: "Esquina Brillo S.A.S. (ficticia)",
-    cuit: "30-71845321-7",
-    address: "Av. Independencia 1420, Barracas, CABA",
-    email: "hola@esquinabrillo.demo",
-    phone: "+54 11 4567-8901",
+    cuit: "No asignado (demo)",
     pricesIncludeTaxes: true,
     taxNote:
-      "Todos los precios publicados son precios finales e incluyen el IVA. La seña del 20% se descuenta del total y no se recarga con impuestos.",
+      "Los importes incluyen IVA. La seña del 20% se descuenta del total.",
     withdrawal: {
       enabled: true,
       label: "Botón de baja · Cancelar una reserva online",
       note:
-        "Si reservaste un lavado online, podés cancelarlo sin costo desde acá. Completá el código de tu pase y el email de la reserva: se anula el turno y se devuelve la seña si avisaste con más de 4 horas de anticipación.",
+        "La simulación de baja requiere un DNI y un correo ficticios. La devolución de la seña corresponde a cancelaciones con más de 4 horas de anticipación.",
       resolution: "Resolución 316/2018 y 271/2020 — Botón de arrepentimiento para compras online.",
     },
     consumerDefense: {
@@ -452,44 +466,30 @@ export const lavadero: RubroContent = {
       { label: "Política de cancelaciones", href: "/legal#cancelaciones" },
     ],
     privacy: [
-      "Los datos que dejás en esta web (nombre, teléfono, email y patente) se usan únicamente para coordinar tu turno de lavado y avisarte por WhatsApp o email.",
-      "No se comparten con terceros ni con fines comerciales.",
-      "Pedí la baja de tus datos desde el botón de baja del pie de página: se elimina todo en un plazo máximo de 10 días.",
-      "Esta web es una demostración de portfolio: los formularios no envían información a ningún servidor.",
+      "La reserva, las consultas y la baja funcionan con datos ficticios.",
+      "Los datos del formulario se utilizan en esta página para mostrar la simulación. No se envían a un servidor ni se comparten con terceros.",
     ],
     terms: [
       "La seña del 20% se toma al confirmar la reserva y se descuenta del precio final del lavado.",
-      "El horario queda confirmado recién cuando recibís el pase con código.",
-      "El tiempo de entrega es un estimado: puede variar según el estado del auto y la carga del box.",
-      "Si no podés asistir, avisanos con al menos 4 horas de anticipación para liberar el turno y devolverte la seña.",
-      "El lavado interior requiere que retires tus objetos personales del auto antes de dejarlo en el box.",
-      "La barra es de consumo libre: el pase del lavado no incluye bebidas, salvo el café de cortesía del turno.",
-      "Mayores de 18 años para el consumo de bebidas alcohólicas en la barra.",
+      "El pase de muestra indica el horario seleccionado. La simulación no genera un turno real ni realiza cobros.",
+      "El tiempo de entrega puede variar según el estado del auto y la disponibilidad del personal.",
+      "La cancelación con más de 4 horas de anticipación permite la devolución de la seña.",
+      "Para el lavado interior, el vehículo debe estar libre de objetos personales.",
+      "El lavado incluye un café de cortesía. Las demás bebidas se cobran por separado.",
+      "Las bebidas alcohólicas están reservadas a mayores de 18 años.",
     ],
   },
   contact: {
-    whatsapp: rubro.whatsapp.phone,
-    phone: "+54 11 4567-8901",
-    email: "hola@esquinabrillo.demo",
-    address: "Av. Independencia 1420, Barracas, CABA",
+    ...demoContact,
+    whatsapp: "",
     hours: "Lavadero: lunes a sábado de 8 a 20 h · Barra: martes a domingo de 10 a 22 h",
-    mapsUrl: "https://maps.google.com/?q=Av+Independencia+1420+Barracas",
   },
   jsonLd: {
     "@type": ["LocalBusiness", "AutomotiveBusiness"],
+    // Omit the kit's business contact fields from this fictional listing.
+    telephone: undefined,
+    address: undefined,
+    email: undefined,
     priceRange: "$$",
   },
 };
-
-/** Fotos de la app (pool verificado de `media.ts`). */
-export const fotos = {
-  tunel: img("1626668893632-6f3a4466d22f", 1200),
-  box: img("1590362891991-f776e747a588", 1200),
-  garage: img("1492144534655-ae79c964c9d7", 1200),
-  tecnico: img("1625047509248-ec889cbff17f", 1200),
-  /** Compacto en calle urbana (Pexels 30782480): único del estándar, sin reusar el Fiat de concesionario. */
-  chico: pex(30782480, 900),
-  barra: img("1517248135467-4c7edcad34c4", 1200),
-  medialunas: img("1530610476181-d83430b64dcd", 900),
-  brindis: img("1470337458703-46ad1756a187", 900),
-} as const;

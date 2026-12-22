@@ -9,12 +9,13 @@
  * Sin backend: el submit SIMULA y deja TODO el estado visible. El aviso
  * "Demo: no se envian datos" esta siempre a la vista.
  *
- * Es una isla React: `client:visible`.
+ * Es una isla React: `client:load`.
  */
 
-import { useMemo, useState, type ChangeEvent, type SyntheticEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type SyntheticEvent } from "react";
+import { precio as formatPrice } from "@lib/precio";
+import "../styles/booking.css";
 import Ticket from "./ui/Ticket";
-import { rubroWhatsapp } from "@lib/whatsapp";
 import type { CatalogItem, Slot } from "@lib/types";
 
 export interface LavadoBookingProps {
@@ -40,16 +41,8 @@ export interface LavadoBookingProps {
   sena: number;
   /** Aviso de demo. */
   demoNotice: string;
-  /** Rubro para el mensaje de WhatsApp ("lavadero"). */
-  rubroId: string;
-}
-
-/**
- * Formato de precio AR. Va aca adentro (y no como prop) porque las props de
- * una isla tienen que ser serializables a JSON.
- */
-function formatPrice(n: number): string {
-  return `$ ${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+  /** Local demo destination, without booking information. */
+  whatsappHref: string;
 }
 
 type Form = { name: string; phone: string; email: string; plate: string };
@@ -85,7 +78,7 @@ export default function LavadoBooking({
   slots,
   sena,
   demoNotice,
-  rubroId,
+  whatsappHref,
 }: LavadoBookingProps) {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [sizeId, setSizeId] = useState<string>(options[0]?.id ?? "");
@@ -94,6 +87,33 @@ export default function LavadoBooking({
   const [slotId, setSlotId] = useState<string>("");
   const [form, setForm] = useState<Form>(EMPTY);
   const [error, setError] = useState<string>("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const alert = useRef<HTMLParagraphElement>(null);
+  const previousStep = useRef(step);
+
+  // Match the static first render. Only catalogue IDs travel between pages.
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const vehicle = options.find(o => o.id === query.get("tamano"));
+    const wash = servicios.find(s => s.id === query.get("lavado"));
+    if (vehicle && wash) {
+      setSizeId(vehicle.id);
+      setServiceId(wash.id);
+    }
+  }, [options, servicios]);
+
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    const target = heading.current;
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    if (target.getBoundingClientRect().top < 0) target.scrollIntoView({ block: "start" });
+  }, [step]);
+
+  useEffect(() => {
+    if (error) alert.current?.focus();
+  }, [error]);
 
   const size = useMemo(() => options.find((o) => o.id === sizeId), [options, sizeId]);
   const service = useMemo(() => servicios.find((s) => s.id === serviceId), [servicios, serviceId]);
@@ -118,16 +138,12 @@ export default function LavadoBooking({
     (key: keyof Form) =>
     (event: ChangeEvent<HTMLInputElement>) => {
       setForm((prev) => ({ ...prev, [key]: event.target.value }));
+      setError("");
     };
 
   const toggleAddon = (id: string) => {
     setAddonIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
-
-  const whatsappHref = rubroWhatsapp(rubroId, {
-    tipo: size?.title ?? "",
-    dia: slot ? `${slot.day} ${slot.time}` : "",
-  });
 
   const goToService = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -137,7 +153,7 @@ export default function LavadoBooking({
 
   const goToSlot = () => {
     if (!size) {
-      setError("Elegí el tamaño de tu auto.");
+      setError("Falta seleccionar el tamaño del vehículo.");
       return;
     }
     setError("");
@@ -147,11 +163,15 @@ export default function LavadoBooking({
   const confirm = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form.name.trim() || !form.phone.trim() || !form.plate.trim()) {
-      setError("Completá tu nombre, tu teléfono y la patente.");
+      setError("El nombre, el teléfono y la patente son obligatorios.");
+      return;
+    }
+    if (form.phone.replace(/\D/g, "").length < 7) {
+      setError("El teléfono debe tener al menos 7 dígitos.");
       return;
     }
     if (!slot) {
-      setError("Elegí un horario para continuar.");
+      setError("Falta seleccionar un horario.");
       return;
     }
     setError("");
@@ -170,36 +190,30 @@ export default function LavadoBooking({
   const stepLabels = steps.length === 4 ? steps : ["Tu auto", "Lavado", "Turno", "Tu pase"];
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr]">
+    <div className="booking" data-step={step}>
       {/* ── Columna principal: los pasos ───────────────────────── */}
-      <div className="wm-card">
+      <div className="form-sheet">
         {kicker ? <p className="wm-kicker">{kicker}</p> : null}
-        <h3 className="wm-display mt-4 text-2xl leading-tight">{title}</h3>
         {body ? <p className="mt-3 text-sm text-muted">{body}</p> : null}
 
-        <ol className="mb-8 mt-8 flex flex-wrap gap-2">
+        <ol className="step-rail" aria-label={title}>
           {stepLabels.map((name, i) => {
             const n = (i + 1) as 1 | 2 | 3 | 4;
             const state = step === n ? "current" : step > n ? "done" : "todo";
             return (
-              <li
-                key={name}
-                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs uppercase tracking-[0.12em] ${
-                  state === "todo" ? "border-line text-muted" : "border-accent text-accent"
-                }`}
-              >
-                <span className="tabular-nums font-bold">{n}</span>
-                <span>{name}</span>
+              <li key={name} data-state={state} aria-current={state === "current" ? "step" : undefined}>
+                <span aria-hidden="true">{state === "done" ? "✓" : `0${n}`}</span>
+                {name}
               </li>
             );
           })}
         </ol>
+        <h2 ref={heading} tabIndex={-1} className="wm-display step-title">
+          {["Tamaño del vehículo", "Lavado y adicionales", "Día y hora", "Reserva simulada"][step - 1]}
+        </h2>
 
         {error ? (
-          <p
-            role="alert"
-            className="mb-5 rounded-wm border border-accent px-4 py-3 text-sm text-accent"
-          >
+          <p role="alert" ref={alert} tabIndex={-1}>
             {error}
           </p>
         ) : null}
@@ -208,8 +222,8 @@ export default function LavadoBooking({
         {step === 1 ? (
           <form onSubmit={goToService}>
             <fieldset>
-              <legend className="wm-kicker mb-4">1 · {stepLabels[0]}</legend>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <legend className="mb-4">El precio varía según el tamaño.</legend>
+              <div className="choices">
                 {options.map((o) => (
                   <label
                     key={o.id}
@@ -246,9 +260,8 @@ export default function LavadoBooking({
               </div>
             </fieldset>
 
-            <p className="mt-6 rounded-wm border border-line p-4 text-sm text-muted">
-              El precio final depende del tamaño y del nivel de lavado. En el
-              próximo paso lo ves antes de confirmar, con la seña calculada.
+            <p className="mt-6 text-sm text-muted">
+              Selección actual: <b>{service?.title} · {formatPrice(total)}</b>. El tipo de lavado se puede cambiar en el paso siguiente.
             </p>
 
             <button type="submit" className="wm-btn mt-8 w-full">
@@ -260,11 +273,9 @@ export default function LavadoBooking({
         {/* ── Paso 2: lavado y extras ─────────────────────────── */}
         {step === 2 ? (
           <div>
-            <p className="wm-kicker mb-4">2 · {stepLabels[1] ?? "Lavado y extras"}</p>
-
             <fieldset>
               <legend className="mb-3 text-sm font-semibold">Nivel de lavado</legend>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="choices">
                 {servicios.map((s) => (
                   <label
                     key={s.id}
@@ -295,7 +306,7 @@ export default function LavadoBooking({
 
             <fieldset className="mt-8">
               <legend className="mb-3 text-sm font-semibold">Extras (opcionales)</legend>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="extras-list grid gap-3 sm:grid-cols-2">
                 {addons.map((a) => {
                   const on = addonIds.includes(a.id);
                   return (
@@ -313,7 +324,6 @@ export default function LavadoBooking({
                       />
                       <span className="flex-1">
                         <span className="block font-semibold">{a.title}</span>
-                        <span className="mt-1 block text-sm text-muted">{a.body}</span>
                         <span className="mt-2 block text-sm font-semibold text-accent">
                           {a.price?.amount}
                         </span>
@@ -330,7 +340,7 @@ export default function LavadoBooking({
             </div>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <button type="button" onClick={() => setStep(1)} className="wm-btn w-full sm:w-auto">
+              <button type="button" onClick={() => setStep(1)} className="wm-btn wm-btn--ghost w-full sm:w-auto">
                 Volver
               </button>
               <button type="button" onClick={goToSlot} className="wm-btn w-full sm:w-auto">
@@ -343,18 +353,17 @@ export default function LavadoBooking({
         {/* ── Paso 3: turno y sena ────────────────────────────── */}
         {step === 3 ? (
           <form onSubmit={confirm}>
-            <p className="wm-kicker mb-4">3 · {stepLabels[2] ?? "Turno y seña"}</p>
-
             <fieldset>
-              <legend className="mb-3 text-sm font-semibold">Elegí el turno</legend>
-              <ul className="grid gap-3 sm:grid-cols-2">
+              <legend className="mb-3 text-sm font-semibold">Horarios disponibles</legend>
+              <ul className="slots">
                 {slots.map((s) => {
                   const selected = slotId === s.id;
                   return (
                     <li key={s.id}>
                       <button
                         type="button"
-                        onClick={() => setSlotId(s.id)}
+                        aria-pressed={selected}
+                        onClick={() => { setSlotId(s.id); setError(""); }}
                         className={`flex w-full items-center justify-between gap-4 rounded-wm border px-4 py-3 text-left transition-colors ${
                           selected ? "border-accent bg-soft" : "border-line hover:border-accent"
                         }`}
@@ -374,7 +383,7 @@ export default function LavadoBooking({
             </fieldset>
 
             <fieldset className="mt-8">
-              <legend className="mb-3 text-sm font-semibold">Tus datos</legend>
+              <legend className="mb-3 text-sm font-semibold">Datos ficticios para la simulación</legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm">
                   <span className="text-muted">Nombre y apellido</span>
@@ -393,7 +402,7 @@ export default function LavadoBooking({
                     type="tel"
                     value={form.phone}
                     onChange={set("phone")}
-                    placeholder="11 1234 5678"
+                    placeholder="00 0000 0000"
                     className="mt-1 w-full rounded-wm border border-line bg-bg px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
                   />
                 </label>
@@ -413,7 +422,7 @@ export default function LavadoBooking({
                     type="email"
                     value={form.email}
                     onChange={set("email")}
-                    placeholder="ana@email.com"
+                    placeholder="ana@ejemplo.invalid"
                     className="mt-1 w-full rounded-wm border border-line bg-bg px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
                   />
                 </label>
@@ -442,7 +451,7 @@ export default function LavadoBooking({
             </div>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <button type="button" onClick={() => setStep(2)} className="wm-btn w-full sm:w-auto">
+              <button type="button" onClick={() => { setError(""); setStep(2); }} className="wm-btn wm-btn--ghost w-full sm:w-auto">
                 Volver
               </button>
               <button type="submit" className="wm-btn w-full sm:w-auto">
@@ -455,13 +464,7 @@ export default function LavadoBooking({
         {/* ── Paso 4: el pase ─────────────────────────────────── */}
         {step === 4 && size && service && slot ? (
           <div className="text-center">
-            <p className="wm-display text-4xl">Listo</p>
-            <p className="mt-3 text-muted">
-              Turno reservado. Presentá este pase en la recepción y tomá el
-              café mientras lavan el auto.
-            </p>
-
-            <div className="mt-8">
+            <div className="print-slot">
               <Ticket
                 brand={brand}
                 title={stepLabels[3] ?? "Pase de lavado"}
@@ -470,7 +473,7 @@ export default function LavadoBooking({
                 stamp="RESERVADO"
                 rows={[
                   { label: "Nombre", value: form.name },
-                  { label: "Telefono", value: form.phone },
+                  { label: "Teléfono", value: form.phone },
                   { label: "Patente", value: form.plate },
                   { label: "Auto", value: size.title },
                   { label: "Servicio", value: service.title },
@@ -480,16 +483,16 @@ export default function LavadoBooking({
                   },
                   { label: "Turno", value: `${slot.day} ${slot.time}` },
                   { label: "Total", value: formatPrice(total) },
-                  { label: "Sena", value: formatPrice(deposit) },
+                  { label: "Seña", value: formatPrice(deposit) },
                 ]}
-                note={`Entrega estimada: ${service.meta?.find((m) => m.label === "Duración")?.value ?? "45 min"}. Cafe de cortesia en la barra.`}
+                note={`Duración: ${service.meta?.find((m) => m.label === "Duración")?.value}. Café de cortesía en la barra.`}
                 demoNotice={demoNotice}
               />
             </div>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
               <a href={whatsappHref} className="wm-btn">
-                Mandar por WhatsApp
+                Ver formulario de consulta
               </a>
               <button type="button" onClick={reset} className="wm-btn wm-btn--ghost">
                 Reservar otro lavado
@@ -500,41 +503,34 @@ export default function LavadoBooking({
       </div>
 
       {/* ── Resumen: TODO el estado visible ───────────────────── */}
-      <aside className="wm-card h-fit">
+      <aside className="receipt">
         <p className="wm-kicker">Resumen de la simulación</p>
         <dl className="mt-5 grid gap-3 text-sm">
           {[
             ["Estado", step === 4 ? "Reservado (demo)" : `Paso ${step} de 4`],
-            ["Auto", size?.title ?? "-"],
-            ["Lavado", service?.title ?? "-"],
-            ["Extras", chosenAddons.length ? chosenAddons.length : "Ninguno"],
-            ["Nombre", form.name || "-"],
-            ["Teléfono", form.phone || "-"],
-            ["Patente", form.plate || "-"],
-            ["Turno", slot ? `${slot.day} ${slot.time}` : "-"],
+            ...(step !== 4 ? [
+              ["Auto", size?.title ?? "-"],
+              ["Lavado", service?.title ?? "-"],
+              ["Extras", chosenAddons.map(a => a.title).join(", ") || "Ninguno"],
+              ["Turno", slot ? `${slot.day} ${slot.time}` : "-"],
+            ] : []),
             ["Total", formatPrice(total)],
             ["Seña", formatPrice(deposit)],
-            ["Código", step === 4 ? code : "-"],
+            ...(step === 4 ? [["Código", code]] : []),
           ].map(([label, value]) => (
             <div
               key={label}
+              data-total={label === "Total" || undefined}
               className="flex items-baseline justify-between gap-4 border-b border-line pb-2"
             >
               <dt className="text-xs uppercase tracking-[0.14em] text-muted">{label}</dt>
-              <dd className="text-right font-medium">{value}</dd>
+              <dd className="text-right font-medium" aria-live={label === "Total" ? "polite" : undefined}>{value}</dd>
             </div>
           ))}
         </dl>
 
-        <a href={whatsappHref} className="wm-btn mt-6 w-full">
-          Continuar por WhatsApp
-        </a>
-
-        <p className="mt-4 text-xs leading-relaxed text-muted">
-          {demoNotice} Esta pantalla muestra exactamente lo que se guardaría; en
-          producción se conecta a un backend y se manda el pase por email y
-          WhatsApp.
-        </p>
+        <p className="mt-5 text-sm">La seña del {Math.round(sena * 100)}% se descuenta del total. Precios finales con IVA.</p>
+        <p className="mt-4 text-sm font-bold">{demoNotice}</p>
       </aside>
     </div>
   );

@@ -1,0 +1,52 @@
+---
+import { fotos } from "../content/lavadero";
+import Arrow from "./Arrow.astro";
+---
+<section class="wash wm-container block-pad" id="limpiar">
+  <div>
+    <p class="wm-kicker">Demostración interactiva</p>
+    <h2 class="headline">Limpieza<br/> con <em>espuma</em></h2>
+    <p class="hint">La espuma se retira al deslizar el dedo o el cursor sobre la foto.</p>
+    <div class="meter" aria-hidden="true"><span></span></div>
+    <div class="controls">
+      <button type="button" class="wm-btn" hidden>Ver el resultado</button>
+      <a class="direction" href="#lavados">Ver lavados <Arrow /></a>
+    </div>
+  </div>
+  <div class="glass">
+    <img src={fotos.faros} alt="Pintura azul pulida y faros de un Golf recién lavado." width="1280" height="1920" loading="lazy" />
+    <canvas aria-hidden="true"></canvas>
+    <span role="status"></span>
+  </div>
+</section>
+<style>
+  .wash { display: grid; grid-template-columns: 2fr 3fr; gap: 4vw; align-items: center; }
+  .headline em { color: var(--blue); }
+  .hint { max-width: 24em; margin-block: 1.4rem; }
+  .controls { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
+  button[hidden] { display: none; }
+  button { padding-inline: 1.2em; min-width: 10em; }
+  .meter { height: 5px; background: #d4dae3; max-width: 23rem; margin-bottom: 1.7rem; }
+  .meter span { display: block; height: 100%; background: var(--blue); transform-origin: left; transform: scaleX(var(--progress,0)); transition: transform .15s; }
+  .glass { position: relative; aspect-ratio: 1.45; overflow: hidden; background: var(--ink); border-radius: .55rem; }
+  img, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 65%; }
+  canvas { touch-action: pan-y pinch-zoom; cursor: crosshair; }
+  .done canvas { opacity: 0; transition: opacity .4s; cursor: auto; }
+  .glass span { position: absolute; bottom: 6%; left: 5%; padding: .45em .8em; background: var(--lime); font: 400 1.6rem var(--wm-font-display); transform: rotate(-5deg); pointer-events: none; }
+  .glass span:empty { display: none; }
+  .done .glass::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(105deg,transparent 32%,#ffffff95 48%,#ffffff20 52%,transparent 61%);
+    animation: glint .74s var(--wm-ease) both; pointer-events: none;
+  }
+  @keyframes glint { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  @media(max-width: 840px) {
+    .wash { grid-template-columns: 1fr; gap: 1rem; }
+    .wash > div:first-child { display: contents; }
+    .glass { grid-row: 4; aspect-ratio: 1.4; }
+    .meter, .hint, .headline { margin: 0; max-width: none; }
+    .headline br { display: none; }
+    .controls { gap: .8rem; justify-content: space-between; font-size: .88rem; }
+    button { font-size: .86rem; }
+  }
+</style>

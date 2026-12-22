@@ -11,8 +11,19 @@ export interface Props {
 const { kicker, title, subtitle } = Astro.props;
 ---
 
-<header class="wm-container pt-36 pb-12 sm:pt-44 sm:pb-16">
-  <p class="wm-kicker">{kicker}</p>
-  <h1 class="wm-display mt-6 text-[clamp(2.4rem,8vw,5.5rem)]">{title}</h1>
-  {subtitle ? <p class="mt-6 max-w-2xl text-lg text-muted">{subtitle}</p> : null}
+<header class="page-head" data-wm-hero>
+  <div class="wm-container">
+    <div>
+      <p class="wm-kicker">{kicker} / Demo</p>
+      <h1 class="headline">{title}</h1>
+    </div>
+    {subtitle ? <p>{subtitle}</p> : null}
+  </div>
 </header>
+<style>
+  .page-head { --wm-accent: var(--lime); background: var(--blue); color: white; padding-block: clamp(7rem,10vw,11rem) clamp(2rem,4vw,4rem); }
+  .wm-container { display: grid; grid-template-columns: 1.8fr 1fr; gap: 4vw; align-items: end; }
+  h1 { font-size: clamp(2.5rem,5vw,6rem); transform: skewX(-5deg); }
+  .wm-container > p { line-height: 1.65; font-size: clamp(.96rem,1.25vw,1.25rem); }
+  @media(max-width: 800px) { .wm-container { grid-template-columns: 1fr; } }
+</style>
