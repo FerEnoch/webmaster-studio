@@ -1,55 +1,172 @@
 ---
-/**
- * Wrapper thin sobre el BaseLayout del kit.
- * Toda pagina de la app usa este layout y le pasa el contenido del rubro.
- */
-import BaseLayout from "../components/ui/BaseLayout.astro";
-import type { RubroContent } from "@lib/types";
+import { ClientRouter } from "astro:transitions";
+import { studioNavigation } from "@lib/navigation";
+import type { LavaderoContent } from "../content/lavadero-premium";
+import { appPath, appUrl } from "@lib/urls";
+import DemoContact from "../components/DemoContact.astro";
+import StudioFooter from "../components/StudioFooter.astro";
+import StudioHeader from "../components/StudioHeader.astro";
 import "../styles/global.css";
 
 export interface Props {
-  content: RubroContent;
+  content: LavaderoContent;
   title?: string;
   description?: string;
   ogType?: string;
 }
 
-const { content, title, description, ogType } = Astro.props;
+const { content, ogType = "website" } = Astro.props;
+const { brand, contact, hero, legal, theme } = content;
+const title = Astro.props.title ?? `${brand} · ${content.rubro}`;
+const description = `Demo de ${brand}: ${Astro.props.description ?? content.tagline}`;
+const isHome = appPath(Astro.url.pathname) === "/";
+const nav = studioNavigation(content.nav, Astro.url.pathname);
+const origin = Astro.site ? new URL(Astro.site).origin : Astro.url.origin;
+const canonical = new URL(Astro.url.pathname, origin).href;
+const ogImage = new URL(appUrl("/og.png"), origin).href;
+
+// This is a web demo, not a business listing.
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: title,
+  description,
+  url: canonical,
+  image: ogImage,
+  inLanguage: "es-AR",
+};
 ---
 
-<BaseLayout
-  title={title ?? `${content.brand} · ${content.rubro}`}
-  description={description ?? content.tagline}
-  brand={content.brand}
-  theme={content.theme}
-  nav={content.nav}
-  legal={content.legal}
-  contact={content.contact}
-  ogType={ogType}
-  jsonLd={content.jsonLd}
->
-  <slot />
-</BaseLayout>
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#0c1116" />
+    <meta name="generator" content={Astro.generator} />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={brand} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href={theme.fonts.href} />
+    <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    <script is:inline>
+      // Register before the router so a clean same-page top URL takes its fragment fast path.
+      addEventListener("popstate", (event) => dispatchEvent(new CustomEvent("gg:before-history", { detail: event })));
+    </script>
+    <ClientRouter fallback="swap" />
+  </head>
+
+  <body class:list={[isHome && "gg-home"]}>
+    <a href="#contenido" class="gg-skip" data-gg-scroll-native>Ir al contenido</a>
+    <StudioHeader brand={brand} nav={nav} booking={hero.cta} />
+    <main id="contenido" tabindex="-1">
+      <slot />
+    </main>
+    <StudioFooter brand={brand} nav={nav} legal={legal} hours={contact.hours} />
+
+    <DemoContact class="gg-float-wa" />
+    <div class="gg-route-sweep" data-gg-sweep transition:persist="gg-route-sweep" aria-hidden="true"><span></span></div>
+  </body>
+</html>
 
 <script>
-  /**
-   * TRAMPA: el <ClientRouter /> del kit intercepta los `submit` de los
-   * formularios y dispara una navegacion (view transition) ANTES de que
-   * corran los handlers de la pagina: el formulario de contacto y el boton
-   * de baja se recargan en vez de mostrar la confirmacion.
-   *
-   * Un listener en fase de CAPTURA corre antes que el de Astro (que esta en
-   * la fase de burbuja sobre `document`), asi que el preventDefault llega a
-   * tiempo y los formularios demo no navegan.
-   */
-  document.addEventListener(
-    "submit",
-    (event) => {
-      const form = event.target as HTMLFormElement | null;
-      if (!form) return;
-      if (!form.matches("[data-wm-demo-form], [data-wm-baja-form]")) return;
+  import type { TransitionBeforePreparationEvent, TransitionBeforeSwapEvent } from "astro:transitions/client";
+  import { coordinateIslandUnmounts } from "../lib/hydration";
+  import { focusDestination, fragmentTarget, installLinkScroll } from "../lib/link-scroll";
+
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const translate = (percent: number) => ({ transform: `translateX(${percent}%)` });
+  let sweep: {
+    signal: AbortSignal;
+    overlay: HTMLElement;
+    panel: HTMLElement;
+    animation: Animation;
+    direction: number;
+  } | undefined;
+
+  function resetSweep() {
+    if (!sweep) return;
+    sweep.signal.removeEventListener("abort", resetSweep);
+    sweep.overlay.removeAttribute("data-active");
+    sweep.overlay.removeAttribute("data-direction");
+    sweep.animation.cancel();
+    sweep = undefined;
+  }
+
+  document.addEventListener("astro:before-preparation", (event: TransitionBeforePreparationEvent) => {
+    resetSweep();
+    if (event.from.pathname === event.to.pathname || motion.matches || document.hidden) return;
+    const load = event.loader;
+    event.loader = async () => {
+      // Failed fetches, redirects off the demo and full reloads never lower the curtain.
+      await load();
+      if (event.signal.aborted || event.defaultPrevented || motion.matches || document.hidden
+        || event.from.pathname === event.to.pathname || !event.newDocument.querySelector("[data-gg-sweep]")) return;
+      const overlay = document.querySelector<HTMLElement>("[data-gg-sweep]");
+      const panel = overlay?.querySelector("span");
+      if (!overlay || !panel?.animate) return;
+
+      const direction = event.direction === "back" ? -1 : 1;
+      overlay.dataset.direction = event.direction;
+      const animation = panel.animate([translate(-100 * direction), translate(0)], {
+        duration: 350, easing: "cubic-bezier(.55,.10,.72,.55)", fill: "both",
+      });
+      sweep = { signal: event.signal, overlay, panel, animation, direction };
+      event.signal.addEventListener("abort", resetSweep, { once: true });
+      overlay.dataset.active = "true";
+      // Hold at full coverage while Astro swaps and restores scroll on the live DOM.
+      await animation.finished.catch(() => {});
+    };
+  });
+
+  document.addEventListener("astro:before-swap", (event: TransitionBeforeSwapEvent) => {
+    coordinateIslandUnmounts();
+    // The persistent plate already covers the live DOM; never layer a snapshot over it.
+    void event.viewTransition.ready.catch(() => {});
+    event.viewTransition.skipTransition();
+    const current = sweep;
+    if (!current || current.signal !== event.signal) return;
+    void event.viewTransition.updateCallbackDone.then(() => {
+      if (sweep !== current) return;
+      const cover = current.animation;
+      current.animation = current.panel.animate([translate(0), translate(100 * current.direction)], {
+        duration: 390, easing: "cubic-bezier(.28,.50,.34,1)", fill: "both",
+      });
+      cover.cancel();
+      void current.animation.finished.then(() => { if (sweep === current) resetSweep(); }, () => {});
+    }, () => { if (sweep === current) resetSweep(); });
+  });
+
+  document.addEventListener("astro:after-swap", () => {
+    if (document.activeElement === document.body) {
+      // The router restores the viewport before this event. Focus without moving it.
+      focusDestination(fragmentTarget(new URL(location.href)) ?? document.querySelector("#contenido"));
+    }
+  });
+
+  installLinkScroll(resetSweep);
+  motion.addEventListener("change", resetSweep);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) resetSweep(); });
+  window.addEventListener("pagehide", resetSweep);
+
+  // Contact's existing demo handler renders the confirmation after this guard.
+  document.addEventListener("submit", (event) => {
+    if (event.target instanceof HTMLFormElement && event.target.matches("[data-wm-demo-form]")) {
       event.preventDefault();
-    },
-    { capture: true },
-  );
+    }
+  }, { capture: true });
 </script>
