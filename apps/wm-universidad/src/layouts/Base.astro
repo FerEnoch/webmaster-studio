@@ -1,43 +1,87 @@
 ---
-/**
- * Wrapper thin sobre el BaseLayout del kit.
- * Toda pagina de la app usa este layout y le pasa el contenido del rubro.
- */
-import { appPath } from "@lib/urls";
-import BaseLayout from "../components/ui/BaseLayout.astro";
-import CtaMovil from "../components/CtaMovil.astro";
-import { rubroWhatsapp } from "@lib/whatsapp";
-import type { RubroContent } from "@lib/types";
-import "../styles/global.css";
-
-export interface Props {
-  content: RubroContent;
-  title?: string;
-  description?: string;
-  ogType?: string;
-}
-
-const { content, title, description, ogType } = Astro.props;
-const whatsappHref = rubroWhatsapp(content.id, {});
-
-/** El paso a paso vive en la portada; el resto de las rutas van a /admision. */
-const esPortada = appPath(Astro.url.pathname) === "/";
-const ctaHref = esPortada ? `#${content.conversion.id}` : `/admision#${content.conversion.id}`;
+import { ClientRouter } from 'astro:transitions';
+import { appUrl, appPath } from '@lib/urls';
+import Identity from '../components/Identity';
+import '../styles/global.css';
+interface Props {title:string;description:string}
+const {title,description}=Astro.props;
+const path=appPath(Astro.url.pathname);
+const canonical=new URL(Astro.url.pathname,Astro.site).href;
+const items=[['Carreras','/carreras'],['Campus','/campus'],['Becas','/admision#becas'],['Admisión','/admision'],['Contacto','/contacto']];
+const integrated=import.meta.env.BASE_URL!=='/';
+const tools=[['Atlas académico','/#buscador'],['Comparar carreras','/carreras#buscador'],['Orientación','/carreras#orientacion'],['Simular una beca','/admision#becas'],['Visitas y entrevistas','/admision#admision']];
 ---
-
-<BaseLayout
-  title={title ?? `${content.brand} · ${content.rubro}`}
-  description={description ?? content.tagline}
-  brand={content.brand}
-  theme={content.theme}
-  nav={content.nav}
-  legal={content.legal}
-  contact={content.contact}
-  ogType={ogType}
-  jsonLd={content.jsonLd}
->
-  <slot />
-
-  <!-- CTA fijo de mobile: la conversion queda al alcance del pulgar. -->
-  <CtaMovil label="Agendar mi visita" href={ctaHref} whatsappHref={whatsappHref} />
-</BaseLayout>
+<!doctype html>
+<html lang="es">
+<head>
+ <meta charset="utf-8"/>
+ <meta name="viewport" content="width=device-width, initial-scale=1"/>
+ <meta name="description" content={description}/>
+ <meta name="robots" content="noindex, nofollow"/>
+ <meta name="theme-color" content="#faf8f0"/>
+ <meta name="referrer" content="no-referrer"/>
+ <title>{title} · Universidad Alta · Demo</title>
+ <link rel="canonical" href={canonical}/>
+ <link rel="icon" type="image/svg+xml" href={appUrl('/alta.svg')}/>
+ <meta property="og:title" content={title+' · Universidad Alta · Demo'}/>
+ <meta property="og:description" content={description}/>
+ <meta property="og:url" content={canonical}/>
+ <ClientRouter />
+</head>
+<body>
+ <a class="skip" href="#principal">Saltar al contenido</a>
+ <div class="demo-ribbon"><div class="wrap">
+   <span>Demo 09 · Institución ficticia</span>
+   {integrated&&<a href="/" data-astro-reload>Webmaster Studio ↗</a>}
+ </div></div>
+ <header class="mast">
+   <div class="wrap mast-inner">
+     <a class="brand" aria-label="Universidad Alta · Inicio" href={appUrl('/')}><Identity/></a>
+     <button class="menu-toggle" aria-expanded="false" aria-controls="navigation">Menú <span aria-hidden="true">☰</span></button>
+     <nav aria-label="Principal" id="navigation">
+       {items.map(([label,url])=><a href={appUrl(url)} aria-current={path===url?'page':undefined}>{label}</a>)}
+       <a class="mobile-orientation" href={appUrl('/carreras#orientacion')}>Orientación ↗</a>
+     </nav>
+     <a class="header-action" href={appUrl('/carreras#orientacion')}>Orientación <span aria-hidden="true">↗</span></a>
+   </div>
+ </header>
+ <main id="principal" transition:name="atlas-page"><slot/></main>
+ <footer>
+   <div class="wrap">
+     <div class="footer-top">
+       <div><a class="brand" href={appUrl('/')}><Identity/></a>
+       <p>Institución ficticia. Las carreras y los aranceles son ejemplos para esta demostración de Webmaster Studio.</p></div>
+       <nav aria-label="Universidad"><p class="eyebrow">Universidad</p>{items.map(([label,url])=><a href={appUrl(url)}>{label}</a>)}</nav>
+       <nav aria-label="Herramientas"><p class="eyebrow">Herramientas</p>{tools.map(([label,url])=><a href={appUrl(url)}>{label}</a>)}</nav>
+     </div>
+     <div class="colophon"><a href={appUrl('/legal')}>Condiciones y privacidad</a><span>Demo 09 · Universidad Alta</span>{integrated&&<a href="/" data-astro-reload>Volver al portfolio ↗</a>}</div>
+   </div>
+ </footer>
+ <script>
+   let listeners:AbortController|undefined;
+   let release:(()=>void)|undefined;
+   document.addEventListener('astro:before-swap',()=>{listeners?.abort();release?.();release=undefined});
+   document.addEventListener('astro:page-load',async()=>{
+     listeners?.abort();listeners=new AbortController();
+     const {signal}=listeners;
+     const toggle=document.querySelector<HTMLButtonElement>('.menu-toggle')!;
+     const nav=document.getElementById('navigation')!;
+     function menu(on:boolean){toggle.setAttribute('aria-expanded',String(on));nav.classList.toggle('open',on)}
+     toggle.addEventListener('click',()=>menu(!nav.classList.contains('open')),{signal});
+     nav.addEventListener('click',()=>menu(false),{signal});
+     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){menu(false);toggle.focus()}},{signal});
+     document.addEventListener('click',e=>{if(!(e.target as HTMLElement).closest('.mast'))menu(false)},{signal});
+     const images=document.querySelectorAll('.photo img');
+     if(!images.length||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+     const [{gsap},{ScrollTrigger}]=await Promise.all([import('gsap'),import('gsap/ScrollTrigger')]);
+     if(signal.aborted)return;
+     gsap.registerPlugin(ScrollTrigger);
+     const context=gsap.matchMedia();
+     context.add('(prefers-reduced-motion: no-preference)',()=>{
+        images.forEach(img=>gsap.fromTo(img,{scale:1.055},{scale:1,ease:'none',scrollTrigger:{trigger:img.parentElement,start:'top bottom',end:'center center',scrub:true}}));
+     });
+     release=()=>context.revert();
+   });
+ </script>
+</body>
+</html>

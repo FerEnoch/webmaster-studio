@@ -1,0 +1,420 @@
+.admission-head {
+  align-items: end;
+  padding-block: var(--space);
+}
+.admission-head h1 {
+  font-size: clamp(3.9rem, 6.8vw, 7.5rem);
+}
+.admission-head ol {
+  border-top: 1px solid var(--ink);
+}
+.admission-head ol a {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+  font-size: clamp(1rem, 1.45vw, 1.55rem);
+}
+.admission-head ol a:hover {
+  color: var(--blue);
+}
+.admission-head ol span {
+  color: var(--blue);
+  font: 500 0.9rem var(--mono);
+}
+.requirements {
+  border-top: 1px solid var(--line);
+  padding: 2.8rem 0 var(--space);
+}
+.requirements details {
+  margin-top: 1.3rem;
+}
+.scholarship-band {
+  background: var(--ivory);
+}
+.scholarship-band .section-title {
+  margin: 1rem 0 2.35rem;
+}
+.fees {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(2.1rem, 7vw, 8rem);
+  align-items: start;
+}
+.scholarships {
+  padding-top: 0;
+  margin-top: 1.6rem;
+}
+.scholarships legend {
+  padding-bottom: 0.7rem;
+}
+.scholarships label {
+  display: flex;
+  gap: 0.8rem;
+  border-top: 1px solid var(--line);
+  padding: 0.85rem 0.35rem;
+}
+.scholarships label:has(input:checked) {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.scholarships label:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.scholarships label strong {
+  margin-left: auto;
+  font-weight: 570;
+  font-variant-numeric: tabular-nums;
+}
+.slider {
+  display: block;
+  margin-top: 0.8rem;
+}
+.slider input {
+  width: 100%;
+  height: 2rem;
+  display: block;
+}
+.calculation {
+  padding: clamp(1.6rem, 3vw, 3rem);
+  background: var(--blue);
+  color: white;
+}
+.calculation .eyebrow {
+  color: white;
+}
+.total {
+  font-size: clamp(4.1rem, 6.4vw, 7rem);
+  margin: 0.7rem 0 1.3rem;
+}
+.fee-chart {
+  width: 100%;
+  height: 1rem;
+  display: block;
+  margin-bottom: 1.35rem;
+}
+.fee-chart rect {
+  transition: width 0.32s;
+}
+.money-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-block-start: 1px solid #ffffff65;
+  padding: 0.7rem 0;
+  gap: 0.6rem;
+}
+.money-row b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.terms {
+  margin: 1.2rem 0 1.5rem;
+  font-size: 0.935rem;
+}
+.fees + .fine {
+  margin-top: 1.5rem;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 2rem 0 1rem;
+}
+.steps li {
+  padding: 0.9rem 0.4rem;
+  border-bottom: 3px solid var(--line);
+  font-weight: 500;
+}
+.steps li span {
+  font: 500 0.8rem var(--mono);
+  display: inline-block;
+  margin-right: 0.85rem;
+}
+.steps [aria-current] {
+  color: var(--blue);
+  border-color: currentColor;
+}
+.steps .past {
+  border-color: var(--blue);
+}
+.notice {
+  margin-bottom: 1.8rem;
+  color: var(--quiet);
+}
+.step-panel {
+  scroll-margin-top: 1rem;
+  min-height: 315px;
+  outline: none;
+}
+.step-panel:focus-visible {
+  outline: 1px solid var(--blue);
+  outline-offset: 0.8rem;
+}
+.step-content {
+  display: grid;
+  grid-template-columns: 1fr 0.9fr;
+  gap: 5%;
+}
+.step-content .control {
+  margin-top: 1.2rem;
+}
+.step-content .control + p {
+  margin-top: 1rem;
+}
+.step-content strong {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 1.3rem;
+}
+.step-content aside {
+  padding: 2rem;
+  background: var(--ivory);
+  align-self: start;
+}
+.step-content ul {
+  margin: 1rem 0;
+}
+.step-content .actions {
+  margin-top: 1.3rem;
+}
+.mode-options,
+.slot-options {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 1.5rem 0;
+}
+.mode-options button,
+.slot-options button {
+  border: 1px solid #9da6b3;
+  display: grid;
+  gap: 0.45rem;
+  padding: 1.25rem;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.mode-options button {
+  flex: 1 1 320px;
+  max-width: 39rem;
+}
+.mode-options b,
+.slot-options b {
+  font-weight: 560;
+  font-size: 1.15rem;
+}
+.mode-options button[aria-pressed='true'],
+.slot-options button[aria-pressed='true'] {
+  background: var(--blue);
+  color: white;
+  border-color: var(--blue);
+}
+.mode-options button:hover,
+.slot-options button:hover {
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.slot-options button[aria-pressed='true'] b::after {
+  content: ' ✓';
+}
+.admission .check + .actions {
+  margin-top: 1rem;
+}
+.pass {
+  display: grid;
+  grid-template-columns: 1fr 23%;
+  margin-bottom: 1.25rem;
+  background: var(--night);
+  color: white;
+  box-shadow: 0 0.75rem 1.5rem #1822471c;
+  transform-origin: 50% 100%;
+  animation: issue 0.6s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+.pass-main {
+  padding: clamp(1.3rem, 2.8vw, 3.25rem);
+  border-left: 1rem solid var(--discipline);
+}
+.pass-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pass .monogram {
+  color: var(--solar);
+  animation: imprint 0.4s 0.18s both;
+}
+.pass .signature {
+  font-size: 1.04rem;
+}
+.pass h3 {
+  font: 0.84rem var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 1.4rem;
+  color: var(--solar);
+}
+.pass-degree {
+  font-size: clamp(2.15rem, 3.45vw, 4.25rem);
+  margin-top: 0.5rem;
+}
+.pass dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.05rem;
+  margin-top: 1.4rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid #ffffff60;
+  animation: imprint 0.35s 0.25s both;
+}
+.pass dt {
+  color: #b6c6df;
+  font-size: 0.72rem;
+}
+.pass dd {
+  margin-top: 0.1rem;
+}
+.pass-stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--ink);
+  padding: 1.85rem 1rem;
+  background-color: #fbf9ed;
+  background-image: radial-gradient(#121f3d24 0.75px, transparent 1px);
+  background-size: 6px 6px;
+  border: 1px solid var(--line);
+  border-left: 2px dashed var(--ink);
+}
+.pass-stub svg {
+  color: var(--discipline);
+  width: min(90%, 160px);
+}
+.pass-stub strong {
+  font-size: 1rem;
+}
+@keyframes issue {
+  from {
+    transform: perspective(1000px) rotateX(13deg) scale(0.97);
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    transform: perspective(1000px) rotateX(0) scale(1);
+    clip-path: inset(0);
+  }
+}
+@keyframes imprint {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 950px) {
+  .fees {
+    gap: 1.85rem;
+  }
+  .calculation {
+    padding: 1.5rem;
+  }
+  .steps li span {
+    display: block;
+  }
+  .money-row {
+    font-size: 0.9rem;
+  }
+  .pass-stub strong {
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 760px) {
+  .fees,
+  .step-content {
+    grid-template-columns: 100%;
+    gap: 1.7rem;
+  }
+  .admission-head h1 {
+    font-size: clamp(3.65rem, 11vw, 5.8rem);
+  }
+  .admission-head {
+    padding-block: 2.6rem;
+  }
+  .step-content aside {
+    padding: 1.5rem;
+  }
+  .steps li {
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+  }
+  .steps li span {
+    margin: 0 0 0.4rem;
+  }
+  .slot-options,
+  .mode-options {
+    gap: 0.7rem;
+  }
+  .slot-options button,
+  .mode-options button {
+    padding: 0.9rem;
+  }
+  .pass {
+    grid-template-columns: 100%;
+  }
+  .pass-main {
+    border-left: 0;
+    border-top: 0.7rem solid var(--discipline);
+  }
+  .pass-stub {
+    flex-direction: row;
+    border-left: 1px solid var(--line);
+    border-top: 2px dashed var(--ink);
+    padding: 1rem;
+  }
+  .pass-stub svg {
+    width: 3.5rem;
+  }
+  .pass-label {
+    gap: 1rem;
+  }
+  .pass-label .mono {
+    text-align: right;
+  }
+}
+@media (max-width: 490px) {
+  .steps {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem 1rem;
+  }
+  .steps li {
+    padding: 0.42rem 0.2rem;
+    font-size: 0.9rem;
+  }
+  .steps li span {
+    display: inline;
+    margin-right: 0.5rem;
+  }
+  .pass dl {
+    gap: 0.8rem;
+  }
+  .pass dd {
+    font-size: 0.9rem;
+  }
+  .pass-stub {
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .scholarships label {
+    font-size: 0.93rem;
+    gap: 0.55rem;
+  }
+  .money-row {
+    flex-wrap: wrap;
+  }
+  .calculation {
+    padding: 1.18rem;
+  }
+  .total {
+    font-size: clamp(3.4rem, 13.6vw, 4.35rem);
+  }
+}

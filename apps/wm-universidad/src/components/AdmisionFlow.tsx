@@ -1,445 +1,281 @@
-/**
- * ADMISION — la conversion principal, en cuatro pasos.
- *
- *   1) Carrera de interés
- *   2) Presencial u online
- *   3) Turno de visita (o videollamada) + datos
- *   4) Confirmación con <Ticket/>
- *
- * Sin backend: el submit SIMULA y deja TODO el estado visible (panel de
- * resumen). El aviso "Demo: no se envian datos" esta siempre a la vista.
- *
- * Isla React (hydrate en `client:visible`). Reusa el `Ticket` del kit.
- */
-
-import { useMemo, useState, type ChangeEvent, type SyntheticEvent } from "react";
-import { appUrl } from "@lib/urls";
-import Ticket from "./ui/Ticket";
-import { rubroWhatsapp } from "@lib/whatsapp";
-import type { Carrera, Modalidad, Turno } from "../content/universidades";
-
-export interface AdmisionFlowProps {
-  brand: string;
-  title: string;
-  kicker?: string;
-  body?: string;
-  /** Nombres de los pasos (4). */
-  steps: string[];
-  /** Paso 1: las carreras. */
-  carreras: Carrera[];
-  /** Paso 3: los turnos de visita y las videollamadas. */
-  turnos: Turno[];
-  /** Aviso de demo. */
-  demoNotice: string;
-  /** Link al formulario de inscripcion (demo). */
-  inscriptionHref: string;
-}
-
-type Form = { name: string; phone: string; email: string };
-
-const EMPTY: Form = { name: "", phone: "", email: "" };
-
-const MODALIDADES: { id: Modalidad; titulo: string; detail: string }[] = [
-  {
-    id: "presencial",
-    titulo: "Presencial",
-    detail:
-      "De martes a viernes en campus, 8 horas semanales en aula. Un día de prácticas presenciales por cuatrimestre. Ideal si venis de lejos: la red se arma en el pasillo.",
-  },
-  {
-    id: "online",
-    titulo: "Online",
-    detail:
-      "Campus Virtual: 6 horas de videollamada en vivo por semana, materiales grabados y parciales a distancia. Las prácticas siguen siendo presenciales, en bloques de una semana.",
-  },
-];
-
-/** Codigo de seguimiento a partir de la seleccion (determinista). */
-function makeCode(brand: string, seed: string): string {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) % 100000;
-  const prefix =
-    brand
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((word) => word.replace(/[^A-Za-z]/g, "").charAt(0))
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "WM";
-  return `${prefix}-${String(hash).padStart(5, "0")}`;
-}
-
-export default function AdmisionFlow({
-  brand,
-  title,
-  kicker,
-  body,
-  steps,
+import { useEffect, useRef, useState } from 'react';
+import { appUrl } from '@lib/urls';
+import {
+  availableSlots,
   carreras,
-  turnos,
-  demoNotice,
-  inscriptionHref,
-}: AdmisionFlowProps) {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-  const [carreraId, setCarreraId] = useState<string>(carreras[0]?.id ?? "");
-  const [modalidad, setModalidad] = useState<Modalidad | "">("");
-  const [turnoId, setTurnoId] = useState<string>("");
-  const [form, setForm] = useState<Form>(EMPTY);
-  const [error, setError] = useState<string>("");
+  degreeById,
+  modes,
+  monthly,
+  readAdmission,
+  transition,
+  visitDuration,
+  type Appointment,
+  type Carrera,
+  type Turno,
+} from '../content/universidades';
+import { detailLink } from '../lib/links';
+import { DegreeSelect } from './Fees';
+import { colorOf } from './DegreeDetail';
+import Identity, { Discipline } from './Identity';
 
-  const carrera = useMemo(
-    () => carreras.find((c) => c.id === carreraId),
-    [carreras, carreraId],
-  );
-  const turno = useMemo(() => turnos.find((t) => t.id === turnoId), [turnos, turnoId]);
-  const turnosDisponibles = useMemo(
-    () => turnos.filter((t) => t.modalidad === modalidad),
-    [turnos, modalidad],
-  );
-
-  const set =
-    (key: keyof Form) =>
-    (event: ChangeEvent<HTMLInputElement>) => {
-      setForm((prev) => ({ ...prev, [key]: event.target.value }));
-    };
-
-  const elegirCarrera = (id: string) => {
-    setCarreraId(id);
-    const nueva = carreras.find((c) => c.id === id);
-    // La modalidad se reinicia: la nueva carrera puede no ofrecer la anterior.
-    if (nueva && modalidad && !nueva.modalidades.includes(modalidad)) {
-      setModalidad("");
-      setTurnoId("");
-    }
-  };
-
-  const irATurno = () => {
-    if (!carrera) {
-      setError("Elegi una carrera para continuar.");
-      return;
-    }
-    setError("");
-    setStep(2);
-  };
-
-  const elegirModalidad = (m: Modalidad) => {
-    setModalidad(m);
-    setTurnoId("");
-    setError("");
-    setStep(3);
-  };
-
-  const confirmar = (event: SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!turno) {
-      setError("Elegi un turno para continuar.");
-      return;
-    }
-    if (!form.name.trim() || !form.phone.trim()) {
-      setError("Completa tu nombre y tu telefono para continuar.");
-      return;
-    }
-    setError("");
-    setStep(4);
-  };
-
-  const reset = () => {
-    setStep(1);
-    setModalidad("");
-    setTurnoId("");
-    setForm(EMPTY);
-    setError("");
-  };
-
-  const code = makeCode(brand, `${carreraId}|${modalidad}|${turnoId}|${form.phone}`);
-  const whatsappHref = rubroWhatsapp("universidad", { carrera: carrera?.title ?? "" });
-
-  const pasoTitulos = steps.length === 4 ? steps : ["Carrera", "Modalidad", "Turno y datos", "Confirmación"];
-
+const initial: Appointment = { id: carreras[0].id, mode: '', type: 'visita', slot: '' };
+const steps = ['Carrera', 'Modalidad', 'Encuentro', 'Confirmación'];
+function Pass({
+  degree,
+  state,
+  slot,
+  reset,
+}: {
+  degree: Carrera;
+  state: Appointment;
+  slot: Turno;
+  reset: () => void;
+}) {
+  const code =
+    'UA-' + degree.code + '-' + slot.id.toUpperCase() + '-' + (state.mode === 'online' ? 'O' : 'P');
   return (
-    <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr]">
-      {/* ── Columna principal: los pasos ───────────────────────── */}
-      <div className="wm-card min-w-0">
-        {kicker ? <p className="wm-kicker">{kicker}</p> : null}
-        <h3 className="wm-display mt-4 text-2xl leading-tight">{title}</h3>
-        {body ? <p className="mt-3 text-sm text-muted">{body}</p> : null}
-
-        <ol className="mb-8 mt-8 flex flex-wrap gap-2">
-          {pasoTitulos.map((name, i) => {
-            const n = (i + 1) as 1 | 2 | 3 | 4;
-            const state = step === n ? "current" : step > n ? "done" : "todo";
-            return (
-              <li
-                key={name}
-                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs uppercase tracking-[0.12em] ${
-                  state === "todo" ? "border-line text-muted" : "border-accent text-accent"
-                }`}
-              >
-                <span className="tabular-nums font-bold">{n}</span>
-                <span>{name}</span>
-              </li>
-            );
-          })}
-        </ol>
-
-        {error ? (
-          <p role="alert" className="mb-5 rounded-wm border border-accent px-4 py-3 text-sm text-accent">
-            {error}
-          </p>
-        ) : null}
-
-        <div key={step} className="animate-wm-rise">
-          {/* ── Paso 1: carrera de interes ────────────────────── */}
-          {step === 1 ? (
+    <>
+      <div className="pass" style={colorOf(degree)}>
+        <div className="pass-main">
+          <div className="pass-label">
+            <Identity />
+            <span className="mono">ALTA PASS / DEMO</span>
+          </div>
+          <h3>Pase de admisión</h3>
+          <p className="pass-degree">{degree.title}</p>
+          <dl>
             <div>
-              <fieldset>
-                <legend className="wm-kicker mb-4">1 · {pasoTitulos[0]}</legend>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {carreras.map((c) => (
-                    <label
-                      key={c.id}
-                      className={`cursor-pointer rounded-wm border p-4 transition-colors ${
-                        carreraId === c.id ? "border-accent bg-soft" : "border-line hover:border-accent"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="carrera"
-                        value={c.id}
-                        checked={carreraId === c.id}
-                        onChange={() => elegirCarrera(c.id)}
-                        className="sr-only"
-                      />
-                      <span className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                        <span className="wm-display text-lg leading-tight">{c.title}</span>
-                        {c.badge ? <span className="wm-chip shrink-0">{c.badge}</span> : null}
-                      </span>
-                      <span className="mt-2 block text-xs uppercase tracking-[0.14em] text-muted">
-                        {c.area} · {c.duracion} · {c.sede}
-                      </span>
-                      <span className="mt-2 block text-sm text-muted">
-                        Salida laboral: {c.salida}
-                      </span>
-                      <span className="mt-3 block text-sm font-semibold text-accent">
-                        {c.arancel}
-                        <span className="ml-1 font-normal text-muted">final, IVA incluido</span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-
-              <button type="button" onClick={irATurno} className="wm-btn mt-8 w-full">
-                {pasoTitulos[1]}
-              </button>
+              <dt>Cursada</dt>
+              <dd>{state.mode === 'online' ? 'Online' : 'Presencial'}</dd>
             </div>
-          ) : null}
-
-          {/* ── Paso 2: presencial u online ────────────────────── */}
-          {step === 2 && carrera ? (
             <div>
-              <p className="wm-kicker mb-4">2 · {pasoTitulos[1]}</p>
-              <p className="mb-5 text-sm text-muted">
-                Elegiste <strong className="text-fg">{carrera.title}</strong>. Esta carrera se puede cursar{" "}
-                {carrera.modalidades.length === 1
-                  ? "solo de una manera"
-                  : `de ${carrera.modalidades.length} maneras`}
-                :
-              </p>
-
-              <div className="grid gap-3">
-                {MODALIDADES.filter((m) => carrera.modalidades.includes(m.id)).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => elegirModalidad(m.id)}
-                    className="rounded-wm border border-line p-5 text-left transition-colors hover:border-accent"
-                  >
-                    <span className="wm-display block text-xl">{m.titulo}</span>
-                    <span className="mt-2 block text-sm text-muted">{m.detail}</span>
-                    <span className="mt-3 block text-sm font-semibold text-accent">
-                      Elegir {m.titulo.toLowerCase()} →
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <button type="button" onClick={() => setStep(1)} className="wm-btn wm-btn--ghost w-full sm:w-auto">
-                  Volver
-                </button>
-              </div>
+              <dt>Sede de referencia</dt>
+              <dd>{degree.sede}</dd>
             </div>
-          ) : null}
-
-          {/* ── Paso 3: turno + datos ──────────────────────────── */}
-          {step === 3 ? (
-            <form onSubmit={confirmar}>
-              <p className="wm-kicker mb-4">3 · {pasoTitulos[2]}</p>
-
-              <p className="mb-5 text-sm text-muted">
-                {modalidad === "presencial"
-                  ? "Elegí el turno de la visita guiada al campus. Son 90 minutos con un estudiante y una persona de admisiones."
-                  : "Elegí el turno de la videollamada de orientación. Son 45 minutos: te mostramos el campus por videollamada y respondemos todo."}
-              </p>
-
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {turnosDisponibles.map((t) => {
-                  const selected = turnoId === t.id;
-                  return (
-                    <li key={t.id}>
-                      <button
-                        type="button"
-                        onClick={() => setTurnoId(t.id)}
-                        className={`flex w-full flex-col items-start gap-1 rounded-wm border px-4 py-3 text-left transition-colors ${
-                          selected ? "border-accent bg-soft" : "border-line hover:border-accent"
-                        }`}
-                      >
-                        <span className="text-xs uppercase tracking-[0.14em] text-muted">{t.etiqueta}</span>
-                        <span className="wm-display block text-xl leading-tight">
-                          {t.day} · {t.time}
-                        </span>
-                        <span className={`text-xs ${t.places <= 3 ? "text-accent" : "text-muted"}`}>
-                          {t.places <= 3 ? `Quedan ${t.places}` : `${t.places} lugares`}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              {turnosDisponibles.length === 0 ? (
-                <p className="mt-5 rounded-wm border border-line p-4 text-sm text-muted">
-                  Para esa modalidad todavía no hay turnos cargados. Escribinos por WhatsApp y te los abrimos a la medida.
-                </p>
-              ) : null}
-
-              <fieldset className="mt-8">
-                <legend className="wm-kicker mb-4">Tus datos</legend>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block text-sm">
-                    <span className="text-muted">Nombre y apellido</span>
-                    <input
-                      required
-                      value={form.name}
-                      onChange={set("name")}
-                      placeholder="Ana Gomez"
-                      className="mt-1 w-full rounded-wm border border-line bg-bg px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
-                    />
-                  </label>
-                  <label className="block text-sm">
-                    <span className="text-muted">Teléfono</span>
-                    <input
-                      required
-                      type="tel"
-                      value={form.phone}
-                      onChange={set("phone")}
-                      placeholder="11 1234 5678"
-                      className="mt-1 w-full rounded-wm border border-line bg-bg px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
-                    />
-                  </label>
-                  <label className="block text-sm sm:col-span-2">
-                    <span className="text-muted">Email (opcional)</span>
-                    <input
-                      type="email"
-                      value={form.email}
-                      onChange={set("email")}
-                      placeholder="ana@email.com"
-                      className="mt-1 w-full rounded-wm border border-line bg-bg px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
-                    />
-                  </label>
-                </div>
-              </fieldset>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <button type="button" onClick={() => setStep(2)} className="wm-btn wm-btn--ghost w-full sm:w-auto">
-                  Volver
-                </button>
-                <button type="submit" className="wm-btn w-full sm:w-auto">
-                  {pasoTitulos[3]}
-                </button>
-              </div>
-            </form>
-          ) : null}
-
-          {/* ── Paso 4: ticket ────────────────────────────────── */}
-          {step === 4 && carrera && turno ? (
-            <div className="text-center">
-              <p className="wm-display text-4xl">Listo</p>
-              <p className="mt-3 text-muted">
-                Guardamos tu lugar para {carrera.title}. Lleva este pase y tu DNI.
-              </p>
-
-              <div className="mt-8">
-                <Ticket
-                  brand={brand}
-                  title="Pase de admisión"
-                  subtitle={carrera.title}
-                  code={code}
-                  stamp="RESERVADO"
-                  rows={[
-                    { label: "Carrera", value: carrera.title },
-                    { label: "Modalidad", value: modalidad === "online" ? "Online" : "Presencial" },
-                    { label: "Sede", value: carrera.sede },
-                    { label: "Turno", value: turno.etiqueta },
-                    { label: "Día y hora", value: `${turno.day} · ${turno.time}` },
-                    { label: "Nombre", value: form.name },
-                    { label: "Telefono", value: form.phone },
-                  ]}
-                  note="Mostrá este código al llegar a admisiones o al escribirnos por WhatsApp."
-                  demoNotice={demoNotice}
-                />
-              </div>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-                <a href={whatsappHref} className="wm-btn">
-                  Mandar por WhatsApp
-                </a>
-                <a href={appUrl(inscriptionHref)} className="wm-btn wm-btn--ghost">
-                  Completar la inscripción
-                </a>
-              </div>
-
-              <button type="button" onClick={reset} className="mt-6 text-sm text-muted underline underline-offset-4">
-                Sacar otro pase
-              </button>
+            <div>
+              <dt>Encuentro</dt>
+              <dd>{slot.label}</dd>
             </div>
-          ) : null}
+            <div>
+              <dt>Turno simulado</dt>
+              <dd>
+                {slot.day} · {slot.time}
+              </dd>
+            </div>
+          </dl>
+        </div>
+        <div className="pass-stub">
+          <span className="mono">Código local</span>
+          <Discipline degree={degree} />
+          <strong className="mono">{code}</strong>
         </div>
       </div>
-
-      {/* ── Resumen: TODO el estado visible ───────────────────── */}
-      <aside className="wm-card h-fit min-w-0">
-        <p className="wm-kicker">Resumen de la simulación</p>
-        <dl className="mt-5 grid gap-3 text-sm">
-          {[
-            ["Estado", step === 4 ? "Confirmado (demo)" : `Paso ${step} de 4`],
-            ["Carrera", carrera?.title ?? "-"],
-            ["Area", carrera?.area ?? "-"],
-            ["Modalidad", modalidad === "online" ? "Online" : modalidad === "presencial" ? "Presencial" : "-"],
-            ["Sede", carrera?.sede ?? "-"],
-            ["Turno", turno ? `${turno.day} ${turno.time}` : "-"],
-            ["Nombre", form.name || "-"],
-            ["Teléfono", form.phone || "-"],
-            ["Email", form.email || "-"],
-            ["Código", step === 4 ? code : "-"],
-          ].map(([label, value]) => (
-            <div key={label} className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
-              <dt className="text-xs uppercase tracking-[0.14em] text-muted">{label}</dt>
-              <dd className="text-right font-medium">{value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <a href={whatsappHref} className="wm-btn mt-6 w-full">
-          Continuar por WhatsApp
+      <p role="status">
+        <b>Simulación completa.</b> Este pase no reserva una vacante ni permite el acceso al campus.
+      </p>
+      <div className="actions">
+        <button className="button" onClick={reset}>
+          Generar otro pase
+        </button>
+        <a className="textlink" href={detailLink(degree)}>
+          Ver carrera ↗
         </a>
+        <a className="textlink" href={appUrl('/campus')}>
+          Consultar campus ↗
+        </a>
+      </div>
+    </>
+  );
+}
 
-        <p className="mt-4 text-xs leading-relaxed text-muted">
-          {demoNotice} Esta pantalla muestra exactamente lo que se guardaria; en produccion se
-          conecta a un backend y el pase se envía por email y WhatsApp.
-        </p>
-      </aside>
+export default function AdmisionFlow() {
+  const [step, go] = useState(0);
+  const [state, set] = useState(initial);
+  const [profile, accept] = useState(false);
+  const [invalid, warn] = useState(false);
+  const degree = degreeById(state.id)!;
+  const slots = availableSlots(degree, state.type);
+  const slot = slots.find((s) => s.id === state.slot);
+  const panel = useRef<HTMLDivElement>(null);
+  const fromStep = useRef(0);
+  useEffect(() => {
+    const q = readAdmission(location.search);
+    set({ ...initial, id: q.id, mode: q.mode, type: q.mode === 'online' ? 'video' : 'visita' });
+    warn(q.invalid);
+    const sync = (e: Event) => {
+      const c = degreeById((e as CustomEvent<string>).detail);
+      if (c) {
+        fromStep.current = 0;
+        set({ ...initial, id: c.id });
+        accept(false);
+        go(0);
+        warn(false);
+      }
+    };
+    document.addEventListener('alta:degree', sync);
+    return () => document.removeEventListener('alta:degree', sync);
+  }, []);
+  useEffect(() => {
+    if (step === fromStep.current) return;
+    fromStep.current = step;
+    const top = panel.current?.closest('section')?.getBoundingClientRect().top;
+    if (top !== undefined && top < -60) panel.current?.scrollIntoView({ block: 'start' });
+    panel.current?.focus({ preventScroll: true });
+  }, [step]);
+  function change(c: Carrera) {
+    set(transition(state, { id: c.id }));
+    accept(false);
+    warn(false);
+    document.dispatchEvent(new CustomEvent('alta:degree', { detail: c.id }));
+  }
+  function reset() {
+    set(initial);
+    go(0);
+    accept(false);
+    warn(false);
+    document.dispatchEvent(new CustomEvent('alta:degree', { detail: initial.id }));
+    history.replaceState(history.state, '', location.pathname + '#admision');
+  }
+  return (
+    <div className="admission">
+      <ol className="steps">
+        {steps.map((label, i) => (
+          <li
+            key={label}
+            aria-current={step === i ? 'step' : undefined}
+            className={step > i ? 'past' : ''}
+          >
+            <span>0{i + 1}</span>
+            {label}
+          </li>
+        ))}
+      </ol>
+      <p className="notice">
+        <b>Demo: no se envían datos.</b> Los turnos son ficticios y no se bloquean cupos.
+      </p>
+      <div
+        className="step-panel"
+        tabIndex={-1}
+        ref={panel}
+        aria-label={'Paso ' + (step + 1) + ' de 4: ' + steps[step]}
+        role="group"
+      >
+        {step === 0 && (
+          <div className="step-content">
+            <div>
+              <h3>Carrera de interés</h3>
+              {invalid && (
+                <p role="status">
+                  La selección del enlace no es válida. Puedes elegir una carrera del catálogo.
+                </p>
+              )}
+              <DegreeSelect degree={degree} change={change} />
+              <p>
+                {degree.years} años · {degree.sede} · {modes(degree)}
+              </p>
+              <strong>{monthly(degree.fee)}</strong>
+              <div className="actions">
+                <button className="button" onClick={() => go(1)}>
+                  Modalidad <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+            <aside>
+              <p className="eyebrow">Requisitos específicos</p>
+              <ul>
+                {degree.points.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+              <p className="fine">No se solicitan documentos en la demostración.</p>
+              <a className="textlink" href={detailLink(degree)}>
+                Ver plan de estudios ↗
+              </a>
+            </aside>
+          </div>
+        )}
+        {step === 1 && (
+          <div>
+            <h3>Modalidad de cursada</h3>
+            <p>
+              {degree.title} ·{' '}
+              {degree.modalidades.length === 1 ? 'Única opción de cursada' : 'Dos opciones de cursada'}
+            </p>
+            <div className="mode-options">
+              {degree.modalidades.map((mode) => (
+                <button
+                  key={mode}
+                  aria-pressed={mode === state.mode}
+                  onClick={() => {
+                    set(
+                      transition(state, {
+                        mode,
+                        type: mode === 'online' ? 'video' : 'visita',
+                        slot: '',
+                      }),
+                    );
+                    accept(false);
+                    go(2);
+                  }}
+                >
+                  <b>Elegir {mode} →</b>
+                  <span>
+                    {mode === 'presencial'
+                      ? 'Clases en ' +
+                        degree.sede +
+                        '. La actividad de orientación es una visita guiada.'
+                      : 'Clases online con una videollamada de orientación. El campus de referencia no implica asistencia presencial.'}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <button className="textlink" onClick={() => go(0)}>
+              ← Cambiar carrera
+            </button>
+          </div>
+        )}
+        {step === 2 && (
+          <div>
+            <h3>
+              {state.type === 'visita'
+                ? 'Visita guiada · ' + degree.sede
+                : 'Videollamada de orientación'}
+            </h3>
+            <p>
+              {degree.title} · Cursada {state.mode} · Encuentro de{' '}
+              {state.type === 'visita' ? visitDuration : 45} min
+            </p>
+            <div className="slot-options">
+              {slots.map((t) => (
+                <button
+                  key={t.id}
+                  aria-pressed={t === slot}
+                  onClick={() => set(transition(state, { slot: t.id }))}
+                >
+                  <b>
+                    {t.day} · {t.time}
+                  </b>
+                  <span>{t.places} lugares simulados</span>
+                  {t.id === 'vo-3' && <small>Incluye recorrido virtual</small>}
+                </button>
+              ))}
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={profile} onChange={(e) => accept(e.target.checked)} />
+              Continuar como visitante de demostración
+            </label>
+            <div className="actions">
+              <button className="textlink" onClick={() => go(1)}>
+                ← Cambiar modalidad
+              </button>
+              <button className="button" disabled={!slot || !profile} onClick={() => go(3)}>
+                Confirmación <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+        )}
+        {step === 3 && slot && <Pass degree={degree} state={state} slot={slot} reset={reset} />}
+      </div>
     </div>
   );
 }
