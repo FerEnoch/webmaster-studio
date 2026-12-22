@@ -4,18 +4,13 @@ export const RUBROS = [
     id: "locales-catalogo",
     rubroId: "locales-y-tiendas",
     slug: "locales-catalogo",
-    nombre: "Catalogo online",
+    nombre: "Catálogo de indumentaria",
     rubro: "Catálogo digital de indumentaria",
-    tagline: "Telar: mostrá prendas, variantes y disponibilidad sin vender en línea.",
+    tagline: "Telar: prendas, talles y disponibilidad en el local.",
     objeccion: "«¿Cómo muestro lo que tengo en el local sin sumar una tienda online?»",
     demoUrl: "/demos/locales-catalogo/",
     port: 3028,
-    palette: { bg: "#FAF6EE", fg: "#1E1B16", accent: "#A34A24" },
-    // Existing kit placeholder for the unused local helper; storefront pages do not use it.
-    whatsapp: {
-      phone: "5491100000000",
-      template: "Hola, quería consultar por {prenda} en Telar.",
-    },
+    palette: { bg: "#F7F5EE", fg: "#211F1B", accent: "#B6291C" },
   },
 ] as const;
 

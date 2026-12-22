@@ -1,90 +1,114 @@
 ---
 import Base from "../layouts/Base.astro";
+import Mark from "../components/Mark.astro";
+import Icon from "../components/Icon.astro";
 import ProductPhoto from "../components/ProductPhoto.astro";
+import Save from "../components/Save.astro";
 import { appUrl } from "@lib/urls";
-import { AVAILABILITY_LABEL, COLECCIONES, PRODUCTS, availabilityOf, formatPrice, productById } from "@lib/products";
+import { COLECCIONES, PRODUCTS, productById, formatPrice } from "@lib/products";
+import "../styles/cover.css";
 
-const nav = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo", href: "/catalogo" },
-  { label: "Colecciones", href: "/colecciones" },
-  { label: "Guía de talles", href: "/guia-de-talles" },
-  { label: "Contacto", href: "/contacto" },
-];
-const destacados = ["camisa-lino", "vestido-marta", "campera-campo"]
-  .map((id) => productById(id)!)
-  .filter(Boolean);
+const covers = ["vestido-lino-largo", "pantalon-sastrero", "vestido-marta"];
+const sheets = COLECCIONES.map((collection, i) => {
+  const items = PRODUCTS.filter((p) => p.coleccion === collection.id);
+  return { collection, cover: items.find(p => p.id === covers[i])!, insert: items.find(p => p.id !== covers[i])! };
+});
+const pair = ["remera-esencial", "campera-campo"].map((id) => productById(id)!);
 ---
-
-<Base
-  title="Telar · Catálogo online de ropa"
-  description="Catálogo online de Telar: ocho prendas con filtros por categoría, talle, color y disponibilidad, fichas por variante y colecciones."
-  nav={nav}
->
-  <div class="wm-container">
-    <section class="wm-hero">
-      <div>
-        <p class="wm-kicker">Catálogo online · Palermo</p>
-        <h1 class="wm-display">La ropa, como en el perchero: toda a la vista.</h1>
-        <p class="wm-muted">
-          Encontrá tu talle y color, recorré las colecciones y elegí qué probarte en Telar.
-        </p>
-        <div style="display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1.4rem">
-          <a class="wm-btn" href={appUrl("/catalogo")}>Ver el catálogo</a>
-          <a class="wm-btn wm-btn--ghost" href={appUrl("/colecciones")}>Ver colecciones</a>
-        </div>
-        <p class="wm-muted" style="font-size:.85rem">Gorriti 4380, Palermo · lun a sáb de 10 a 20 h.</p>
+<Base title="TELAR · Catálogo de indumentaria" description="Tres colecciones de indumentaria para probar en el local. Fotografías de referencia, precios finales y disponibilidad por talle y color.">
+  <section class="cover shell" aria-label="Muestrario de colecciones" data-cover>
+    <div class="cover-title">
+      <p class="label kicker">Catálogo de indumentaria</p>
+      <h1><span class="sr">TELAR</span><Mark word /></h1>
+    </div>
+    <div class="fold-index">
+      <div class="index-top">
+        <h2 class="label">Colecciones</h2>
+        <span aria-hidden="true" class="label">01 — 03</span>
       </div>
-      <figure>
-        <img class="wm-art wm-editorial" src={appUrl("/media/telar-editorial.webp")}
-          alt="Percheros de prendas crudas y terracota junto a una planta" width="1000" height="1170" fetchpriority="high" />
-      </figure>
-    </section>
-
-    <section aria-labelledby="destacados" style="padding-block:1rem 3rem">
-      <p class="wm-kicker">Destacados</p>
-      <h2 id="destacados" class="wm-display" style="font-size:clamp(1.8rem,4vw,2.8rem);margin:.6rem 0 1.2rem">Tres prendas que salen mucho</h2>
-      <div class="wm-grid">
-        {destacados.map((p) => (
-          <article class="wm-card">
-            <ProductPhoto photo={p.photo} />
-            <div class="wm-card__body">
-              <span class="wm-badge">{AVAILABILITY_LABEL[availabilityOf(p)]}</span>
-              <h3 class="wm-display">{p.nombre}</h3>
-              <p>{p.categoria} · {formatPrice(p.precio)}</p>
-              <a class="wm-link" href={appUrl(`/producto/${p.id}`)}>Ver ficha completa →</a>
-            </div>
-          </article>
+      <div class="index-lines interactive" role="group" aria-label="Elegir colección">
+        {sheets.map(({collection}, i) => (
+          <button type="button" data-index={i} aria-pressed={i === 0} aria-controls="hojas">
+            <span class="label">0{i + 1}</span><span>{collection.nombre}</span><Icon name="arrow" size={22} />
+          </button>
         ))}
       </div>
-    </section>
-
-    <section aria-labelledby="colecciones" style="padding-block:1rem 3rem">
-      <p class="wm-kicker">Colecciones</p>
-      <h2 id="colecciones" class="wm-display" style="font-size:clamp(1.8rem,4vw,2.8rem);margin:.6rem 0 1.2rem">Tres ideas para vestirse</h2>
-      <div class="wm-grid">
-        {COLECCIONES.map((c) => (
-          <article class="wm-card">
-            <div class="wm-card__body">
-              <h3 class="wm-display">{c.nombre}</h3>
-              <p>{c.bajada}</p>
-              <p class="wm-muted">{PRODUCTS.filter((p) => p.coleccion === c.id).length} prendas</p>
-              <a class="wm-link" href={appUrl(`/colecciones#${c.id}`)}>Explorar la colección →</a>
+      <noscript>{sheets.map(({collection}) => <p><a class="underline" href={appUrl(`/colecciones#${collection.id}`)}>{collection.nombre}</a></p>)}</noscript>
+    </div>
+    <div class="cover-actions">
+      <a class="action" href={appUrl("/catalogo")}>Ver el catálogo <Icon name="arrow" size={21} /></a>
+      <a class="underline" data-collection-link href={appUrl(`/colecciones#${sheets[0].collection.id}`)}>Ver colección <Icon name="diagonal" size={13} /></a>
+    </div>
+    <div class="sheets" id="hojas">
+      <div class="folder" data-folder>
+        <div aria-hidden="true" class="edge back"></div>
+        <div aria-hidden="true" class="edge front"></div>
+        {sheets.map(({collection, cover, insert}, i) => (
+          <div data-sheet data-chapter={collection.id} hidden={i !== 0} class="sheet">
+            <a class="cover-photo" href={appUrl(`/producto/${cover.id}`)} aria-label={`Ver ficha de ${cover.nombre}`}>
+              <ProductPhoto photo={cover.photo} priority={i === 0} sizes="(max-width: 679px) 70vw, (max-width: 1800px) 39vw, 670px" />
+              <span class="cross" aria-hidden="true"></span>
+            </a>
+            <a class="insert" href={appUrl(`/producto/${insert.id}`)}>
+              <svg aria-hidden="true" class="thread" viewBox="0 0 270 120" fill="none">
+                <path d="M2 23Q75 4 104 51C125 86 162 66 151 41C141 17 108 62 162 75Q214 85 254 109" pathLength="1"/>
+                <path d="m248 105 9 1-2 7m-6-1 9-10" />
+              </svg>
+              <div class="mount">
+                <ProductPhoto photo={insert.photo} eager={i === 0} sizes="(max-width: 679px) 32vw, 16vw" />
+              </div>
+              <span><span class="label">0{i+1}B</span> {insert.nombre}<Icon name="diagonal" size={12}/></span>
+            </a>
+            <div class="caption">
+              <span class="label">Lám. 0{i+1}A</span>
+              <a href={appUrl(`/producto/${cover.id}`)}>{cover.nombre} <Icon name="diagonal" size={13}/></a>
             </div>
-          </article>
+          </div>
         ))}
-      </div>
-    </section>
 
-    <section aria-labelledby="como" style="padding-block:1rem 3rem">
-      <p class="wm-kicker">Cómo funciona</p>
-      <h2 id="como" class="wm-display" style="font-size:clamp(1.8rem,4vw,2.8rem);margin:.6rem 0 1.2rem">Elegís acá, te probás allá</h2>
-      <ol style="display:grid;gap:1rem;margin:1.2rem 0 0;padding:0;list-style:none">
-        <li class="wm-card"><div class="wm-card__body"><strong>1 · Filtrá el catálogo</strong><p>Por categoría, talle, color y disponibilidad real por variante.</p></div></li>
-        <li class="wm-card"><div class="wm-card__body"><strong>2 · Abrí la ficha</strong><p>Cada prenda muestra sus variantes, detalles de tela y calce.</p></div></li>
-        <li class="wm-card"><div class="wm-card__body"><strong>3 · Vení al local</strong><p>Te guardamos la prenda 48 h cuando consultás en el local.</p></div></li>
-      </ol>
-      <p style="margin-top:1.4rem"><a class="wm-btn wm-btn--ghost" href={appUrl("/guia-de-talles")}>Consultar la guía de talles</a></p>
-    </section>
-  </div>
+      </div>
+      <div class="sheet-steps interactive">
+        <button type="button" class="icon-btn" aria-label="Colección anterior" data-step="-1"><Icon name="arrow" reverse /></button>
+        <span class="label" data-folio aria-live="polite" aria-atomic="true"><span class="sr">{sheets[0].collection.nombre}</span> 01 / 03</span>
+        <button type="button" class="icon-btn" aria-label="Colección siguiente" data-step="1"><Icon name="arrow" /></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-spread" aria-labelledby="edicion">
+    <div class="shell chapter-intro">
+      <div><p class="label kicker">Doble página · 02</p>
+        <h2 id="edicion">Oficina <em>flexible</em></h2>
+      </div>
+      <a class="underline" href={appUrl("/colecciones#oficina-flexible")}>Todas las prendas de la colección <Icon name="diagonal" size={13} /></a>
+    </div>
+    <div class="diptych">
+      {pair.map((p, i) => (
+        <figure>
+          <a href={appUrl(`/producto/${p.id}`)}>
+            <ProductPhoto photo={p.photo} sizes="(max-width:679px) 88vw, 46vw" />
+          </a>
+          <figcaption>
+            <a href={appUrl(`/producto/${p.id}`)}><span class="label red">02{["B","C"][i]}</span> {p.nombre} <span>{formatPrice(p.precio)}</span></a>
+            <Save product={p} compact />
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+    <p class="shell pair-note muted">Fotografías de referencia. Precios finales con IVA incluido.</p>
+  </section>
+  <section class="shell chapter resources">
+    <h2>Antes de la <em>visita</em></h2>
+    <div>
+      <a href={appUrl("/catalogo")}><span class="label">01</span> Disponibilidad por talle y color <Icon name="diagonal" /></a>
+      <a href={appUrl("/guia-de-talles")}><span class="label">02</span> Guía de talles <Icon name="diagonal" /></a>
+      <button type="button" class="interactive" data-board-open aria-haspopup="dialog"><span class="label">03</span> Prendas guardadas <Icon name="saved" /></button>
+      <a href={appUrl("/contacto")}><span class="label">04</span> Horarios del local <Icon name="diagonal" /></a>
+    </div>
+  </section>
+  <script>
+    import { onPage } from "@lib/page";
+    import { bindCover } from "@lib/cover";
+    onPage(bindCover);
+  </script>
 </Base>

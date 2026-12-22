@@ -1,46 +1,85 @@
 ---
 import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Save from "../components/Save.astro";
+import StockTable from "../components/StockTable.astro";
 import ProductPhoto from "../components/ProductPhoto.astro";
 import { appUrl } from "@lib/urls";
 import { COLECCIONES, PRODUCTS, formatPrice } from "@lib/products";
+import "../styles/book.css";
 
-const nav = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo", href: "/catalogo" },
-  { label: "Colecciones", href: "/colecciones" },
-  { label: "Guía de talles", href: "/guia-de-talles" },
-  { label: "Contacto", href: "/contacto" },
-];
+const chapters = COLECCIONES.map((c) => ({
+  ...c, garments: PRODUCTS.filter((p) => p.coleccion === c.id),
+}));
 ---
-
-<Base
-  title="Colecciones · Telar"
-  description="Las tres colecciones de Telar: lino de verano, oficina flexible y noche simple."
-  nav={nav}
->
-  <div class="wm-container" style="padding-block:2rem 3rem">
-    <p class="wm-kicker">Colecciones</p>
-    <h1 class="wm-display" style="font-size:clamp(2.2rem,5vw,3.6rem);margin:.6rem 0">Tres formas de vestirse</h1>
-    {COLECCIONES.map((c) => {
-      const prendas = PRODUCTS.filter((p) => p.coleccion === c.id);
-      return (
-        <section id={c.id} aria-label={c.nombre} style="padding-block:1.6rem">
-          <h2 class="wm-display" style="font-size:clamp(1.6rem,3.6vw,2.4rem);margin:0 0 .3rem">{c.nombre}</h2>
-          <p class="wm-muted" style="max-width:44rem">{c.bajada}</p>
-          <div class="wm-grid" style="margin-top:1.2rem">
-            {prendas.map((p) => (
-              <article class="wm-card">
-                <ProductPhoto photo={p.photo} />
-                <div class="wm-card__body">
-                  <h3 class="wm-display">{p.nombre}</h3>
-                  <p>{p.categoria} · {formatPrice(p.precio)}</p>
-                  <a class="wm-link" href={appUrl(`/producto/${p.id}`)}>Ver ficha completa →</a>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      );
-    })}
+<Base title="Colecciones · TELAR" description="Lino de verano, Oficina flexible y Noche simple. Un recorrido por los cortes, tejidos y prendas de las tres colecciones.">
+  <div class="shell book-title" id="indice">
+    <p class="label kicker">Colecciones</p>
+    <h1>Tres formas de <em>vestirse</em></h1>
+    <p class="muted">Fotografías de referencia. Precios finales en pesos argentinos con IVA incluido.</p>
   </div>
+  <nav class="contents" aria-label="Índice de colecciones">
+    <div class="shell">
+      {chapters.map((c,i) => <a href={`#${c.id}`} aria-current={i === 0 ? "location" : undefined}><span class="label">0{i+1}</span>{c.nombre}</a>)}
+    </div>
+  </nav>
+  {chapters.map((c,i) => (
+    <section id={c.id} class="spread" aria-label={c.nombre} data-spread>
+      <div class="shell">
+        <header>
+          <span class="folio" aria-hidden="true">0{i+1}</span>
+          <div><h2>{c.nombre}</h2><p>{c.bajada}</p></div>
+        </header>
+        <div class="looks">
+          {c.garments.map((p,j) => (
+            <article class="look" id={p.id}>
+              <a class="look-photo" href={appUrl(`/producto/${p.id}`)} aria-label={`Ver ficha de ${p.nombre}`} style={`view-transition-name: foto-${p.id}`}>
+                <ProductPhoto photo={p.photo} priority={i===0 && j===1} sizes="(max-width: 699px) 84vw, (max-width: 1710px) 35vw, 620px" />
+              </a>
+              <div class="look-caption">
+                <div>
+                  <span class="label" style={`view-transition-name: etiqueta-${p.id}`}>0{i+1}{["A","B","C"][i===2 ? j : [1,0,2][j]]}</span>
+                  <h3><a href={appUrl(`/producto/${p.id}`)}>{p.nombre} <Icon name="diagonal" size={15}/></a></h3>
+                </div>
+                <Save product={p} compact />
+              </div>
+              <p class="look-price">{formatPrice(p.precio)}</p>
+              <details>
+                <summary>Disponibilidad <Icon name="plus" size={15}/></summary>
+                <StockTable product={p} />
+                <a class="underline" href={appUrl(`/producto/${p.id}`)}>Ver ficha completa →</a>
+              </details>
+            </article>
+          ))}
+        </div>
+        <div class="turn-page">
+          <a href="#indice" class="underline">Volver al índice ↑</a>
+          {chapters[i+1]
+            ? <a href={`#${chapters[i+1].id}`}>{chapters[i+1].nombre} <Icon name="arrow" /></a>
+            : <a href={appUrl("/catalogo")}>Ver el catálogo <Icon name="arrow" /></a>}
+        </div>
+      </div>
+    </section>
+  ))}
+  <script>
+    import { onPage } from "@lib/page";
+    onPage((signal) => {
+      const spreads = [...document.querySelectorAll<HTMLElement>("[data-spread]")];
+      const links = [...document.querySelectorAll<HTMLAnchorElement>(".contents a")];
+      const active = (id: string) => {
+        for (const link of links) {
+          if (link.hash === "#" + id) link.setAttribute("aria-current", "location");
+          else link.removeAttribute("aria-current");
+        }
+      };
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) if (entry.isIntersecting) active(entry.target.id);
+      }, { rootMargin: "-18% 0px -42% 0px" });
+      spreads.forEach(s => observer.observe(s));
+      const update = () => active(spreads.find(s => s.id === location.hash.slice(1))?.id ?? spreads[0].id);
+      update();
+      window.addEventListener("hashchange", update, { signal });
+      signal.addEventListener("abort", () => observer.disconnect(), { once: true });
+    });
+  </script>
 </Base>

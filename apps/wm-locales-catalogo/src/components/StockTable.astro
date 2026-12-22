@@ -1,0 +1,27 @@
+---
+import type { TelarProduct } from "@lib/products";
+import { variantAt } from "@lib/products";
+interface Props { product: TelarProduct }
+const { product } = Astro.props;
+---
+<table class="stock-table">
+  <caption>Unidades por talle y color · Demo</caption>
+  <thead><tr><th scope="col">Color</th>{product.talles.map(t => <th scope="col">{t}</th>)}</tr></thead>
+  <tbody>
+    {product.colores.map((c) => (
+      <tr>
+        <th scope="row">{c.nombre}</th>
+        {product.talles.map(t => {
+          const v = variantAt(product,c.id,t);
+          return <td class:list={{ muted: !v?.qty }}>{v?.qty ?? "—"}</td>;
+        })}
+      </tr>
+    ))}
+  </tbody>
+</table>
+<style>
+  .stock-table { border-collapse: collapse; width: 100%; font-size: .87rem; font-variant-numeric: tabular-nums }
+  caption { text-align: left; margin: .5rem 0 }
+  th, td { text-align: center; border-bottom: 1px solid var(--line); padding: .45rem .2rem; font-weight: 500 }
+  th:first-child { text-align: left }
+</style>

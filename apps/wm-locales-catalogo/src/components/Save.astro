@@ -1,0 +1,10 @@
+---
+import type { TelarProduct } from "@lib/products";
+import Icon from "./Icon.astro";
+interface Props { product: TelarProduct; compact?: boolean }
+const { product, compact } = Astro.props;
+---
+<button type="button" class:list={["save", "interactive", { compact }]} aria-pressed="false" aria-label={`Guardar ${product.nombre}`} data-save={product.id}>
+  <Icon name="saved" />
+  {!compact && <span>Guardar prenda</span>}
+</button>

@@ -38,17 +38,17 @@ export const COLECCIONES = [
   {
     id: "lino-de-verano",
     nombre: "Lino de verano",
-    bajada: "Fibras naturales que respiran: lino y algodón peinado en cortes sueltos.",
+    bajada: "Una camisa recta y un vestido largo comparten la textura irregular del lino.",
   },
   {
     id: "oficina-flexible",
     nombre: "Oficina flexible",
-    bajada: "Sastrería sin rigidez: prendas que van de la reunión al bar.",
+    bajada: "El pantalón de pinzas se combina con una remera de algodón y una campera de gabardina.",
   },
   {
     id: "noche-simple",
     nombre: "Noche simple",
-    bajada: "Pocas piezas, buen calce: lo justo para salir sin pensar dos veces.",
+    bajada: "Un vestido midi, una pollera de cintura alta y un sweater con guardas geométricas.",
   },
 ] as const;
 
@@ -63,7 +63,7 @@ export const PRODUCTS: TelarProduct[] = [
     coleccion: "lino-de-verano",
     precio: 58000,
     descripcion:
-      "Camisa recta de lino con botones de coco. Se usa suelta o fajada; con el lavado se pone cada vez más suave.",
+      "El corte recto permite llevarla por dentro o por fuera del pantalón. El lino se suaviza con los lavados.",
     detalles: ["100 % lino", "Botones de coco", "Calce recto"],
     motivo: "camisa",
     colores: [
@@ -98,7 +98,7 @@ export const PRODUCTS: TelarProduct[] = [
     coleccion: "oficina-flexible",
     precio: 24000,
     descripcion:
-      "Remera de algodón peinado, cuello reforzado que no se estira. La base de cualquier semana.",
+      "Remera lisa de algodón peinado con cuello redondo reforzado y calce clásico.",
     detalles: ["Algodón peinado 24.1", "Cuello reforzado", "Calce clásico"],
     motivo: "remera",
     colores: [
@@ -130,7 +130,7 @@ export const PRODUCTS: TelarProduct[] = [
     coleccion: "oficina-flexible",
     precio: 72000,
     descripcion:
-      "Pantalón de tiro medio con pinzas y ruedo ancho. Estructura sin rigidez: se mueve con vos.",
+      "Las pinzas dan amplitud al frente del pantalón. La pierna cae suelta hasta el ruedo ancho.",
     detalles: ["Tiro medio con pinzas", "Ruedo ancho", "Bolsillos funcionales"],
     motivo: "pantalon",
     colores: [
@@ -159,7 +159,7 @@ export const PRODUCTS: TelarProduct[] = [
     coleccion: "noche-simple",
     precio: 86000,
     descripcion:
-      "Vestido midi con escote en V y falda con vuelo. Un solo gesto y lista.",
+      "Vestido de largo midi con escote en V, falda con vuelo y cierre oculto en el lateral.",
     detalles: ["Largo midi", "Escote en V", "Cierre lateral invisible"],
     motivo: "vestido",
     colores: [
@@ -185,7 +185,7 @@ export const PRODUCTS: TelarProduct[] = [
     categoria: "Abrigos",
     coleccion: "oficina-flexible",
     precio: 98000,
-    descripcion: "Campera de gabardina con bolsillos de fuelle y forro liviano. Quedan pocas unidades.",
+    descripcion: "Campera de gabardina de algodón con cuatro bolsillos de fuelle y forro liviano.",
     detalles: ["Gabardina de algodón", "4 bolsillos de fuelle", "Forro liviano"],
     motivo: "campera",
     colores: [
@@ -212,7 +212,7 @@ export const PRODUCTS: TelarProduct[] = [
     coleccion: "noche-simple",
     precio: 48000,
     descripcion:
-      "Pollera tubo de punto grueso con tajo trasero. Cómoda para caminar, prolija para salir.",
+      "El punto grueso sigue la línea del cuerpo. La abertura trasera da espacio al caminar.",
     detalles: ["Punto grueso", "Tajo trasero", "Cintura alta"],
     motivo: "pollera",
     colores: [
@@ -238,7 +238,7 @@ export const PRODUCTS: TelarProduct[] = [
     categoria: "Abrigos",
     coleccion: "noche-simple",
     precio: 64000,
-   descripcion: "Sweater de punto grueso con guarda geométrica. Abriga de verdad.",
+    descripcion: "Sweater de cuello redondo tejido en punto grueso con una guarda geométrica.",
     detalles: ["Punto grueso", "Guarda geométrica", "Cuello redondo"],
     motivo: "sweater",
     colores: [
@@ -263,7 +263,7 @@ export const PRODUCTS: TelarProduct[] = [
     coleccion: "lino-de-verano",
     precio: 92000,
     descripcion:
-      "Vestido largo de lino con breteles anchos y espalda descubierta. El favorito del verano.",
+      "Vestido de lino con espalda descubierta y breteles anchos. Los bolsillos se integran en las costuras laterales.",
     detalles: ["100 % lino", "Breteles anchos", "Bolsillos laterales"],
     motivo: "vestido",
     colores: [
@@ -298,29 +298,86 @@ export const collectionById = (id: string) =>
 export const totalStock = (p: TelarProduct): number =>
   p.stock.reduce((acc, v) => acc + v.qty, 0);
 
-/** Estado de disponibilidad de una prenda completa. */
-export const availabilityOf = (p: TelarProduct): "en-stock" | "ultimas" | "agotado" => {
-  const total = totalStock(p);
-  if (total <= 0) return "agotado";
-  if (total <= 3) return "ultimas";
-  return "en-stock";
-};
+function availability(qty: number) {
+  return qty <= 0 ? "agotado" : qty <= 3 ? "ultimas" : "en-stock";
+}
 
-export const AVAILABILITY_LABEL: Record<string, string> = {
+export const availabilityOf = (p: TelarProduct) => availability(totalStock(p));
+
+export const AVAILABILITY_LABEL = {
   "en-stock": "En stock",
-  "ultimas": "Últimas unidades",
-  "agotado": "Agotado",
+  ultimas: "1 a 3 unidades",
+  agotado: "Agotado",
 };
 
-export const formatPrice = (n: number): string =>
-  "$ " + n.toLocaleString("es-AR");
+export const stockLabel = (qty: number) => AVAILABILITY_LABEL[availability(qty)];
+export const formatPrice = (n: number) => "$ " + n.toLocaleString("es-AR");
+export const COLORS = [...new Map(PRODUCTS.flatMap((p) => p.colores).map((c) => [c.id, c])).values()];
+export const SIZES = [...new Set(PRODUCTS.flatMap((p) => p.talles))];
 
-export function matchesFilters(p: TelarProduct, filters: { categoria: string; talle: string; color: string; disponibilidad: string }): boolean {
+export function readFilters(params: URLSearchParams) {
+  const valid = (key: string, allowed: readonly string[]) => {
+    const value = params.get(key) ?? "";
+    return params.getAll(key).length === 1 && allowed.includes(value) ? value : "";
+  };
+  return {
+    categoria: valid("categoria", CATEGORIAS),
+    talle: valid("talle", SIZES),
+    color: valid("color", COLORS.map((c) => c.id)),
+    disponibilidad: valid("disponibilidad", Object.keys(AVAILABILITY_LABEL)),
+    vista: valid("vista", ["compacta"]),
+  };
+}
+
+export function filterQuery(params: URLSearchParams) {
+  return new URLSearchParams(Object.entries(readFilters(params)).filter(([, v]) => v)).toString();
+}
+
+type Filters = Omit<ReturnType<typeof readFilters>, "vista">;
+
+// Missing combinations are not out of stock: the garment was never offered in them.
+export function filteredStock(p: TelarProduct, { talle, color }: Pick<Filters, "talle" | "color">) {
+  const variants = p.stock.filter((v) => (!talle || v.size === talle) && (!color || v.color === color));
+  return variants.length ? variants.reduce((sum, v) => sum + v.qty, 0) : undefined;
+}
+
+export function matchesFilters(p: TelarProduct, filters: Filters): boolean {
   const { categoria, talle, color, disponibilidad } = filters;
   if (categoria && categoria !== p.categoria) return false;
-  const variants = p.stock.filter((v) => (!talle || v.size === talle) && (!color || v.color === color));
-  if (!variants.length) return false;
-  const qty = variants.reduce((sum, v) => sum + v.qty, 0);
+  const qty = filteredStock(p, filters);
+  if (qty === undefined) return false;
   if (!disponibilidad) return !(talle || color) || qty > 0;
-  return disponibilidad === (qty === 0 ? "agotado" : qty <= 3 ? "ultimas" : "en-stock");
+  return disponibilidad === availability(qty);
+}
+
+export const variantAt = (p: TelarProduct, color: string, size: string) =>
+  p.stock.find((v) => v.color === color && v.size === size);
+
+export function selectedVariant(p: TelarProduct, params: URLSearchParams): TelarVariant {
+  if (params.size !== 2) return p.stock[0];
+  return variantAt(p, params.get("color") ?? "", params.get("talle") ?? "") ?? p.stock[0];
+}
+
+export function guideSelection(params: URLSearchParams) {
+  const product = productById(params.get("prenda") ?? "");
+  if (!product || params.size !== 3) return undefined;
+  const variant = variantAt(product, params.get("color") ?? "", params.get("talle") ?? "");
+  return variant ? { product, variant } : undefined;
+}
+
+export function savedIds(raw: string | null): string[] {
+  if (!raw || raw.length > 2048) return [];
+  try {
+    const ids: unknown = JSON.parse(raw);
+    return Array.isArray(ids) ? [...new Set(ids.filter((id) => !!productById(id)))] : [];
+  } catch {
+    return [];
+  }
+}
+
+export function variantNotice(qty: number) {
+  if (!qty) return "Agotada en esta variante.";
+  if (qty === 1) return "Queda 1 unidad en el local.";
+  if (qty === 2) return "Quedan 2 unidades en el local.";
+  return `Disponible en el local: ${qty} unidades.`;
 }

@@ -1,0 +1,156 @@
+.cover {
+  display: grid;
+  grid-template-columns: repeat(12,minmax(0,1fr));
+  grid-template-rows: auto auto auto;
+  align-content: center;
+  position: relative;
+  padding-block: clamp(2rem,3.1vw,4.75rem) clamp(3.5rem,6vw,8rem);
+}
+.cover-title { grid-row: 1; grid-column: 1 / 8; align-self: end; z-index: 1; pointer-events: none }
+.cover-title h1 { margin: clamp(.85rem,1.65vw,2rem) 0 0 -.3vw }
+.cover-title .wordmark { width: 94% }
+.fold-index { grid-column: 1 / 6; width: 89%; align-self: center; padding-block: clamp(1.8rem,3.45vw,4rem) clamp(1.2rem,2.6vw,3rem) }
+.index-top, .index-lines button, .cover-actions, .caption, .caption a, .sheet-steps, .insert > span { display: flex; align-items: center }
+.index-top { justify-content: space-between; padding-bottom: .75rem; color: var(--muted) }
+.index-top h2 { letter-spacing: .125em }
+.index-lines { border-top: 1px solid var(--ink) }
+.index-lines button { width: 100%; text-align: left; min-height: clamp(3.7rem,5.25vw,6rem); gap: clamp(.9rem,1.45vw,1.8rem); border-bottom: 1px solid var(--line); transition: color .18s }
+.index-lines button > span:nth-child(2) { font-size: clamp(1.3rem,2.25vw,2.65rem); line-height: 1.1; font-weight: 500; letter-spacing: -.045em }
+.index-lines .icon { margin-left: auto; opacity: 0; translate: -8px 0; transition: opacity .18s, translate .18s var(--ease) }
+.index-lines button[aria-pressed=true] { color: var(--red) }
+.index-lines button[aria-pressed=true] > span:nth-child(2) { font: italic 400 clamp(2rem,3.6vw,4.1rem)/1 var(--serif); letter-spacing: -.03em }
+.index-lines button[aria-pressed=true] .icon { opacity: 1; translate: 0 }
+.cover-actions { grid-column: 1/6; gap: clamp(1rem,2vw,3rem); align-self: start; flex-wrap: wrap }
+.sheets { grid-area: 1/7/4/13; display: grid; align-content: center; justify-items: center; align-self: center; perspective: 1200px; padding-left: 7% }
+.folder { width: 87%; position: relative; aspect-ratio: 4/5; transform: rotateY(var(--tilt,0deg)); transition: transform .4s var(--ease); touch-action: pan-y pinch-zoom }
+.edge, .sheet, .cover-photo { position: absolute; inset: 0 }
+.edge { transform-origin: 20% 90%; box-shadow: 2px 3px 9px #31260917; animation: fan .8s var(--ease) }
+@keyframes fan { from { transform: translateX(0) rotate(0) } }
+.edge.back { transform: translate(5%,.3%) rotate(3.6deg); background: var(--weave), #d2cec1; border: 1px solid #c0b9a9 }
+.edge.front { transform: translate(2.5%,.5%) rotate(1.8deg); background: var(--weave), #efeae1; border: 1px solid #d7d0c1 }
+.sheet { transform-origin: 8% 30% }
+.cover-photo { display: block; box-shadow: 1px 4px 16px #35271612; background: var(--flax) }
+.cover-photo .photo { height: 100% }
+.cover-photo::before, .cover-photo::after, .cross::after, .cross::before { content: ""; position: absolute; width: 12px; height: 12px; border: solid var(--ink); pointer-events: none }
+.cover-photo::before { top: -8px; left: -8px; border-width: 1px 0 0 1px }
+.cover-photo::after { bottom: -8px; right: -8px; border-width: 0 1px 1px 0 }
+.cross::before { top: -8px; right: -8px; border-width: 1px 1px 0 0 }
+.cross::after { bottom: -8px; left: -8px; border-width: 0 0 1px 1px }
+.caption { position: absolute; top: calc(100% + 1.35rem); width: 100%; gap: 1rem; font-size: .91rem }
+.caption a { gap: .4rem; font-weight: 550 }
+.caption .label { color: var(--muted); font-size: .63rem }
+.insert {
+  width: 43%; position: absolute; left: -31%; bottom: 5%;
+  padding: 1.8% 1.8% 0; background: #fcfaf4;
+  transform: translateY(var(--lift,0)) rotate(-7deg);
+  box-shadow: 1px 2px 3px #20190620, 5px 12px 15px #4630191a;
+  transition: transform .4s var(--ease);
+}
+.insert .mount { overflow: hidden }
+.insert .photo { aspect-ratio: 1/1.08 }
+.insert > span { gap: .5rem; font-size: clamp(.62rem,.94vw,1rem); letter-spacing: -.02em; font-weight: 550; padding-block: 6% }
+.insert .label { color: var(--red); font-size: .85em }
+.insert .icon { margin-left: auto }
+.thread { position: absolute; width: 92%; left: -67%; bottom: 95%; color: var(--red); stroke: currentColor; stroke-width: 1.7; pointer-events: none; z-index: 2; overflow: visible }
+.thread path:first-child { stroke-dasharray: 1; animation: stitch .87s var(--ease) }
+@keyframes stitch { from { stroke-dashoffset: 1 } }
+.sheet-steps { gap: .5rem; margin: .55rem 4% -3.5rem auto; position: relative; z-index: 2; background: var(--paper) }
+.sheet-steps .label { letter-spacing: .06em; white-space: nowrap }
+@property --unfold { syntax: "<percentage>"; inherits: false; initial-value: 112% }
+.turn-in { z-index: 1; animation: unfurl .54s var(--ease) both }
+.turn-in .cover-photo {
+  animation: twill .53s var(--ease) both;
+  mask-image: linear-gradient(108deg,#000 calc(var(--unfold) - 12%),transparent var(--unfold)),
+    repeating-linear-gradient(78deg,#000 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(-26deg,#000 0 2px,transparent 2px 6px);
+}
+.turn-in .insert { animation: place .56s var(--ease) both }
+.turn-out { animation: fold .5s var(--ease) both }
+.turn-out .caption { visibility: hidden }
+@keyframes twill { from { --unfold: 0% } to { --unfold: 112% } }
+@keyframes unfurl { from { transform: rotateY(-15deg) rotate(3deg) translate(5%, 1%); clip-path: polygon(-50% -20%,10% -10%,-15% 120%,-50% 120%) } to { transform: none; clip-path: polygon(-50% -20%,120% -10%,120% 120%,-50% 120%) } }
+@keyframes fold { to { transform: rotate(5deg) translate(6%, -1%) scale(.96); opacity: 0 } }
+@keyframes place { from { transform: rotate(-13deg) translate(-8%, 5%) } }
+
+.chapter-intro, .diptych, .diptych figcaption, .diptych figcaption a { display: flex; justify-content: space-between; align-items: center }
+.chapter-intro { padding-block: clamp(1.5rem,3vw,3.5rem); border-top: 1px dashed var(--line); gap: 1rem; align-items: end; flex-wrap: wrap }
+.chapter-intro h2 { margin-top: 1.4rem; font-size: clamp(3rem,6.4vw,8rem) }
+.diptych { gap: 5vw; max-width: 2000px; margin-inline: auto }
+.diptych figure:first-child { width: 50% }
+.diptych figure:last-child { width: 35%; margin-right: 8% }
+.diptych figure > a { display: block; overflow: hidden }
+.diptych figure:first-child .photo { aspect-ratio: 1/1.05; object-position: top }
+.diptych figure:first-child figcaption { padding-left: var(--edge) }
+.diptych figcaption { margin-block: .7rem; gap: .5rem }
+.diptych figcaption a { flex: 1; gap: .7rem; font-weight: 550; letter-spacing: -.02em }
+.diptych figcaption a span:last-child { margin-left: auto; font-size: .95rem; white-space: nowrap }
+.pair-note { font-size: .86rem; margin-top: .5rem }
+.resources { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem }
+.resources h2 { max-width: 8em }
+.resources > div { border-top: 1px solid var(--ink) }
+.resources :is(a,button) { width: 100%; display: flex; gap: 1rem; font-size: clamp(1rem,1.5vw,1.65rem); letter-spacing: -.025em; text-align: left; align-items: center; padding-block: 1.2rem; border-bottom: 1px solid var(--line) }
+.resources .icon { margin-left: auto }
+.resources .label { color: var(--red) }
+@media (hover: hover) {
+  .index-lines button:hover, .caption a:hover, .resources :is(a,button):hover, .diptych a:hover { color: var(--red) }
+  .insert:hover { transform: rotate(-3deg) translateY(-3%) }
+  .diptych .photo { transition: scale .5s var(--ease) }
+  .diptych a:hover .photo { scale: 1.025 }
+}
+@media (min-width: 680px) and (max-width: 1020px) {
+  .cover { padding-bottom: 5rem }
+  .fold-index { width: 91% }
+  .fold-index button { min-height: 52px }
+  .caption { gap: .3rem; font-size: .835rem }
+  .caption .label, .insert .label, .sheet-steps .label { display: none }
+  .sheet-steps { gap: 0; margin-right: 1% }
+  .cover-actions { gap: 1.1rem }
+  .cover-actions .action { gap: .85rem; padding-inline: 1rem; min-height: 46px }
+  .cover-actions a { font-size: .83rem }
+  .thread { left: -49%; bottom: 95%; width: 74% }
+  .diptych figcaption .label { display: none }
+}
+@media (max-width: 679px) {
+  .cover { grid-template-columns: repeat(4,1fr); padding-block: 1.5rem 3rem }
+  .cover-title { grid-column: 1/-1 }
+  .cover-title h1 { margin-top: .65rem }
+  .cover-title .wordmark { width: 100% }
+  .cover-title .label { font-size: .65rem }
+  .sheets { grid-area: 2/1/3/-1; justify-items: end; padding: 0; margin: 1.5rem 0 .5rem }
+  .folder { width: min(69%, 305px); margin-right: 7% }
+  .insert { width: 51%; left: -33%; bottom: 8%; padding: 2% 2% 0 }
+  .insert > span { font-size: clamp(.625rem,2.55vw,.75rem); padding-block: 7%; gap: .2rem }
+  .insert .label { display: none }
+  .thread { bottom: 95%; left: -9%; width: 67%; stroke-width: 2.5 }
+  .sheet-steps { margin: .75rem -.5rem 0 auto; gap: 0 }
+  .sheet-steps .label { display: none }
+  .caption { width: 102%; top: calc(100% + 1.4rem); left: -34%; font-size: .835rem; gap: .4rem; white-space: nowrap }
+  .caption .label { font-size: .59rem }
+  .fold-index { grid-column: 1/-1; width: 100%; padding: 0 }
+  .index-top { display: none }
+  .index-lines { border: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: .65rem }
+  .index-lines button { border: none; border-top: 1px solid var(--line); min-height: 57px; align-content: center; display: grid; gap: .15rem; justify-content: start }
+  .index-lines button[aria-pressed=true] { border-color: var(--red) }
+  .index-lines button > span:nth-child(2), .index-lines button[aria-pressed=true] > span:nth-child(2) { font: 540 clamp(.75rem,3.4vw,1rem)/1.35 Archivo,sans-serif; letter-spacing: -.035em }
+  .index-lines .icon { display: none }
+  .index-lines .label { font-size: .62rem }
+  .cover-actions { grid-column: 1/-1; justify-content: space-between; margin-top: .75rem }
+  .cover-actions a { font-size: .865rem }
+  .cover-actions .action { min-height: 46px; padding-inline: 1rem; gap: 1rem }
+  .chapter-intro { gap: .15rem }
+  .chapter-intro h2 { margin-top: .8rem }
+  .diptych { display: block }
+  .diptych figure:first-child { width: 100% }
+  .diptych figure:first-child figcaption { padding-right: var(--edge) }
+  .diptych figure:last-child { width: 82%; margin: 2rem var(--edge) 0 auto }
+  .diptych figcaption a { font-size: .9rem; flex-wrap: wrap; gap: .5rem }
+  .diptych figcaption a span:last-child { font-size: .83rem }
+  .resources { grid-template-columns: 1fr }
+  .resources h2 { max-width: 100% }
+}
+@media (max-width: 369px) {
+  .caption .label { display: none }
+  .cover-actions { gap: .4rem }
+  .cover-actions .action { padding-inline: .8rem; gap: .6rem }
+  .diptych figcaption .label { display: none }
+}

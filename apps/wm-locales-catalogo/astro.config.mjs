@@ -8,6 +8,8 @@ import { appConfig } from "../../scripts/site-config.mjs";
 
 export default defineConfig({
   ...appConfig("locales-catalogo"),
+  // Keep the kit snapshot at public/404.html without shadowing the branded route.
+  publicDir: "./static",
   server: { port: 3028, host: true },
   preview: { port: 3028, host: true },
   vite: {

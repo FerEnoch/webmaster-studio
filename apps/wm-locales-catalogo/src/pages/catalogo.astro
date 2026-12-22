@@ -1,111 +1,91 @@
 ---
 import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
 import ProductPhoto from "../components/ProductPhoto.astro";
+import Save from "../components/Save.astro";
 import { appUrl } from "@lib/urls";
-import { AVAILABILITY_LABEL, CATEGORIAS, PRODUCTS, availabilityOf, formatPrice } from "@lib/products";
+import { AVAILABILITY_LABEL, CATEGORIAS, COLORS, PRODUCTS, SIZES, formatPrice, stockLabel, totalStock } from "@lib/products";
+import "../styles/catalog.css";
 
-const nav = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo", href: "/catalogo" },
-  { label: "Colecciones", href: "/colecciones" },
-  { label: "Guía de talles", href: "/guia-de-talles" },
-  { label: "Contacto", href: "/contacto" },
+const groups = [
+  { id: "categoria", label: "Categoría", all: "Todas", options: CATEGORIAS.map(c => [c, c]) },
+  { id: "talle", label: "Talle", all: "Todos", options: SIZES.map(t => [t,t]) },
+  { id: "color", label: "Color", all: "Todos", options: COLORS.map(c => [c.id,c.nombre]) },
+  { id: "disponibilidad", label: "Disponibilidad", all: "Todas", options: Object.entries(AVAILABILITY_LABEL) },
 ];
-const colores = [...new Map(PRODUCTS.flatMap((p) => p.colores).map((c) => [c.id, c])).values()];
-const talles = [...new Set(PRODUCTS.flatMap((p) => p.talles))];
 ---
-
-<Base
-  title="Catálogo · Telar"
-  description="Catálogo completo de Telar con filtros por categoría, talle, color y disponibilidad."
-  nav={nav}
->
-  <div class="wm-container" style="padding-block:2rem 3rem">
-    <p class="wm-kicker">Catálogo</p>
-    <h1 class="wm-display" style="font-size:clamp(2.2rem,5vw,3.6rem);margin:.6rem 0">Las ocho prendas, sin vueltas</h1>
-    <p class="wm-muted" style="max-width:44rem">Filtrá por lo que importa: si hay en tu talle y en tu color. La disponibilidad es por variante y se actualiza con cada reposición del local. Las fotos son de referencia.</p>
-
-    <form class="wm-filters" id="filtros" aria-label="Filtros del catálogo">
-      <label>Categoría
-        <select name="categoria" data-filtro="categoria">
-          <option value="">Todas</option>
-          {CATEGORIAS.map((c) => (<option value={c}>{c}</option>))}
-        </select>
-      </label>
-      <label>Talle
-        <select name="talle" data-filtro="talle">
-          <option value="">Todos</option>
-          {talles.map((t) => (<option value={t}>{t}</option>))}
-        </select>
-      </label>
-      <label>Color
-        <select name="color" data-filtro="color">
-          <option value="">Todos</option>
-          {colores.map((c) => (<option value={c.id}>{c.nombre}</option>))}
-        </select>
-      </label>
-      <label>Disponibilidad
-        <select name="disponibilidad" data-filtro="disponibilidad">
-          <option value="">Toda</option>
-          <option value="en-stock">En stock</option>
-          <option value="ultimas">Últimas unidades</option>
-          <option value="agotado">Agotado</option>
-        </select>
-      </label>
-    </form>
-    <p class="wm-muted" role="status" data-filtro-cuenta aria-live="polite"></p>
-
-    <div class="wm-grid" data-productos>
-      {PRODUCTS.map((p) => {
-        const disp = availabilityOf(p);
-        return (
-          <article
-            class="wm-card"
-            data-producto={p.id}
-          >
-            <ProductPhoto photo={p.photo} />
-            <div class="wm-card__body">
-              <span class="wm-badge" data-insignia>{AVAILABILITY_LABEL[disp]}</span>
-              <h3 class="wm-display">{p.nombre}</h3>
-              <p>{p.categoria} · {p.colores.map((c) => c.nombre).join(" · ")}</p>
-              <p class="wm-price">{formatPrice(p.precio)}</p>
-              <a class="wm-link" href={appUrl(`/producto/${p.id}`)}>Ver ficha completa →</a>
-            </div>
-          </article>
-        );
-      })}
+<Base title="Catálogo · TELAR" description="Ocho prendas con precios finales en pesos argentinos. Consulta de disponibilidad por categoría, talle y color.">
+  <div class="shell page archive">
+    <div class="page-head">
+      <h1>Catálogo</h1>
+      <p class="muted">Venta exclusiva en el local. Precios finales con IVA incluido.<br />Fotografías de referencia y stock de demostración.</p>
     </div>
-    <p class="wm-empty" data-filtro-vacio hidden>Ninguna prenda coincide con esos filtros. Probá con otra combinación.</p>
+    <div class="archive-tools interactive">
+      <button class="filters-toggle" type="button" aria-controls="filtros" aria-expanded="true" data-toggle-filters>
+        <svg width="21" height="19" viewBox="0 0 21 19" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true">
+          <path d="M0 5h6m5 0h10M0 14h11m5 0h5"/><circle cx="8.5" cy="5" r="2.5"/><circle cx="13.5" cy="14" r="2.5"/>
+        </svg>
+        <span data-criteria>Filtros (0)</span>
+      </button>
+      <p role="status" data-filtro-cuenta aria-live="polite" aria-atomic="true">8 de 8 prendas</p>
+      <div class="density" role="group" aria-label="Vista del catálogo">
+        <button data-view="" type="button" aria-pressed="true" aria-label="Vista editorial"><Icon name="grid" size={16} /><span>Editorial</span></button>
+        <button data-view="compacta" type="button" aria-pressed="false" aria-label="Vista compacta"><Icon name="list" size={18} /><span>Compacta</span></button>
+      </div>
+    </div>
+    <form class="interactive filters" id="filtros" aria-label="Filtros del catálogo" autocomplete="off">
+      {groups.map(({id, label, all, options}) => (
+        <label>
+          <span class="label">{label}</span>
+          <span class="select-wrap">
+            {id === "color" && <i data-swatch aria-hidden="true"></i>}
+            <select name={id} data-filtro={id}>
+              <option value="">{all}</option>
+              {options.map(([value, title]) => <option value={value} style={id === "color" ? `--swatch:${COLORS.find(c => c.id === value)?.hex}` : undefined}>{title}</option>)}
+            </select>
+            <Icon name="chevron" size={16} />
+          </span>
+        </label>
+      ))}
+      <div class="filter-actions">
+        <button type="button" data-reset class="underline">Limpiar todo</button>
+        <button type="button" data-apply class="action">Ver resultados <Icon name="arrow" size={17} /></button>
+      </div>
+    </form>
+    <div data-chips class="criteria" hidden></div>
+    <div class="catalogue" data-productos>
+      {PRODUCTS.map((p, i) => (
+        <article data-producto={p.id} id={p.id} class="sample">
+          <div class="sample-image" style={`view-transition-name: foto-${p.id}`}>
+            <ProductPhoto photo={p.photo} priority={i === 0} sizes="(min-width: 1700px) 540px, (min-width: 900px) 30vw, (min-width: 370px) 46vw, 90vw" />
+          </div>
+          <div class="sample-info">
+            <div class="sample-line">
+              <span class="label ref" style={`view-transition-name: etiqueta-${p.id}`}>N.º 0{i + 1}</span>
+              <span data-insignia data-empty={totalStock(p) === 0}>{stockLabel(totalStock(p))}</span>
+              <Save product={p} compact />
+            </div>
+            <h2>{p.nombre}</h2>
+            <p class="wm-price">{formatPrice(p.precio)}</p>
+            <p class="sample-desc">{p.descripcion}</p>
+            <p class="sample-colors">{p.colores.map(c => <span><i style={`--swatch:${c.hex}`} aria-hidden="true"></i>{c.nombre}</span>)}</p>
+            <p class="sample-sizes">Talles: {p.talles.join(" · ")}</p>
+            <p class="match" data-match hidden></p>
+            <a class="to-product" href={appUrl(`/producto/${p.id}`)}>Ver ficha completa →</a>
+          </div>
+        </article>
+      ))}
+    </div>
+    <div class="archive-empty" data-filtro-vacio hidden>
+      <h2>Ninguna prenda coincide con estos filtros.</h2>
+      <p class="muted" data-reason></p>
+      <button type="button" class="action" data-reset>Limpiar filtros <Icon name="arrow" /></button>
+    </div>
+    <div class="end-link"><a class="underline" href={appUrl("/guia-de-talles")}>Guía de talles <Icon name="diagonal" size={13} /></a></div>
   </div>
-
   <script>
-    import { matchesFilters, productById } from "@lib/products";
-    const form = document.getElementById("filtros");
-    const cards = [...document.querySelectorAll("[data-producto]")];
-    const cuenta = document.querySelector("[data-filtro-cuenta]");
-    const vacio = document.querySelector("[data-filtro-vacio]");
-    if (!(form instanceof HTMLFormElement) || !cuenta || !(vacio instanceof HTMLElement)) {
-      throw new Error("Filtros no disponibles");
-    }
-    const get = (n: string): string =>
-      form.querySelector<HTMLSelectElement>(`[data-filtro="${n}"]`)?.value ?? "";
-    const apply = (): void => {
-      const categoria = get("categoria");
-      const talle = get("talle");
-      const color = get("color");
-      const disp = get("disponibilidad");
-      let n = 0;
-      for (const card of cards) {
-        if (!(card instanceof HTMLElement)) continue;
-        const product = productById(card.dataset.producto ?? "");
-        const ok = !!product && matchesFilters(product, { categoria, talle, color, disponibilidad: disp });
-        card.hidden = !ok;
-        if (ok) n++;
-      }
-      cuenta.textContent = `${n} de ${cards.length} prendas`;
-      vacio.hidden = n !== 0;
-    };
-    form.addEventListener("change", apply);
-    apply();
+    import { onPage } from "@lib/page";
+    import { bindCatalogue } from "@lib/catalogue";
+    onPage(bindCatalogue);
   </script>
 </Base>

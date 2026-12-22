@@ -1,33 +1,41 @@
 ---
 import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
 import { appUrl } from "@lib/urls";
-
-const nav = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo", href: "/catalogo" },
-  { label: "Colecciones", href: "/colecciones" },
-  { label: "Guía de talles", href: "/guia-de-talles" },
-  { label: "Contacto", href: "/contacto" },
-];
+import "../styles/info.css";
 ---
-
-<Base
-  title="Contacto · Telar"
-  description="Dónde está Telar, horarios y cómo reservar una prenda del catálogo."
-  nav={nav}
->
-  <div class="wm-container" style="padding-block:2rem 3rem;max-width:60rem">
-    <p class="wm-kicker">Contacto</p>
-    <h1 class="wm-display" style="font-size:clamp(2.2rem,5vw,3.6rem);margin:.6rem 0">Vení a probarte</h1>
-    <p class="wm-muted">Telar es un local con catálogo online: elegís acá y te probás allá. Si viste una prenda que te gusta, avisanos y te la guardamos 48 horas.</p>
-    <ul style="display:grid;gap:.6rem;padding:0;list-style:none">
-      <li><strong>Dirección:</strong> Gorriti 4380, Palermo, Buenos Aires.</li>
-      <li><strong>Horarios:</strong> lunes a sábado de 10 a 20 h.</li>
-      <li><strong>Teléfono:</strong> +54 11 4832-1188.</li>
-      <li><strong>Correo:</strong> hola@telar.ejemplo.</li>
-    </ul>
-    <p style="display:flex;gap:.8rem;flex-wrap:wrap">
-      <a class="wm-btn wm-btn--ghost" href={appUrl("/catalogo")}>Volver al catálogo</a>
-    </p>
+<Base title="Contacto y horarios · TELAR" description="Atención en el local de lunes a sábado. Cómo consultar el stock de demostración y revisar las prendas guardadas.">
+  <div class="shell page visit">
+    <div class="visit-copy">
+      <p class="label kicker">Contacto · Demo</p>
+      <h1>Visita al <em>local</em></h1>
+      <p class="lead">La venta y la prueba de prendas se realizan en el local. El catálogo permite comparar opciones antes de la visita.</p>
+      <div class="hours stitched">
+        <span class="label">Horario de atención</span>
+        <p>Lunes a sábado</p>
+        <p>10 a 20 h</p>
+      </div>
+      <div class="visit-actions">
+        <a href={appUrl("/catalogo")} class="action">Ver catálogo <Icon name="arrow" /></a>
+        <button type="button" data-board-open class="underline interactive" aria-haspopup="dialog">Ver selección <Icon name="saved" size={15}/></button>
+      </div>
+    </div>
+    <figure>
+      <img src={appUrl("/media/telar-editorial.webp")} width="1000" height="1170" alt="Percheros con ropa clara y terracota junto a una planta" fetchpriority="high" />
+      <figcaption>Imagen de referencia · Thom Bradley</figcaption>
+    </figure>
+    <section class="visit-info divider">
+      <h2>Antes de la visita</h2>
+      <div>
+        <h3>Disponibilidad</h3>
+        <p>La ficha indica cuántas unidades hay de cada talle y color. Las cantidades y los horarios son ilustrativos. No hay un canal de atención activo.</p>
+        <a href={appUrl("/guia-de-talles")} class="underline">Consultar la guía de talles <Icon name="diagonal" size={13}/></a>
+      </div>
+      <div>
+        <h3>Cambios en el local</h3>
+        <p>El plazo de cambio por talle o color es de 30 días. Se necesita el ticket y la prenda sin uso con su etiqueta.</p>
+        <a href={appUrl("/legal")} class="underline">Condiciones del catálogo <Icon name="diagonal" size={13}/></a>
+      </div>
+    </section>
   </div>
 </Base>
