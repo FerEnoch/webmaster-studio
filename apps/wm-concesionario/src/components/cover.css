@@ -1,0 +1,597 @@
+.cover {
+  position: relative;
+  isolation: isolate;
+  background: #101114;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
+.cover-inner {
+  min-height: clamp(584px, min(51vw, 79svh), 970px);
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.hero-copy {
+  align-self: center;
+  position: relative;
+  padding-block: 4.25vw 3.8vw;
+}
+.hero-copy .eyebrow {
+  letter-spacing: 0.15em;
+  color: var(--yellow);
+  font-size: clamp(0.73rem, 0.91vw, 1rem);
+  margin-bottom: 1.7vw;
+}
+.hero-copy .eyebrow span {
+  opacity: 0.58;
+}
+.hero-copy h1 {
+  width: max-content;
+  font-size: clamp(90px, 10.5vw, 200px);
+  letter-spacing: -0.022em;
+  line-height: 1.09;
+  transform: skew(-7deg);
+  margin-left: 0.02em;
+}
+.hero-copy h1.long {
+  font-size: clamp(58px, 6.8vw, 136px);
+  max-width: 7.2em;
+  text-wrap: balance;
+}
+.hero-copy .version {
+  font-size: clamp(22px, 2.12vw, 44px);
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  font-weight: 510;
+  margin-top: 10px;
+  color: #d5d7d8;
+}
+.hero-price {
+  font-size: clamp(22px, 1.95vw, 38px);
+  letter-spacing: -0.023em;
+  font-weight: 690;
+  margin-top: clamp(24px, 3.05vw, 56px);
+}
+.hero-price span {
+  font: 500 0.52em var(--mono);
+  color: #bdbfc1;
+  letter-spacing: 0.035em;
+}
+.hero-copy .row {
+  margin-top: 17px;
+  gap: 10px;
+}
+.hero-caption {
+  font-size: 0.8rem;
+  color: #c7cace;
+  margin-top: 14px;
+  line-height: 1.4;
+}
+.hero-copy .btn {
+  min-width: clamp(160px, 12vw, 234px);
+  justify-content: space-between;
+}
+.cover .actions button {
+  width: 52px;
+  height: 52px;
+  border-color: #ffffff60;
+}
+.cover .actions {
+  gap: 10px;
+}
+.arriving,
+.leaving,
+.set,
+.road,
+.road:after,
+.set:after,
+.wall,
+.asphalt {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.leaving {
+  z-index: -2;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .leaving {
+    opacity: 1;
+  }
+}
+.wall {
+  bottom: 36%;
+  overflow: hidden;
+  background:
+    linear-gradient(107deg, #0c0d10 9%, #111215d9 29%, #36383c33 55%, #292a2d00 74%),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(14.4vw - 2px),
+      #090a0c4d calc(14.4vw - 2px) calc(14.4vw - 1px),
+      #fff2 calc(14.4vw - 1px) 14.4vw
+    ),
+    linear-gradient(0deg, #1c1e22 0%, transparent 24%, transparent 65%, #080a0c77),
+    radial-gradient(ellipse 58% 130% at 73% 78%, #c3c7cb 0, #797f86 42%, #303337 78%, #131517);
+}
+.wall:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    116deg,
+    transparent 0 45%,
+    #fff1 45.2%,
+    transparent 57%,
+    #12141726 57.2%,
+    transparent 70%
+  );
+  opacity: 0.8;
+}
+.wall i {
+  position: absolute;
+  right: 7%;
+  height: 142%;
+  top: -16%;
+  transform: skewX(-27deg);
+  width: clamp(5px, 0.5vw, 11px);
+  background: #f9f9f5;
+  box-shadow:
+    0 0 8px 1px #fff9,
+    0 0 42px 5px #fff6,
+    0 0 115px 20px #fffffc38;
+}
+.wall i:nth-child(2) {
+  right: 12%;
+}
+.wall i:nth-child(3) {
+  right: 17%;
+}
+.asphalt {
+  top: 64%;
+  background:
+    linear-gradient(0deg, #101114 2%, #10111470 42%, #10111400 87%, #0b0e10aa),
+    radial-gradient(ellipse 55% 105% at 76% 10%, #888d91, #42464b 54%, #181a1d 95%);
+  overflow: hidden;
+}
+.asphalt:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-conic-gradient(
+      from 96deg at 65% -78%,
+      transparent 0deg 16.7deg,
+      #16171960 16.8deg 16.89deg,
+      transparent 17deg 22deg
+    ),
+    linear-gradient(174deg, transparent 0 45%, #191b20 45.3%, transparent 45.5%);
+  opacity: 0.56;
+}
+.set:after {
+  content: "";
+  z-index: 0;
+  background:
+    linear-gradient(90deg, #0d0e10 0%, #0d0e10df 13%, #0d0e10a0 29%, transparent 54%),
+    linear-gradient(0deg, #101114 0%, transparent 18%, transparent 78%, #080b0d30);
+}
+.set:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--texture);
+  opacity: 0.095;
+  mix-blend-mode: overlay;
+}
+.vehicle {
+  position: absolute;
+  right: max(2.3%, (100vw - 1780px)/2);
+  bottom: 27%;
+  width: min(66%, 1210px);
+  z-index: 1;
+}
+.vehicle img {
+  position: relative;
+  width: 100%;
+  filter: brightness(0.96) contrast(1.07);
+}
+.vehicle:before,
+.vehicle:after {
+  content: "";
+  position: absolute;
+  bottom: -3%;
+  width: 100%;
+  height: 18%;
+  background: radial-gradient(ellipse closest-side, #030406 66%, transparent 100%);
+  filter: blur(6px);
+  z-index: -1;
+}
+.vehicle:after {
+  height: 9%;
+  bottom: -1%;
+  background: radial-gradient(ellipse 52% 50%, #030406 75%, transparent);
+  filter: blur(2px);
+}
+.vehicle img.mirror {
+  position: absolute;
+  z-index: -2;
+  top: 92%;
+  transform: scaleY(-0.72);
+  transform-origin: center 50%;
+  translate: 0 -14%;
+  opacity: 0.3;
+  filter: blur(3px);
+  mask-image: linear-gradient(to top, #111, transparent 47%);
+}
+.road {
+  background: #101114;
+}
+.road img {
+  width: 82%;
+  margin-left: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 59%;
+}
+.road-golf img {
+  width: 74%;
+  object-position: 42% 55%;
+}
+.road:after {
+  content: "";
+  z-index: 1;
+  background:
+    linear-gradient(90deg, #101114 19%, #101114dd 29%, #10111430 53%, transparent 73%),
+    linear-gradient(0deg, #0c0d10 1%, #0c0d10b8 13%, transparent 46%);
+}
+@media (min-width: 821px) {
+  .road img {
+    --fade: 21%;
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade));
+  }
+  .road-model-3 img,
+  .road-expedition img {
+    mask-image:
+      linear-gradient(to right, transparent, #000 var(--fade)), linear-gradient(to top, transparent, #000 12%);
+    mask-composite: intersect;
+  }
+  .road-model-3 img {
+    height: calc(100% - clamp(96px, 8.4vw, 164px) + 12px);
+    object-position: 50% 90%;
+  }
+  .road-expedition img {
+    --fade: 8%;
+    width: 59%;
+    height: 94%;
+    object-position: left 72%;
+  }
+  .road-expedition:after {
+    background:
+      linear-gradient(90deg, #101114 32%, transparent 54%),
+      linear-gradient(0deg, #0c0d10 1%, #0c0d10be 12%, transparent 38%);
+  }
+  .road:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(ellipse 55% 50% at 23% 22%, #101114b3 15%, #10111466 50%, transparent 80%);
+  }
+}
+@media (min-width: 821px) and (max-width: 960px) {
+  .road-golf img {
+    object-position: 25% 55%;
+  }
+}
+.hero-rail,
+.hero-data,
+.pager,
+.ticks,
+.round {
+  display: flex;
+  align-items: center;
+}
+.hero-rail {
+  position: relative;
+  justify-content: space-between;
+  min-height: clamp(96px, 8.4vw, 164px);
+  border-top: 1px solid #ffffff38;
+}
+.hero-data > div {
+  position: relative;
+  padding: 0 2.5vw 0 calc(2.5vw + 38px);
+  border-left: 1px solid #ffffff3d;
+}
+.hero-data > div:first-child {
+  border-left: 0;
+  padding-left: 38px;
+}
+.hero-data dt {
+  color: #c8cace;
+  font-size: 0.71rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  line-height: 1.25;
+}
+.hero-data svg {
+  position: absolute;
+  top: 50%;
+  margin-left: -38px;
+  transform: translateY(-50%);
+  color: var(--yellow);
+  stroke-width: 1.4;
+}
+.hero-data dd {
+  font-weight: 640;
+  font-size: clamp(17px, 1.4vw, 27px);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  margin-top: 5px;
+}
+.pager {
+  gap: 14px;
+  font: 14px var(--mono);
+  color: #bcbfc3;
+}
+.page-number {
+  color: var(--yellow);
+  font-size: 18px;
+}
+.ticks {
+  gap: 4px;
+}
+.ticks button {
+  width: clamp(25px, 2.45vw, 50px);
+  height: 44px;
+  display: flex;
+  align-items: center;
+}
+.ticks button:after {
+  content: "";
+  height: 3px;
+  flex: 1;
+  background: #606369;
+  transition: background 0.2s;
+}
+.ticks button:is(:hover, [aria-pressed="true"]):after {
+  background: var(--yellow);
+}
+.round {
+  justify-content: center;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  color: var(--paper);
+  border: 1px solid #ffffff70;
+}
+.round:first-of-type {
+  margin-left: 1vw;
+}
+.round:hover {
+  color: var(--ink);
+  background: var(--yellow);
+  border-color: var(--yellow);
+}
+@media (min-width: 1101px) and (min-aspect-ratio: 5/3) {
+  .vehicle {
+    bottom: 24%;
+  }
+  .hero-copy h1 {
+    font-size: min(10vw, 192px);
+  }
+}
+@media (max-width: 1100px) {
+  .cover-inner {
+    min-height: 540px;
+  }
+  .hero-copy h1 {
+    font-size: 10.5vw;
+  }
+  .vehicle {
+    width: 65%;
+    right: 1%;
+    bottom: 30%;
+  }
+  .hero-data > div,
+  .hero-data > div:first-child {
+    padding-inline: 1.65vw;
+  }
+  .hero-data > div:first-child {
+    padding-left: 0;
+  }
+  .hero-data svg {
+    display: none;
+  }
+  .pager {
+    gap: 10px;
+  }
+}
+@media (max-width: 820px) {
+  .cover-inner {
+    min-height: 0;
+    padding-top: 30px;
+  }
+  .hero-copy {
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .hero-copy .eyebrow,
+  .hero-copy .version,
+  .hero-copy h1 {
+    grid-column: 1/-1;
+  }
+  .hero-copy h1,
+  .hero-copy h1.long {
+    font-size: clamp(56px, 12vw, 94px);
+    max-width: 100%;
+  }
+  .hero-copy h1.long {
+    font-size: clamp(30px, 7.7vw, 62px);
+    line-height: 1.67;
+  }
+  .hero-copy .version {
+    margin-top: 5px;
+    font-size: clamp(18px, 4vw, 24px);
+    margin-bottom: clamp(196px, 51vw, 385px);
+  }
+  .hero-copy .row,
+  .hero-price {
+    margin: 0;
+    align-self: center;
+  }
+  .hero-caption {
+    grid-column: 1/-1;
+    font-size: 0.78rem;
+  }
+  .hero-rail {
+    margin-top: 24px;
+    min-height: 86px;
+  }
+  .vehicle {
+    width: 98%;
+    right: 1%;
+    bottom: calc(207px + 5vw);
+  }
+  .wall {
+    bottom: calc(207px + 9vw);
+    background: radial-gradient(ellipse at 66% 103%, #b8c1ca, #515760 39%, #111316 77%);
+  }
+  .asphalt {
+    top: auto;
+    height: calc(207px + 9vw);
+  }
+  .set:after {
+    background: linear-gradient(0deg, #101114 17%, transparent 41%, transparent 61%, #101114d9 98%);
+  }
+  .wall i {
+    right: 2%;
+    top: 2%;
+    width: 4px;
+  }
+  .wall i:nth-child(2) {
+    right: 8%;
+  }
+  .wall i:nth-child(3) {
+    right: 14%;
+  }
+  .road img,
+  .road-golf img {
+    position: absolute;
+    top: 12%;
+    width: 100%;
+    height: 66%;
+    object-position: 60% 60%;
+  }
+  .road:after {
+    background: linear-gradient(#101114 13%, #101114ba 25%, transparent 43%, transparent 55%, #101114 78%);
+  }
+  .hero-data dt {
+    font-size: 10px;
+  }
+  .hero-data dd {
+    font-size: 15px;
+  }
+}
+@media (max-width: 680px) {
+  .hero-copy {
+    display: block;
+  }
+  .hero-copy .eyebrow {
+    margin-bottom: 9px;
+    font-size: 11px;
+  }
+  .hero-copy h1 {
+    font-size: 19.7vw;
+  }
+  .hero-copy h1.long {
+    font-size: 10.8vw;
+    line-height: 1.98;
+  }
+  .hero-copy .version {
+    margin-bottom: clamp(155px, 49vw, 300px);
+  }
+  .hero-copy .row {
+    margin-top: 14px;
+    flex-wrap: nowrap;
+  }
+  .hero-copy .btn {
+    flex: 1;
+    min-width: 0;
+  }
+  .hero-rail {
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 22px;
+    padding: 18px 0 15px;
+    gap: 17px;
+  }
+  .pager {
+    gap: 12px;
+  }
+  .round {
+    width: 44px;
+    height: 44px;
+  }
+  .ticks {
+    flex: 1;
+  }
+  .ticks button {
+    flex: 1;
+  }
+  .hero-data {
+    justify-content: space-between;
+  }
+  .hero-data > div,
+  .hero-data > div:first-child {
+    padding-inline: 0;
+    width: 33%;
+    padding-left: 4vw;
+  }
+  .hero-data > div:first-child {
+    padding-left: 0;
+    width: 26%;
+  }
+  .hero-data > div:nth-child(2) {
+    width: 43%;
+  }
+  .hero-data dt {
+    font-size: 9px;
+  }
+  .hero-data dd {
+    font-size: clamp(14px, 4vw, 17px);
+  }
+  .vehicle {
+    bottom: calc(309px + 7vw);
+    width: 101%;
+    right: -0.5%;
+  }
+  .wall {
+    bottom: calc(309px + 12vw);
+  }
+  .asphalt {
+    height: calc(309px + 12vw);
+  }
+  .set:after {
+    background: linear-gradient(to top, #101114 0 277px, transparent 387px, transparent 64%, #101114b8);
+  }
+  .road img,
+  .road-golf img {
+    top: 90px;
+    height: calc(100% - 350px);
+    object-position: 60% 60%;
+  }
+  .road-golf img {
+    object-position: 35% 60%;
+  }
+  .road:after {
+    background:
+      linear-gradient(to top, #101114 0 262px, transparent 342px),
+      linear-gradient(to bottom, #101114 0 90px, #101114b3 calc(94px + 18vw), transparent calc(102px + 29vw));
+  }
+}
+@media (max-width: 820px) {
+  .road-expedition img {
+    object-position: left 60%;
+  }
+}

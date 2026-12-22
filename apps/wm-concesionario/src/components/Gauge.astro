@@ -1,0 +1,37 @@
+---
+interface Props {
+  label: string;
+  value: string;
+  amount: number;
+  limit: number;
+}
+const { label, value, amount, limit } = Astro.props;
+const pct = (100 * amount) / limit;
+const ticks = Array.from({ length: 41 }, (_, i) => i);
+---
+
+<div class="gauge">
+  <svg viewBox="0 0 220 120" fill="none" aria-hidden="true">
+    <path d="M14 110a96 96 0 0 1 192 0" stroke="#41474d" stroke-width="7"></path>
+    <path
+      data-gauge
+      d="M14 110a96 96 0 0 1 192 0"
+      pathLength="100"
+      stroke="var(--yellow)"
+      stroke-width="7"
+      stroke-dasharray="100"
+      stroke-dashoffset={100 - pct}></path>
+    {
+      ticks.map((i) => (
+        <path
+          d={i % 5 ? "M23 110h4" : "M23 110h9"}
+          transform={`rotate(${i * 4.5} 110 110)`}
+          stroke="#c7c8c9"
+          stroke-width={i % 5 ? 1 : 2}
+        />
+      ))
+    }
+  </svg>
+  <dl><dt>{label}</dt><dd>{value}</dd></dl>
+  <span aria-hidden="true">0</span><span aria-hidden="true">{limit.toLocaleString("es-AR")}</span>
+</div>
