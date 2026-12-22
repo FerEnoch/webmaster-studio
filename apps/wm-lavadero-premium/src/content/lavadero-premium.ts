@@ -9,13 +9,14 @@
  * La seña es el 20% y el ticket final muestra ese monto, no el total.
  */
 
-import { img, pex, poster, video } from "@lib/media";
+import { img } from "@lib/media";
 import { RUBROS } from "@lib/rubros";
 import type { CatalogItem, Contact, Legal, RubroContent, Section } from "@lib/types";
 
 const rubro = RUBROS.find((r) => r.id === "lavadero-premium")!;
 
-export type LavaderoContent = Omit<RubroContent, "legal" | "contact" | "jsonLd"> & {
+export type LavaderoContent = Omit<RubroContent, "hero" | "legal" | "contact" | "jsonLd"> & {
+  hero: Pick<RubroContent["hero"], "title" | "subtitle" | "cta" | "live">;
   legal: Omit<Legal, "cuit" | "address" | "email" | "phone">;
   contact: Pick<Contact, "hours">;
 };
@@ -323,15 +324,6 @@ const paquetesSection: Section = {
   items: paquetes,
 };
 
-const barSection: Section = {
-  id: "bar",
-  kicker: "La barra",
-  title: "Café y carta de bar",
-  body: "El lavado incluye un café de especialidad durante el turno. La carta ofrece panadería, cocina y bebidas con y sin alcohol.",
-  layout: "list",
-  items: carta,
-};
-
 const faq: Section = {
   id: "faq",
   title: "Preguntas frecuentes",
@@ -397,20 +389,12 @@ export const lavadero: LavaderoContent = {
     { label: "Legal", href: "/legal" },
   ],
   hero: {
-    kicker: "Lavado y cuidado de pintura",
     title: ["Detailing", "y café de especialidad"],
     subtitle: "El turno incluye lavado a mano y un café de especialidad en la barra.",
     cta: { label: "Reservar lavado", href: "/reservar" },
-    secondaryCta: { label: "Armar mi tratamiento", href: "/servicios" },
-    video: {
-      src: video(47833),
-      poster: poster(47833),
-      alt: "Detalle de pulido sobre la pintura en el box de GLOSS & GLASS (imagen de demostración).",
-      isVideo: true,
-    },
     live: { label: "Abierto ahora", count: 4, min: 2, max: 6, unit: "mesas libres", interval: 4200 },
   },
-  sections: [lavados, serviciosSection, paquetesSection, barSection, faq],
+  sections: [lavados, serviciosSection, paquetesSection, faq],
   conversion: {
     id: "reserva",
     kicker: "Reserva de demostración",
@@ -478,11 +462,6 @@ export const lavadero: LavaderoContent = {
 /** Fotos de la app (pool verificado de `media.ts`). */
 export const fotos = {
   tunel: img("1626668893632-6f3a4466d22f", 1200),
-  box: img("1590362891991-f776e747a588", 1200),
-  garage: img("1492144534655-ae79c964c9d7", 1200),
-  tecnico: img("1625047509248-ec889cbff17f", 1200),
-  /** Blanco descapotable en calle urbana (Pexels 18542767): tamaño Compacto premium, sin reusar el Fiat de concesionario. */
-  chico: pex(18542767, 900),
   barra: img("1517248135467-4c7edcad34c4", 1200),
   medialunas: img("1530610476181-d83430b64dcd", 900),
   brindis: img("1470337458703-46ad1756a187", 900),

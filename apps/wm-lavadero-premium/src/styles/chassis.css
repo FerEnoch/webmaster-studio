@@ -70,7 +70,7 @@ a:is(.gg-btn, .wm-btn)::after { content: "↗" / ""; font-size: 0.95em; flex: no
 }
 .gg-text-link:hover { text-decoration-color: currentColor; }
 
-.gg-tag, .wm-chip {
+.wm-chip {
   display: inline-flex;
   align-items: center;
   padding: 0.25rem 0.55rem;
@@ -90,35 +90,6 @@ main :is(input, textarea) { accent-color: var(--gg-aqua); }
 main label:has(:is(input, textarea):focus-visible) { outline: 2px solid var(--gg-aqua); outline-offset: 3px; }
 main dl dd { overflow-wrap: anywhere; }
 #contenido:focus { outline: none; } /* The focused landmark itself spans the page. */
-
-/* Internal covers use the same left rail and place the intro opposite the title. */
-.gg-page-head {
-  padding-block: clamp(2.8rem, 7vw, 7rem) clamp(2.6rem, 6vw, 5.5rem);
-}
-.gg-page-head-layout {
-  display: grid;
-  align-items: end;
-  gap: clamp(1rem, 4vw, 4rem);
-  margin-block-start: clamp(1.15rem, 2.5vw, 2.5rem);
-}
-.gg-page-head h1 {
-  max-inline-size: 16ch;
-  font-size: var(--gg-heading);
-  overflow-wrap: anywhere;
-}
-.gg-page-intro {
-  max-inline-size: 38ch;
-  color: var(--gg-muted);
-  font-size: clamp(1rem, 1.4vw, 1.2rem);
-  line-height: 1.55;
-}
-.gg-page-rule {
-  margin-block-start: clamp(1.5rem, 4vw, 3rem);
-  background: linear-gradient(to right, var(--gg-copper) 2rem, var(--gg-rule) 2rem);
-}
-@media (min-width: 56rem) {
-  .gg-page-head-layout { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
-}
 
 /* Only give the router's initiating fragment jump smooth behavior. */
 @media (prefers-reduced-motion: no-preference) {
