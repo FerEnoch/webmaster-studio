@@ -1,177 +1,121 @@
 ---
 import { appUrl } from "@lib/urls";
-import Base from "../layouts/Base.astro";
+import { demoContactHref } from "@lib/demo-contact";
+import ContactDetails from "../components/ContactDetails.astro";
 import MobileCta from "../components/MobileCta.astro";
-import PageHead from "../components/PageHead.astro";
-import { lavadero, fotos } from "../content/lavadero-premium";
-import { waLink } from "@lib/whatsapp";
+import { lavadero } from "../content/lavadero-premium";
+import Base from "../layouts/Base.astro";
+import "../styles/informacion.css";
 
-const whatsappHref = waLink(
-  lavadero.contact.whatsapp,
-  `Hola, escribo desde la web de ${lavadero.brand}. Quiero información sobre turnos y horarios.`,
-);
+const { brand } = lavadero;
 ---
 
-<Base content={lavadero} title={`Contacto · ${lavadero.brand}`}>
-  <PageHead
-    kicker="Contacto"
-    title="Un WhatsApp y te contests en el día"
-    subtitle="El box abre de lunes a sábado y la barra de martes a domingo. Para reservar online, el pase sale en un minuto; para todo lo demás, escribinos."
-  />
-
-  <section class="wm-container pb-16">
-    <div class="grid gap-5 md:grid-cols-3">
-      <div class="wm-card">
-        <p class="wm-kicker">Lavadero</p>
-        <p class="wm-display mt-4 text-2xl leading-tight">Lunes a sábado</p>
-        <p class="mt-2 text-sm text-muted">De 8 a 20 h, con último box a las 19 h.</p>
-      </div>
-      <div class="wm-card">
-        <p class="wm-kicker">Barra</p>
-        <p class="wm-display mt-4 text-2xl leading-tight">Martes a domingo</p>
-        <p class="mt-2 text-sm text-muted">De 10 a 22 h. Los domingos hasta las 20 h.</p>
-      </div>
-      <div class="wm-card">
-        <p class="wm-kicker">Reservas online</p>
-        <p class="wm-display mt-4 text-2xl leading-tight">Todo el día</p>
-        <p class="mt-2 text-sm text-muted">El formulario de reservas está disponible las 24 h.</p>
-      </div>
+<Base content={lavadero} title={`Contacto · ${brand}`} description="Horarios de muestra del lavadero y la barra, y formulario de consultas de prueba.">
+  <div class="gg-info gg-contact wm-container">
+    <div class="gg-contact-cover" data-wm-hero>
+      <header class="gg-contact-intro">
+        <p class="gg-kicker">Contacto</p>
+        <h1 class="gg-display">Horarios <em class="gg-secondary">y consultas</em></h1>
+        <p class="gg-info-lead">Horarios de muestra del box y la barra, con acceso a la reserva simulada.</p>
+        <div class="gg-contact-actions">
+          <a href={appUrl(lavadero.hero.cta.href)} class="gg-btn">Ir a reservar</a>
+          <a href={demoContactHref} class="gg-info-link gg-text-link">
+            Ver ejemplo de consulta <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </header>
+      <ContactDetails />
     </div>
-  </section>
 
-  <section class="wm-container pb-20">
-    <div class="grid gap-10 lg:grid-cols-2">
-      <div class="rounded-wm-lg border border-line p-8">
-        <p class="wm-kicker">Datos</p>
-        <dl class="mt-6 space-y-4 text-muted">
+    <span class="gg-rule" aria-hidden="true"></span>
+    <div class="gg-contact-service gg-section">
+      <section aria-labelledby="contact-hours-title">
+        <p class="gg-label">Información de muestra</p>
+        <h2 class="gg-display gg-info-heading" id="contact-hours-title">Horarios</h2>
+        <dl class="gg-contact-hours">
           <div>
-            <dt class="text-xs uppercase tracking-[0.14em]">Teléfono</dt>
-            <dd class="mt-1 text-lg text-fg">{lavadero.contact.phone}</dd>
-          </div>
-          <div>
-            <dt class="text-xs uppercase tracking-[0.14em]">Email</dt>
-            <dd class="mt-1 text-lg text-fg">
-              <a href={`mailto:${lavadero.contact.email}`} class="hover:text-accent">
-                {lavadero.contact.email}
-              </a>
+            <dt>Lavadero</dt>
+            <dd>
+              <p>Lunes a sábado</p>
+              <p class="gg-tabular">8 a 20 h · Último box a las 19 h.</p>
             </dd>
           </div>
           <div>
-            <dt class="text-xs uppercase tracking-[0.14em]">Horarios</dt>
-            <dd class="mt-1 text-lg text-fg">{lavadero.contact.hours}</dd>
+            <dt>Barra</dt>
+            <dd>
+              <p>Martes a domingo</p>
+              <p class="gg-tabular">10 a 22 h · Los domingos hasta las 20 h.</p>
+            </dd>
           </div>
           <div>
-            <dt class="text-xs uppercase tracking-[0.14em]">Dirección</dt>
-            <dd class="mt-1 text-lg text-fg">{lavadero.contact.address}</dd>
+            <dt>Reserva online</dt>
+            <dd>
+              <p>Todos los días</p>
+              <p class="gg-tabular">Disponible las 24 h.</p>
+            </dd>
           </div>
         </dl>
+        <p class="gg-contact-booking gg-measure">La reserva de prueba genera un pase con el turno seleccionado, un código y el importe de la seña.</p>
+      </section>
 
-        {
-          lavadero.contact.mapsUrl && (
-            <a
-              href={lavadero.contact.mapsUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              class="mt-6 inline-block text-sm font-semibold underline underline-offset-4"
-            >
-              Cómo llegar
-            </a>
-          )
-        }
-
-        <a href={whatsappHref} class="wm-btn mt-8">Escribir por WhatsApp</a>
-      </div>
-
-      <div>
-        <p class="wm-kicker">Mensaje</p>
-        <h2 class="wm-display mt-5 text-[clamp(1.8rem,4.5vw,2.8rem)]">
-          Mandanos el auto que tenés
-        </h2>
-        <p class="mt-5 text-muted">
-          Si no sabés qué nivel de lavado te conviene, contanos el estado del
-          auto y te decimos cuál te conviene con el precio final. También
-          resolvemos dudas de la barra, turnos para grupos y FACTURAS.
-        </p>
-
-        <form class="mt-8 grid gap-4" data-wm-demo-form>
-          <label class="block text-sm">
-            <span class="text-muted">Nombre</span>
-            <input
-              required
-              placeholder="Ana Gomez"
-              class="mt-1 w-full rounded-wm border border-line bg-bg px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
-            />
-          </label>
-          <label class="block text-sm">
-            <span class="text-muted">Teléfono o email</span>
-            <input
-              required
-              placeholder="11 1234 5678"
-              class="mt-1 w-full rounded-wm border border-line bg-bg px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
-            />
-          </label>
-          <label class="block text-sm">
-            <span class="text-muted">¿Qué necesitás?</span>
-            <textarea
-              rows="4"
-              placeholder="Lavado de una camioneta, turno para el sábado..."
-              class="mt-1 w-full rounded-wm border border-line bg-bg px-4 py-3 outline-none placeholder:text-muted focus:border-accent"
-            ></textarea>
-          </label>
-          <button type="submit" class="wm-btn w-full">Enviar mensaje</button>
-          <p class="text-xs text-muted">Demo: no se envían datos.</p>
+      <section class="gg-contact-message" id="consulta" tabindex="-1" aria-labelledby="contact-message-title">
+        <p class="gg-label">Formulario de demostración</p>
+        <h2 class="gg-display gg-info-heading" id="contact-message-title">Consulta de prueba</h2>
+        <p class="gg-measure"><strong>Ejemplo:</strong> «Hola, quisiera consultar los turnos y horarios del lavadero y la barra».</p>
+        <form data-wm-demo-form autocomplete="off" aria-describedby="contact-demo-notice">
+          <p id="contact-demo-notice">Sin destinatario. El mensaje no se envía.</p>
+          <fieldset disabled>
+            <div class="gg-contact-fields">
+              <div>
+                <label for="contact-name">Nombre</label>
+                <input id="contact-name" required placeholder="Cliente de prueba" />
+              </div>
+              <div>
+                <label for="contact-channel">Teléfono o email</label>
+                <input id="contact-channel" required placeholder="cliente@example.invalid" />
+              </div>
+              <div class="gg-contact-message-field">
+                <label for="contact-detail">Mensaje (opcional)</label>
+                <textarea id="contact-detail" rows="4" placeholder="Consulta por un lavado el sábado."></textarea>
+              </div>
+            </div>
+            <button type="submit" class="gg-btn">
+              Simular envío <span aria-hidden="true">↗</span>
+            </button>
+          </fieldset>
+          <noscript><p>El formulario de prueba requiere JavaScript.</p></noscript>
         </form>
-
-        <p class="mt-4 rounded-wm border border-accent p-4 text-sm" data-wm-demo-done hidden>
-          Mensaje tomado. En esta demo no se envía nada: así se vería la
-          confirmación.
+        <p data-wm-demo-done tabindex="-1" hidden>
+          Consulta simulada. No se envió el mensaje ni se guardaron los datos.
         </p>
-      </div>
+      </section>
     </div>
-  </section>
-
-  <section class="wm-container pb-24">
-    <div class="grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
-      <div class="wm-grade wm-grain wm-vignette overflow-hidden rounded-wm-lg">
-        <img
-          src={fotos.chico}
-          alt={`Auto chico esperando su turno en ${lavadero.brand} (imagen de demostración).`}
-          loading="lazy"
-          decoding="async"
-          class="aspect-[4/5] w-full object-cover"
-        />
-      </div>
-      <div>
-        <p class="wm-kicker">Reservar online</p>
-        <h2 class="wm-display mt-5 text-[clamp(1.8rem,4.5vw,2.8rem)]">
-          Cuatro pasos y un pase con código
-        </h2>
-        <p class="mt-5 text-muted">
-          Tamaño de auto, nivel de lavado, extras, turno y seña. Te queda el
-          pase con la hora exacta de entrega y el monto de la seña.
-        </p>
-        <a href={appUrl("/reservar")} class="wm-btn mt-8">Ir a reservar</a>
-      </div>
-    </div>
-  </section>
-  <MobileCta contact={lavadero.contact} brand={lavadero.brand} />
+  </div>
+  <MobileCta />
 </Base>
 
 <script>
-  // Formulario de contacto (demo): no manda datos, muestra la confirmacion.
-  document.addEventListener(
-    "submit",
-    (event) => {
-    const form = event.target as HTMLFormElement | null;
-    if (!form || !form.matches("[data-wm-demo-form]")) return;
+  // Enable only after the local submit handler is in place. No controls have names.
+  const contactForm = "[data-wm-demo-form]";
+
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches(contactForm)) return;
     event.preventDefault();
-    form.style.display = "none";
-    const done = document.querySelector<HTMLElement>("[data-wm-demo-done]");
-    if (done) {
-      done.classList.remove("hidden");
-      done.removeAttribute("hidden");
-    }
-    },
-    true,
-  );
+
+    const done = form.parentElement?.querySelector<HTMLElement>("[data-wm-demo-done]");
+    if (!done) return;
+    form.reset();
+    form.hidden = true;
+    done.hidden = false;
+    done.focus();
+  }, { capture: true });
+
+  function enableContactForm() {
+    const fields = document.querySelector<HTMLFieldSetElement>(`${contactForm} fieldset`);
+    if (fields) fields.disabled = false;
+  }
+
+  enableContactForm();
+  document.addEventListener("astro:page-load", enableContactForm);
 </script>

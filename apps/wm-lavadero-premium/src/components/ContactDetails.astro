@@ -1,0 +1,35 @@
+---
+import { demoContactHref } from "@lib/demo-contact";
+import local from "../assets/studio/local.webp";
+---
+
+<section class="gg-contact-location" aria-labelledby="contact-location-title">
+  <figure class="gg-contact-photo">
+    <img
+      src={local.src}
+      width={local.width}
+      height={local.height}
+      decoding="async"
+      alt="Fachada ficticia de GLOSS & GLASS de noche, con el box de lavado iluminado en azul y la barra detrás de un ventanal cálido."
+    />
+    <figcaption>Fotomontaje de un local ficticio.</figcaption>
+  </figure>
+  <div class="gg-contact-location-data">
+    <p class="gg-label">Demo de portfolio</p>
+    <h2 class="gg-display" id="contact-location-title">Local de muestra</h2>
+    <dl class="gg-contact-address">
+      <div>
+        <dt>Dirección ficticia</dt>
+        <dd>Av. Ada Madrina 1122</dd>
+      </div>
+      <div>
+        <dt>Teléfono ficticio</dt>
+        <dd class="gg-tabular">00 0000 0000</dd>
+      </div>
+    </dl>
+    <p class="gg-contact-disclaimer">Sin atención comercial ni llamadas.</p>
+    <a class="gg-info-link gg-text-link" href={demoContactHref}>
+      Ir al formulario de prueba <span aria-hidden="true">↓</span>
+    </a>
+  </div>
+</section>
