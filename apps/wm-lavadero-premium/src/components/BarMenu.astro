@@ -1,0 +1,176 @@
+---
+import BarItem from "./BarItem.astro";
+import { carta, fotos } from "../content/lavadero-premium";
+
+interface MenuGroup {
+  id: string;
+  label: string;
+  categories: string[];
+  note: string;
+  photo?: { src: string; alt: string; caption: string; fallback: string };
+}
+
+const groups: MenuGroup[] = [
+  {
+    id: "sin-alcohol",
+    label: "Sin alcohol",
+    categories: ["Sin alcohol"],
+    note: "Aperitivos con graduación 0.0.",
+  },
+  {
+    id: "cafe",
+    label: "Café",
+    categories: ["Café de especialidad", "Panadería y cocina"],
+    note: "Espresso, bebidas con leche y opciones de panadería y cocina.",
+    photo: {
+      src: fotos.medialunas,
+      alt: "Croissants dorados con capas de hojaldre a la vista.",
+      caption: "Hojaldre dorado",
+      fallback: "Foto de la mesa no disponible",
+    },
+  },
+  {
+    id: "con-alcohol",
+    label: "Con alcohol",
+    categories: ["Con alcohol · +18"],
+    note: "Servicio de 17 a 21 h, para mayores de 18 años que no conduzcan.",
+    photo: {
+      src: fotos.brindis,
+      alt: "Un cóctel ámbar servido en un vaso con hielo.",
+      caption: "Servicio de barra",
+      fallback: "Foto de la barra no disponible",
+    },
+  },
+];
+---
+
+<section id="carta" class="gg-bar-menu gg-section" aria-labelledby="carta-title">
+  <div class="wm-container">
+    <header class="gg-bar-menu-head">
+      <div>
+        <h2 id="carta-title" class="gg-display">Carta <em class="gg-secondary">del bar</em></h2>
+      </div>
+      <p class="gg-measure">El café de especialidad del turno es de cortesía. Los precios de la carta son finales.</p>
+    </header>
+    <bar-menu>
+      <div data-bar-tabs class="gg-bar-tabs" role="group" aria-label="Categorías de la carta">
+        {groups.map(({ id, label }, index) => (
+          <a id={`tab-${id}`} href={`#carta-${id}`} data-astro-reload>
+            <span class="gg-tabular" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>{label}
+          </a>
+        ))}
+      </div>
+      {groups.map(({ id, label, categories, note, photo }) => (
+        <section data-bar-panel id={`carta-${id}`} class="gg-bar-panel" aria-labelledby={`group-${id}`}>
+          <header>
+            <h3 id={`group-${id}`} class="gg-display">{label}</h3>
+            <p class="gg-bar-group-note">{note}</p>
+          </header>
+          <ul role="list">
+            {carta.filter((item) => categories.includes(item.kicker ?? "")).map((item) => <BarItem item={item} />)}
+          </ul>
+          {photo ? (
+            <figure class="gg-bar-plate">
+              <div class="gg-bar-frame" data-bar-media>
+                <img src={photo.src} alt={photo.alt} width="900" height="600" loading="lazy" decoding="async" />
+                <span class="gg-bar-missing gg-label" hidden>{photo.fallback}</span>
+              </div>
+              <figcaption class="gg-label"><span>{photo.caption}</span><span>Foto ilustrativa</span></figcaption>
+            </figure>
+          ) : (
+            <figure class="gg-bar-plate gg-bar-zero">
+              <div class="gg-bar-frame" aria-hidden="true"><span class="gg-display gg-secondary">0.0</span></div>
+              <figcaption class="gg-label"><span>Aperitivos sin alcohol</span></figcaption>
+            </figure>
+          )}
+        </section>
+      ))}
+    </bar-menu>
+    <hr class="gg-rule" />
+    <p class="gg-bar-hours">Barra de martes a domingo, de 10 a 22 h. Domingos hasta las 20 h.</p>
+  </div>
+</section>
+
+<script>
+  class BarMenu extends HTMLElement {
+    private listeners?: AbortController;
+
+    connectedCallback() {
+      this.listeners?.abort();
+      this.listeners = new AbortController();
+      const { signal } = this.listeners;
+      const tablist = this.querySelector<HTMLElement>("[data-bar-tabs]");
+      const tabs = Array.from(tablist?.querySelectorAll<HTMLAnchorElement>("a") ?? []);
+      const panels = tabs.map((tab) => document.getElementById(tab.hash.slice(1)));
+      if (!tablist || !tabs.length || panels.some((panel) => !panel || !this.contains(panel))) return;
+
+      tablist.setAttribute("role", "tablist");
+      tabs.forEach((tab, index) => {
+        const panel = panels[index]!;
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-controls", panel.id);
+        panel.setAttribute("role", "tabpanel");
+        panel.setAttribute("aria-labelledby", tab.id);
+        panel.tabIndex = 0;
+      });
+
+      let selected = -1;
+      const setTabStop = (index: number) => {
+        tabs.forEach((tab, i) => { tab.tabIndex = i === index ? 0 : -1; });
+      };
+      const select = (index: number, fromUser = false) => {
+        setTabStop(index);
+        const changed = selected !== index;
+        selected = index;
+        tabs.forEach((tab, i) => {
+          const active = i === index;
+          tab.setAttribute("aria-selected", String(active));
+          const panel = panels[i]!;
+          panel.hidden = !active;
+          panel.toggleAttribute("data-reveal", active && fromUser && changed);
+        });
+        // Keep Astro's history state. Tabs are one place in history, but shareable.
+        if (fromUser && location.hash !== tabs[index].hash) {
+          history.replaceState(history.state, "", tabs[index].hash);
+        }
+      };
+      const selectFromLocation = () => select(Math.max(0, tabs.findIndex((tab) => tab.hash === location.hash)));
+      selectFromLocation();
+      window.addEventListener("hashchange", selectFromLocation, { signal });
+
+      tabs.forEach((tab, index) => {
+        tab.addEventListener("click", (event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          select(index, true);
+        }, { signal });
+        tab.addEventListener("keydown", (event) => {
+          let next: number;
+          switch (event.key) {
+            case "ArrowLeft": next = (index + tabs.length - 1) % tabs.length; break;
+            case "ArrowRight": next = (index + 1) % tabs.length; break;
+            case "Home": next = 0; break;
+            case "End": next = tabs.length - 1; break;
+            case " ":
+              event.preventDefault();
+              select(index, true);
+              return;
+            default: return;
+          }
+          event.preventDefault();
+          setTabStop(next);
+          tabs[next].focus();
+        }, { signal });
+      });
+      tablist.addEventListener("focusout", (event) => {
+        if (!tablist.contains(event.relatedTarget as Node | null)) setTabStop(selected);
+      }, { signal });
+    }
+
+    disconnectedCallback() {
+      this.listeners?.abort();
+    }
+  }
+
+  if (!customElements.get("bar-menu")) customElements.define("bar-menu", BarMenu);
+</script>

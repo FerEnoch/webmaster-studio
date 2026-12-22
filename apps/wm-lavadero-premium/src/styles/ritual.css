@@ -1,0 +1,404 @@
+.gg-cinema {
+  --cover-ink: #0c1116;
+  --cover-type: clamp(2.23rem, 10.7vw, 5.25rem);
+  --cover-frame: clamp(11rem, 57vw, 23rem);
+  --cover-top: calc(var(--gg-header-height) + env(safe-area-inset-top) + 1.3rem);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: [hero] auto [tour] auto [inspection] auto [end];
+  background-color: var(--cover-ink);
+}
+
+.gg-cinema-cyclorama {
+  grid-column: 1;
+  grid-row: hero / tour;
+  background:
+    radial-gradient(ellipse 77% 28% at 71% 69%, #4b5e6c35 0%, transparent 85%),
+    linear-gradient(0deg, var(--cover-ink), transparent 22%),
+    linear-gradient(180deg, #0c1116 14%, #111b24 50%, #1f2d37 63%, #111a20 70%, #0c1116 93%);
+}
+
+.gg-cover, .gg-ritual, .gg-inspector, .gg-cinema-dock { grid-column: 1; min-inline-size: 0; }
+.gg-cover {
+  grid-row: hero / tour;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: auto var(--cover-frame) auto 1fr;
+  align-content: start;
+  min-block-size: 100svh;
+  padding-block: var(--cover-top) 0.95rem;
+  pointer-events: none;
+}
+.gg-cover-lead { align-self: end; }
+.gg-cover :is(a, p, h1) { pointer-events: auto; }
+.gg-cover h1 {
+  margin-block-start: 0.8rem;
+  max-inline-size: max-content;
+  font-size: var(--cover-type);
+  line-height: 0.96;
+  letter-spacing: -0.065em;
+  text-wrap: initial;
+}
+.gg-cover h1 :is(span, em) { display: block; }
+.gg-cover h1 em { font-size: 0.68em; letter-spacing: -0.045em; }
+.gg-cover-actions {
+  grid-row: 3;
+  align-self: start;
+  max-inline-size: 33ch;
+  font-size: 0.92rem;
+  line-height: 1.48;
+}
+.gg-cover-actions > p { color: var(--gg-chrome); text-wrap: pretty; }
+.gg-cover-actions .gg-btn { justify-content: space-between; gap: 1.6rem; margin-block-start: 0.9rem; }
+.gg-cover-live { margin-block-start: 0.6rem; color: var(--gg-ivory); font-size: 0.76rem; }
+.gg-cover-live .wm-live-dot { color: var(--gg-aqua); }
+.gg-cover-links {
+  grid-row: 4;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  margin-block-start: 0.6rem;
+  border-block-start: 1px solid var(--gg-rule);
+  color: var(--gg-chrome);
+  font-size: 0.78rem;
+}
+.gg-cover-links > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-block-size: 44px;
+}
+.gg-cover-links > a:hover { color: var(--gg-ivory); text-decoration: underline; text-underline-offset: 0.32em; }
+.gg-cover-links > a > span { color: var(--gg-copper); }
+.gg-cover-index { display: none; margin-inline-start: auto; }
+
+
+.gg-cover-frame {
+  grid-area: hero / 1 / tour / 2;
+  align-self: start;
+  justify-self: end;
+  inline-size: 100%;
+  block-size: var(--cover-frame);
+  margin-block-start: calc(var(--cover-top) + var(--cover-type) * 1.94 + 2rem);
+  pointer-events: none;
+}
+.gg-cinema-dock {
+  position: absolute;
+  inset: 0 auto auto var(--dock-left, 0px);
+  z-index: 1;
+  transform: translateY(var(--dock-top, calc(var(--cover-top) + var(--cover-type) * 1.94 + 2rem)));
+  inline-size: var(--dock-width, 100%);
+  --gg-studio-height: var(--cover-frame);
+  pointer-events: none;
+}
+.gg-cinema-dock .gg-studio-image {
+  --feather-left: 4%;
+  --feather-right: 4%;
+  --feather-top: 5%;
+  --feather-bottom: 13%;
+  mask-image: linear-gradient(90deg,
+    transparent, #000 calc(var(--feather-left) * var(--story-mask, 1)),
+    #000 calc(100% - var(--feather-right) * var(--story-mask, 1)), transparent),
+    linear-gradient(180deg,
+    transparent, #000 calc(var(--feather-top) * var(--story-mask, 1)),
+    #000 calc(100% - var(--feather-bottom) * var(--story-mask, 1)), transparent);
+  mask-composite: intersect;
+}
+.gg-cinema[data-story-stage] .gg-studio-image {
+  --feather-left: 14%;
+  --feather-right: 14%;
+  --feather-top: 12%;
+  --feather-bottom: 25%;
+}
+.gg-cinema[data-paint-stage] .gg-studio-image { mask-image: none; border-radius: 0.25rem; }
+.gg-cinema[data-paint-stage] .gg-studio-fallback { display: none; }
+.gg-cinema[data-renderer="fallback"][data-story-stage] .gg-cinema-dock { opacity: 0; }
+.gg-cinema[data-renderer="fallback"]:not([data-paint-stage], [data-story-stage]) .gg-cinema-dock { pointer-events: auto; }
+.gg-cover-pause {
+  flex: none;
+  inline-size: 6.25rem;
+  min-block-size: 44px;
+  margin-inline-start: auto;
+  padding-inline: 0.65rem;
+  border: 1px solid var(--gg-rule);
+  background: var(--cover-ink);
+  color: var(--gg-chrome);
+  font-size: 0.73rem;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.gg-cover-pause:hover { color: var(--gg-ivory); }
+.gg-cover-pause:disabled { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.gg-cinema[data-tour-scroll]) { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gg-cover-pause { visibility: hidden; }
+}
+
+.gg-ritual {
+  --story-copy: calc((100% - 0.6rem) * 0.47);
+  --story-slot: clamp(7.5rem, 30vw, 12rem);
+  grid-row: tour / inspection;
+  position: relative;
+  z-index: 2;
+  padding-block: clamp(2.8rem, 7vw, 6rem) clamp(2.25rem, 6vw, 5.5rem);
+  pointer-events: none;
+}
+.gg-ritual :is(a, h2, h3, h4, p) { pointer-events: auto; }
+.gg-ritual-header { max-inline-size: 47rem; }
+.gg-ritual h2 {
+  max-inline-size: 15ch;
+  margin-block: 0.7rem 0.65rem;
+  font-size: clamp(2.6rem, 5.65vw, 6rem);
+  text-wrap: pretty;
+}
+.gg-ritual-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.95rem;
+  color: var(--gg-chrome);
+  font-size: 0.77rem;
+}
+.gg-ritual-nav a, .gg-home-text-action { display: inline-flex; gap: 0.5em; align-items: center; min-block-size: 44px; }
+.gg-ritual-nav a:hover { color: var(--gg-ivory); text-decoration: underline; text-underline-offset: 0.38em; }
+.gg-ritual-chapters { margin-block-start: clamp(1.05rem, 2.7vw, 2.5rem); }
+.gg-ritual-chapter { padding-block-start: 0.65rem; border-block-start: 1px solid var(--gg-rule); }
+.gg-ritual-chapter + .gg-ritual-chapter { margin-block-start: 0.75rem; }
+.gg-ritual-chapter > h3 { color: var(--gg-ivory); }
+.gg-ritual-chapter > h3 > [aria-hidden] { margin-inline-end: 0.35rem; color: var(--gg-copper); }
+.gg-ritual-beat { position: relative; display: grid; align-items: center; }
+.gg-ritual-copy { max-inline-size: 34ch; padding-block: 0.6rem 0.8rem; }
+.gg-ritual-copy h4 { font-size: clamp(2rem, 3.35vw, 3.65rem); text-wrap: pretty; }
+.gg-ritual-copy p { margin-block-start: 0.3rem; color: var(--gg-chrome); font-size: 0.92rem; line-height: 1.48; }
+.gg-ritual-copy a { font-size: 0.82rem; }
+.gg-ritual-slot { display: none; }
+.gg-ritual-chapter {
+  border-image: linear-gradient(90deg, var(--gg-copper) 2.5rem, var(--gg-rule) 2.5rem) 1;
+}
+.gg-cinema:is(:not([data-camera-story]), [data-renderer="fallback"]) .gg-ritual-beat { min-block-size: 8rem; }
+.gg-cinema:is(:not([data-camera-story]), [data-renderer="fallback"]) .gg-ritual-copy {
+  max-inline-size: 46ch;
+  padding-block: 1rem;
+}
+.gg-cinema[data-camera-story]:not([data-renderer="fallback"]) .gg-ritual-chapter {
+  border-image: linear-gradient(90deg, var(--gg-rule) var(--story-copy), transparent var(--story-copy)) 1;
+}
+.gg-cinema[data-camera-story]:not([data-renderer="fallback"]) .gg-ritual-beat {
+  grid-template-columns: minmax(0, var(--story-copy)) minmax(0, 1fr);
+  min-block-size: max(10rem, var(--story-slot));
+  column-gap: 0.6rem;
+}
+.gg-cinema[data-camera-story]:not([data-renderer="fallback"]) .gg-ritual-slot {
+  display: block;
+  min-block-size: var(--story-slot);
+}
+
+.gg-inspector {
+  grid-row: inspection / end;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 0.8rem;
+  padding-block: clamp(2rem, 5.4vw, 5rem);
+  pointer-events: none;
+}
+.gg-inspector::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--gg-gutter) auto;
+  block-size: 1px;
+  background: linear-gradient(to right, var(--gg-copper) 2.5rem, var(--gg-rule) 2.5rem);
+}
+.gg-inspector-lead { max-inline-size: 32rem; }
+.gg-inspector :is(h2, p, input, label) { pointer-events: auto; }
+.gg-inspector h2 {
+  margin-block: 0.65rem 0.9rem;
+  font-size: clamp(2.45rem, 4.9vw, 5.25rem);
+  text-wrap: pretty;
+}
+.gg-inspector h2 em { display: block; }
+.gg-inspector p:not(.gg-kicker) { max-inline-size: 39ch; color: var(--gg-chrome); font-size: 0.93rem; line-height: 1.5; }
+.gg-inspector p.gg-inspector-disclaimer { margin-block-start: 0.4rem; color: var(--gg-muted); font-size: 0.78rem; }
+.gg-inspector-frame {
+  position: relative;
+  block-size: clamp(13rem, 52vw, 24rem);
+  border-block: 1px solid var(--gg-rule);
+}
+.gg-paint-split {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  padding: 0.65rem;
+  overflow: clip;
+}
+.gg-paint-split span {
+  padding: 0.27rem 0.5rem;
+  color: var(--gg-ivory);
+  background: #0c1116e8;
+  font-size: 0.75rem;
+}
+.gg-paint-split::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 clamp(1px, var(--split), calc(100% - 1px));
+  inline-size: 1px;
+  box-shadow: 0 0 7px #0c1116;
+  background: var(--gg-aqua);
+}
+.gg-paint-split::after {
+  content: '‹ ›';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: clamp(1rem, var(--split), calc(100% - 1rem));
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--gg-aqua);
+  border-radius: 50%;
+  color: var(--gg-ivory);
+  background: var(--cover-ink);
+  font-style: normal;
+}
+.gg-paint-split input { position: absolute; inset: 0; margin: 0; inline-size: 100%; block-size: 100%; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.gg-paint-split:has(:focus-visible) { outline: 2px solid var(--gg-aqua); outline-offset: 3px; }
+.gg-inspector-status {
+  position: absolute;
+  inset: auto 0.5rem 0.5rem;
+  margin-inline: auto;
+  padding: 0.35rem 0.6rem;
+  background: var(--cover-ink);
+  text-align: center;
+}
+.gg-inspector-light {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  font-size: 0.85rem;
+}
+.gg-inspector-light input { flex: 1; min-inline-size: 7rem; min-block-size: 44px; accent-color: var(--gg-aqua); }
+.gg-cinema:not([data-renderer="ready"]) :is(.gg-inspector-light, .gg-paint-split) { visibility: hidden; }
+
+@media (max-width: 55.999rem) {
+  .gg-cinema[data-story-stage]:not([data-renderer="fallback"]) .gg-inspector-lead {
+    text-shadow: 0 1px 3px var(--cover-ink), 0 0 0.5em var(--cover-ink);
+  }
+  /* Reserve a caption band without shrinking the inspector frame or the car. */
+  .gg-cinema[data-renderer="fallback"][data-paint-stage] .gg-studio-image {
+    block-size: calc(var(--gg-studio-height) - 4.75rem);
+  }
+  .gg-cinema[data-renderer="fallback"][data-paint-stage] .gg-studio-still {
+    block-size: auto;
+    margin-block: auto;
+  }
+}
+
+@media (min-width: 40rem) and (max-width: 55.999rem) {
+  .gg-cinema { --cover-frame: min(35.5vw, 17.75rem); }
+}
+
+@media (min-width: 56rem) {
+  .gg-cinema {
+    --cover-type: clamp(3.7rem, 7.65vw, 9rem);
+    --cover-frame: clamp(27rem, 75svh, 52rem);
+    --cover-top: max(calc(var(--gg-header-height) + 2.2rem), 17svh);
+  }
+  .gg-cinema-cyclorama {
+    background:
+      linear-gradient(90deg, #0b1116d9, #0b111640 34%, transparent 59%),
+      radial-gradient(ellipse 51% 25% at 69% 75%, #5d70804d, transparent 89%),
+      radial-gradient(ellipse 40% 0.19rem at 78% 66%, #879ca748, transparent 96%),
+      radial-gradient(ellipse 21% 0.17rem at 88% 67.3%, #e1a77c67, transparent 90%),
+      linear-gradient(0deg, var(--cover-ink), transparent 20%),
+      linear-gradient(180deg, #0c1116, #111c26 42%, #202d38 64%, #121c24 68%, #0c1116 95%);
+  }
+  .gg-cover {
+    grid-template-rows: auto auto 1fr;
+    padding-block-end: 1.25rem;
+    min-block-size: max(43rem, 100svh);
+  }
+  .gg-cover h1 { margin-block-start: 1.1rem; }
+  .gg-cover-actions { grid-row: 2; margin-block-start: clamp(1.25rem, 3.35vh, 2.85rem); }
+  .gg-cover-links { grid-row: 3; align-self: end; margin-block-start: 1.75rem; gap: 0 1.85rem; }
+  .gg-cover-index { display: inline; padding-inline-end: 1.9rem; }
+  .gg-cover-frame {
+    inline-size: min(76%, 106rem);
+    margin-block-start: max(7.5rem, 17.5svh);
+  }
+  .gg-cinema-dock {
+    left: var(--dock-left, max(24%, calc(100% - 106rem)));
+    transform: translateY(var(--dock-top, max(7.5rem, 17.5svh)));
+    inline-size: var(--dock-width, min(76%, 106rem));
+  }
+  .gg-cover-pause { position: absolute; inset: auto var(--gg-gutter) 5.1rem auto; inline-size: 6.8rem; }
+  .gg-ritual { --story-copy: 37%; --story-slot: 9.15rem; }
+  .gg-cinema[data-camera-story]:not([data-renderer="fallback"]) .gg-ritual-beat {
+    grid-template-columns: minmax(0, var(--story-copy)) minmax(0, 1fr);
+    min-block-size: clamp(9.4rem, 23svh, 15rem);
+  }
+  .gg-inspector {
+    grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+    grid-template-rows: 1fr auto 1fr;
+    align-items: start;
+    column-gap: clamp(1rem, 4vw, 4.5rem);
+  }
+  .gg-inspector-lead { grid-row: 1; align-self: end; }
+  .gg-inspector-light { grid-row: 2; }
+  .gg-inspector-frame { grid-area: 1 / 2 / 4 / 3; block-size: clamp(23rem, 60svh, 39rem); }
+}
+
+@media (min-width: 56rem) and (prefers-reduced-motion: no-preference) {
+  /* The copy shares the cyclorama with the GT. Feather just the edges of the
+     desktop shot instead of shading a column over the bodywork. */
+  .gg-cinema[data-story-stage] .gg-studio-image {
+    --feather-left: 6%;
+    --feather-right: 4%;
+    --feather-top: 8%;
+    --feather-bottom: 13%;
+  }
+  .gg-ritual-header { max-inline-size: var(--story-copy); }
+  .gg-ritual h2 { font-size: clamp(2.6rem, 4.45vw, 5rem); }
+  .gg-ritual-nav { column-gap: 0.75rem; }
+  .gg-cinema:not([data-renderer="fallback"]) .gg-ritual :is(.gg-ritual-header, .gg-ritual-copy) {
+    text-shadow: 0 1px 3px var(--cover-ink), 0 0 0.5em var(--cover-ink);
+  }
+  .gg-cinema[data-camera-story]:not([data-renderer="fallback"]) .gg-ritual-chapter {
+    border-image: linear-gradient(90deg, var(--gg-rule) min(24ch, var(--story-copy)),
+      transparent min(34ch, var(--story-copy))) 1;
+  }
+}
+
+@media (min-width: 56rem) {
+  /* The static tour reads as one numbered editorial spread, not a set of stills. */
+  .gg-cinema:is(:not([data-camera-story]), [data-renderer="fallback"]) .gg-ritual-chapter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(2rem, 6vw, 6rem);
+  }
+  .gg-cinema:is(:not([data-camera-story]), [data-renderer="fallback"]) .gg-ritual-chapter > h3 { grid-column: 1 / -1; }
+  .gg-cinema:is(:not([data-camera-story]), [data-renderer="fallback"]) .gg-ritual-beat {
+    grid-column: 1 / -1;
+    min-block-size: clamp(10.75rem, 26.5svh, 13.5rem);
+  }
+  .gg-cinema:is(:not([data-camera-story]), [data-renderer="fallback"]) .gg-ritual-chapter:nth-child(2) .gg-ritual-beat:not(:last-child) {
+    grid-column: auto;
+  }
+  .gg-cinema:is(:not([data-camera-story]), [data-renderer="fallback"]) .gg-ritual-beat:last-child .gg-ritual-copy {
+    display: grid;
+    grid-template-columns: minmax(0, var(--story-copy)) minmax(0, 43ch);
+    gap: 0.35rem clamp(1rem, 3vw, 3rem);
+    align-items: baseline;
+    max-inline-size: none;
+  }
+  .gg-cinema:is(:not([data-camera-story]), [data-renderer="fallback"]) .gg-ritual-copy a { grid-column: 2; justify-self: start; }
+}

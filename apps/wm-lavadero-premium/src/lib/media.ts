@@ -1,35 +1,15 @@
 /**
- * Helpers de medios + pool de IDs VERIFICADOS.
+ * Fotos de Unsplash + pool de IDs VERIFICADOS.
  *
  * REGLA DEL REPO: no se scrapea mixkit.co. Se usan los IDs de esta tabla,
  * que fueron verificados con `curl -sI -m 15 <url>` (HTTP 200) y revisados
  * por poster. Maximo 6 videos y 8 fotos por app.
- *
- * - Video Mixkit:  https://assets.mixkit.co/videos/{id}/{id}-720.mp4
- * - Poster Mixkit: https://assets.mixkit.co/videos/{id}/{id}-thumb-720-0.jpg
- * - Foto Unsplash:  https://images.unsplash.com/photo-{id}?auto=format&fit=crop&w={w}
- * - Foto Pexels:    https://images.pexels.com/photos/{id}/pexels-photo-{id}.jpeg?auto=compress&cs=tinysrgb&w={w}
  */
-
-/** URL del video 720p de Mixkit. */
-export function video(id: number): string {
-  return `https://assets.mixkit.co/videos/${id}/${id}-720.mp4`;
-}
-
-/** URL del poster de un video de Mixkit. */
-export function poster(id: number): string {
-  return `https://assets.mixkit.co/videos/${id}/${id}-thumb-720-0.jpg`;
-}
 
 /** URL de una foto de Unsplash. */
 export function img(id: string, w = 1200, h?: number): string {
   const extra = h ? `&h=${h}` : "";
   return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}${extra}&q=75`;
-}
-
-/** URL de una foto de Pexels (hotlink estable del CDN). */
-export function pex(id: number, w = 1200): string {
-  return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
 }
 
 /**

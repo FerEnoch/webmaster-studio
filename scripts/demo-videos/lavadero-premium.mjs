@@ -8,24 +8,18 @@
  * sobre la demo servida (nada de estados fabricados): la cotización se
  * arma de verdad en el configurador de /servicios/ (tamaño Camioneta o SUV,
  * el resumen pegado recalcula total y seña en vivo), la entrada se recorre
- * con scroll real por las tres escenas del home (`#tour`: "Entrás, se
- * transforma, descontracturás") y la reserva completa los cuatro pasos de
- * /reservar/ hasta el pase "RESERVADO" con su código GG, con datos de
- * prueba dummy que nunca salen de la sesión local: no se toca WhatsApp ni
- * ningún envío.
+ * con scroll real por las tres etapas de `#tour` (recepción, lavado y
+ * protección, revisión y entrega) y la reserva completa los cuatro pasos
+ * de /reservar/ hasta el pase "Reservado (demo)" con su código GG, con datos de
+ * prueba que nunca salen de la sesión local: no se abre el borrador ni
+ * se envían datos.
  *
  * MOVIMIENTO REDUCIDO, DE PUNTA A PUNTA (regla del piloto: "Grabá con
  * reducedMotion: reduce"): todo el film se graba con `reducedMotion:
- * reduce`, sin emulación de preferencia en ningún beat. Bajo esa
- * preferencia la propia demo publica la entrada como tríptico escalonado
- * de tarjetas `relative` — su CSS suprime el pinneo sticky
- * (`@media (prefers-reduced-motion: reduce){ .gg-tour-card{ position:
- * relative; top: auto } }`, verificado en la demo servida) — y su fondo
- * WebGL pinta un solo frame estático. El beat de la entrada filma
- * exactamente esa entrada pública de movimiento reducido: un descenso
- * legible con rueda real por las tres escenas (Llegás / Se transforma /
- * Descontracturás) mientras el tríptico escalonado cruza la cámara. Nada
- * de estados forzados ni de claims de movimiento sticky o WebGL.
+ * reduce`, sin cambiar esa preferencia entre beats. La portada mantiene
+ * una vista fija del auto sin giro automático. La rueda real recorre los
+ * tres capítulos de `#tour` en el flujo normal, sin la cámara animada
+ * asociada al scroll. No se fuerzan estados.
  *
  * Contrato de capture(ctx):
  *   ctx.goto(path)            — navega a una ruta de la demo (relativa a su
@@ -49,13 +43,13 @@ export default {
   basename: "lavadero-premium-recorrido",
   compositionId: "lavadero-premium-recorrido",
   filmTitle: "Gloss & Glass · Recorrido",
-  pill: "glossglass.demo",
+  pill: "GLOSS & GLASS · Demo",
   deviceAria: "Demo del lavadero premium GLOSS & GLASS en un navegador",
   closeSeconds: 2.5,
   // S8: rango del piloto aprobado; el tiempo extra vive en el contenido.
   filmRange: [18, 20],
   // S10: sello abajo a la derecha, fuera de la columna del ticket y del
-  // flotante de WhatsApp; sin línea para no salir de la franja visible.
+  // acceso flotante a la consulta; sin línea para no salir de la franja visible.
   motion: {
     confirm: { x: 1000, y: 620, diameter: 100, hold: 2.6 },
   },
@@ -77,10 +71,9 @@ export default {
    * configurador de /servicios/ (tap real en "Camioneta o SUV": el resumen
    * pegado recalcula total y seña en vivo) → 02 la entrada con
    * desplazamiento: corte al home y descenso legible con rueda real por
-   * las tres escenas del recorrido, tal como la demo las publica bajo
-   * movimiento reducido (ver arriba) → 03 la reserva simulada de
-   * /reservar/ en sus cuatro pasos reales hasta el pase "RESERVADO", sin
-   * tocar WhatsApp.
+   * las tres etapas del recorrido con movimiento reducido → 03 la reserva
+   * simulada de /reservar/ en sus cuatro pasos hasta "Reservado (demo)", sin
+   * enviar datos.
    */
   async capture(ctx) {
     const { page, expect, goto, hold, holdUntil, begin, mark, tap, poster, smoothScroll, scrollOffsetOf, motion } = ctx;
@@ -90,10 +83,8 @@ export default {
     // ── Calentamiento (gratis: antes de begin) ────────────────────────
     // Fuentes remotas (Bodoni/Archivo) e islas: una pasada por servicios
     // (isla Configurador) y reservar (isla LavadoBooking) deja el JS de las
-    // islas en cache; en el home, un barrido entero lleva las fotos del
-    // recorrido (túnel, técnico, brindis) al cache del navegador para que
-    // la entrada pinte frames reales al cruzarla. El tiempo antes de
-    // begin() no cuenta para la película.
+    // islas en caché. Un barrido del home activa la carga diferida de sus
+    // imágenes. El tiempo antes de begin() no cuenta para la película.
     await goto("servicios/");
     await fontsLoaded();
     await smoothScroll(1200);
@@ -112,11 +103,8 @@ export default {
       undefined, { timeout: 15_000 });
 
     // ── Beat 01 · Cotizá en vivo por tamaño ────────────────────────
-    // Primera escena lista en cámara: el configurador de /servicios/ con
-    // las fuentes pintadas, "Armá tu tratamiento" y el paso "01 · Tu
-    // vehículo" a la vista, con el resumen "Tu tratamiento" pegado a la
-    // derecha. La isla se hidrata al entrar en viewport: posicionarse ya
-    // es calentarla.
+    // El paso "01 · Tu vehículo" y el resumen "Presupuesto" quedan a la
+    // vista. La toma empieza con las fuentes cargadas y la isla hidratada.
     await goto("servicios/");
     await fontsLoaded();
     const configurador = page.locator(".gg-configurator");
@@ -145,25 +133,18 @@ export default {
     await hold(1.3);
 
     // ── Beat 02 · Recorré la entrada interactiva (wow S7) ───────
-    // Corte a la portada (el header del kit queda escondido por el scroll
-    // del configurador: es fijo y se repliega al bajar, así que el film
-    // corta directo, como las otras demos del linaje): el home abre con
-    // "El auto impecable. Vos, en la barra." y la luz de showroom en su
-    // frame estático de movimiento reducido.
+    // Corte a la portada con el titular de detailing y café, y la luz
+    // de showroom en su frame estático de movimiento reducido.
     await goto("");
     await fontsLoaded();
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Vos, en la barra.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Detailing y café de especialidad");
     // Beat estrella del premium: la entrada que se recorre con scroll.
     mark("Recorré la entrada interactiva", { wow: true });
     await hold(0.6);
 
-    // Todo el film es `reducedMotion: reduce` (regla del piloto): bajo esa
-    // preferencia la propia demo publica la entrada como tríptico
-    // escalonado de tarjetas relative (sin pinneo) y su fondo WebGL pinta
-    // un solo frame estático. Burst real de rueda hasta el encabezado del
-    // recorrido y descenso legible: las tres escenas (Llegás / Se
-    // transforma / Descontracturás) cruzan la cámara a ritmo de lectura.
-    const tour = page.getByRole("heading", { name: "Entrás, se transforma, descontracturás" });
+    // Con movimiento reducido, la rueda real llega al encabezado de
+    // #tour y recorre las etapas a ritmo de lectura, sin mover la cámara 3D.
+    const tour = page.locator("#tour").getByRole("heading", { level: 2, name: "Etapas del detailing" });
     const tourAt = Math.round((await scrollOffsetOf(tour, 480)) / 8) * 8;
     await smoothScroll(tourAt);
     await hold(0.5);
@@ -192,18 +173,18 @@ export default {
     await expect(booking.getByText("Total del lavado", { exact: true })).toBeVisible();
     await hold(0.5);
 
-    // Paso 2 → 3: turno (datos de prueba dummy, locales a esta sesión).
+    // Paso 2 → 3: turno (datos de prueba locales a esta sesión).
     await tap(booking.getByRole("button", { name: "Elegir el turno", exact: true }));
     await tap(booking.getByRole("button", { name: /Jueves 20 11:30/ }));
     await hold(0.5);
     await smoothScroll(320, { settle: 0 });
-    await booking.getByPlaceholder("Ana Gomez").pressSequentially("Ana Gomez", { delay: 15 });
-    await booking.getByPlaceholder("11 1234 5678").pressSequentially("11 1234 5678", { delay: 15 });
-    await booking.getByPlaceholder("AB 123 CD").pressSequentially("AB 123 CD", { delay: 15 });
+    await booking.getByLabel("Nombre y apellido", { exact: true }).pressSequentially("Cliente de prueba", { delay: 15 });
+    await booking.getByLabel("Teléfono", { exact: true }).pressSequentially("00 0000 0000", { delay: 15 });
+    await booking.getByLabel("Patente del auto", { exact: true }).pressSequentially("MUESTRA", { delay: 15 });
     await expect(booking.getByText("Seña (20%)", { exact: true })).toBeVisible();
     await hold(0.5);
 
-    // Paso 4: el pase simulado, sin tocar WhatsApp. El cierre tapa la cola
+    // Paso 4: el pase de la reserva simulada. El cierre tapa la cola
     // de la captura (modelo del piloto): hold final adaptativo para cerrar
     // en el largo objetivo con el pase a la vista.
     await tap(booking.getByRole("button", { name: "Confirmar y ver mi pase", exact: true }));

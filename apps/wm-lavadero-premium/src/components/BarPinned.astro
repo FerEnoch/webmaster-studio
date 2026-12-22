@@ -1,150 +1,83 @@
 ---
-/**
- * SECCION PINNED — la idea del rubro: el auto entra al lavado y la espera se
- * convierte en consumo en la barra.
- *
- * En desktop la columna izquierda queda "pinned" (sticky) mientras la
- * derecha avanza: asi se lee como una sola escena, no como una lista.
- */
-import LiveNow from "./ui/LiveNow.astro";
-import BarItem from "./BarItem.astro";
-import type { CatalogItem, LiveSignal } from "@lib/types";
+import { appUrl } from "@lib/urls";
+import type { CatalogItem } from "@lib/types";
 
-export interface Props {
+interface Props {
   carta: CatalogItem[];
-  live: LiveSignal;
-  foto: string;
-  fotoAlt: string;
+  salon: string;
+  bakery: string;
 }
 
-const { carta, live, foto, fotoAlt } = Astro.props;
-
-/** La carta agrupada por rubro (Cafe de barra / Para esperar / ...). */
-const grupos = [...new Set(carta.map((i) => i.kicker ?? "Carta"))].map((nombre) => ({
-  nombre,
-  items: carta.filter((i) => (i.kicker ?? "Carta") === nombre),
-}));
-
-/** Los momentos de la espera, con horario. */
-const momentos = [
-  {
-    hora: "15:40",
-    titulo: "Dejás el auto",
-    texto: "Entregás la llave y la patente. Te damos el número de box y arrancamos.",
-  },
-  {
-    hora: "15:42",
-    titulo: "Te sentás",
-    texto: "El café de cortesía ya está servido. La barra tiene lugar, y la luz es suave.",
-  },
-  {
-    hora: "16:05",
-    titulo: "Elegís algo más",
-    texto: "Medialunas, un cortado, un vermut. Lo pagás en la barra, con el mismo turno.",
-  },
-  {
-    hora: "16:25",
-    titulo: "Te avisamos",
-    texto: "Te escribimos por WhatsApp cuando el auto sale del box. No tenés que preguntar.",
-  },
-  {
-    hora: "16:30",
-    titulo: "Retirás",
-    texto: "El auto está esperando con el pase. La barra sigue abierta un rato más.",
-  },
-];
+const { carta, salon, bakery } = Astro.props;
+const previewIds = new Set(["espresso", "cortado", "medialunas", "limonada"]);
+const preview = carta.filter((item) => previewIds.has(item.id));
 ---
 
-<section id="espera" class="gg-bar-pinned wm-container relative py-20 sm:py-28">
-  <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16">
-    <!-- ── Columna pinned: la promesa del rubro ─────────────── -->
-    <div class="lg:sticky lg:top-28 lg:self-start">
-      <p class="wm-kicker">La espera</p>
-      <h2 class="wm-display mt-5 text-[clamp(2rem,5vw,3.6rem)]">
-        Tu auto tarda 45 minutos.<br />
-        <span class="text-accent">Vos, un café.</span>
-      </h2>
-      <p class="mt-5 max-w-md text-muted">
-        Acá no te mandan a esperar al auto. Entrás, te dan un lugar en la barra
-        y el café de cortesía va por nuestra cuenta. La espera es parte del
-        servicio: por eso la barra está abierta todos los días de la semana.
-      </p>
-
-      <div class="mt-8 space-y-4 border-t border-line pt-6">
-        <p class="text-accent">
-          <LiveNow signal={live} />
-        </p>
-        <dl class="grid gap-3 text-sm">
-          <div class="flex items-baseline justify-between gap-4 border-b border-line pb-2">
-            <dt class="text-xs uppercase tracking-[0.14em] text-muted">Próximo turno libre</dt>
-            <dd class="font-semibold">Hoy 15:40</dd>
-          </div>
-          <div class="flex items-baseline justify-between gap-4 border-b border-line pb-2">
-            <dt class="text-xs uppercase tracking-[0.14em] text-muted">Última reserva tomada</dt>
-            <dd class="font-semibold">14:20</dd>
-          </div>
-          <div class="flex items-baseline justify-between gap-4 border-b border-line pb-2">
-            <dt class="text-xs uppercase tracking-[0.14em] text-muted">Entrega estimada</dt>
-            <dd class="font-semibold">45 min desde tu turno</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div class="gg-photo wm-grade wm-grain wm-vignette mt-8 overflow-hidden">
-        <img
-          src={foto}
-          alt={fotoAlt}
-          loading="lazy"
-          decoding="async"
-          class="aspect-[4/3] w-full object-cover"
-        />
-      </div>
+<section id="espera" class="gg-lounge" aria-labelledby="espera-titulo">
+  <div class="gg-lounge-plate">
+    <div class="gg-lounge-picture" data-home-media>
+      <img src={salon} width="1200" height="800" alt="Un salón de madera con luz cálida y mesas junto al ventanal." loading="lazy" decoding="async" />
+      <span class="gg-lounge-error" hidden>Salón · imagen no disponible</span>
+      <span class="gg-lounge-steam" aria-hidden="true"></span>
     </div>
-
-    <!-- ── Columna que avanza: el recorrido de la espera ────── -->
-    <div>
-      <ol class="gg-timeline border-l border-line">
-        {
-          momentos.map((m, i) => (
-            <li class="relative border-b border-line py-7 pl-8 md:pl-12">
-              <span
-                aria-hidden="true"
-                class="absolute top-9 -left-[0.42rem] flex h-3 w-3 rounded-full bg-accent"
-              />
-              <p class="text-xs uppercase tracking-[0.24em] text-muted">
-                {String(i).padStart(2, "0")} · {m.hora}
-              </p>
-              <h3 class="wm-display mt-2 text-2xl leading-tight">{m.titulo}</h3>
-              <p class="mt-2 max-w-lg text-muted">{m.texto}</p>
-            </li>
-          ))
-        }
-      </ol>
-
-      <div class="mt-16">
-        <p class="wm-kicker">La carta</p>
-        <h3 class="wm-display mt-4 text-[clamp(1.8rem,4vw,2.8rem)]">
-          Lo que podés pedir mientras esperan
-        </h3>
-
-        {
-          grupos.map((grupo) => (
-            <div class="mt-8">
-              <p class="text-xs uppercase tracking-[0.22em] text-muted">{grupo.nombre}</p>
-              <ul class="mt-2">
-                {grupo.items.map((item) => (
-                  <BarItem item={item} />
-                ))}
-              </ul>
-            </div>
-          ))
-        }
-
-        <p class="mt-8 text-sm text-muted">
-          El café de cortesía del turno no se cobra. Todo lo demás de la carta
-          se paga en la barra.
-        </p>
+    <p class="gg-lounge-caption gg-label"><span>El salón</span><span>Foto ilustrativa</span></p>
+  </div>
+  <div class="wm-container gg-lounge-editorial">
+    <div class="gg-lounge-lead">
+      <p class="gg-kicker">La barra</p>
+      <h2 id="espera-titulo" class="gg-display">Café y aperitivos <em class="gg-secondary">durante el lavado</em></h2>
+      <p>El turno incluye un café de especialidad. La barra también ofrece panadería y aperitivos sin alcohol.</p>
+    </div>
+    <figure class="gg-lounge-bakery">
+      <div class="gg-lounge-picture" data-home-media>
+        <img src={bakery} width="900" height="600" alt="Croissants dorados con sus capas de hojaldre a la vista." loading="lazy" decoding="async" />
+        <span class="gg-lounge-error" hidden>Horno de la barra · imagen no disponible</span>
       </div>
+      <figcaption class="gg-label">De la carta <span aria-hidden="true">/</span> Medialunas de manteca</figcaption>
+    </figure>
+    <div class="gg-lounge-menu">
+      <h3 class="gg-label">Selección de la carta</h3>
+      <dl class="gg-tabular">
+        {preview.map((item) => (
+          <div><dt>{item.title}</dt><dd>{item.price?.amount}</dd></div>
+        ))}
+      </dl>
+      <p>Precios finales.</p>
+      <a href={appUrl("/bar")} class="gg-btn">Ver la carta del bar</a>
     </div>
   </div>
 </section>
+
+<script>
+  let observer: IntersectionObserver | undefined;
+
+  function showMissing(figure: HTMLElement, image: HTMLImageElement) {
+    figure.dataset.missing = 'true';
+    image.setAttribute('aria-hidden', 'true');
+    const fallback = figure.querySelector<HTMLElement>('.gg-lounge-error');
+    if (fallback) fallback.hidden = false;
+  }
+
+  function prepare() {
+    observer?.disconnect();
+    const lounge = document.querySelector<HTMLElement>('.gg-lounge');
+    if (!lounge) return;
+    lounge.querySelectorAll<HTMLElement>('[data-home-media]').forEach((figure) => {
+      const image = figure.querySelector('img');
+      if (image?.complete && !image.naturalWidth) showMissing(figure, image);
+    });
+    observer = new IntersectionObserver(([entry]) => {
+      lounge.toggleAttribute('data-in-view', entry.isIntersecting);
+    });
+    observer.observe(lounge.querySelector('.gg-lounge-plate') ?? lounge);
+  }
+
+  document.addEventListener('error', (event) => {
+    if (!(event.target instanceof HTMLImageElement)) return;
+    const figure = event.target.closest<HTMLElement>('[data-home-media]');
+    if (figure) showMissing(figure, event.target);
+  }, true);
+  document.addEventListener('astro:before-swap', () => observer?.disconnect());
+  document.addEventListener('astro:page-load', prepare);
+  prepare();
+</script>

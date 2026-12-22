@@ -1,0 +1,76 @@
+/* Satin metal stock, dark ink and a small warm reflection along the cut edge. */
+.gg-care-result { grid-column: 1 / -1; inline-size: min(100%, 49rem); margin-inline: auto; }
+.gg-care-result .gg-care-pass {
+  position: relative;
+  display: grid;
+  gap: clamp(0.62rem, 1.35vw, 1rem);
+  padding: clamp(0.95rem, 3.6vw, 2.5rem);
+  border: 1px solid #f6ecdf;
+  border-block-start-color: #ffe1c8;
+  border-inline-end-color: #b48365;
+  background:
+    linear-gradient(110deg, #edf1f1 0%, #ece9e1 58%, #f0dbcb 73%, #dedad3 91%),
+    #ece9e1;
+  color: #202a30;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  animation: gg-care-reveal 360ms var(--gg-ease) both;
+}
+.gg-care-result .gg-care-pass::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto auto;
+  inline-size: 25%;
+  block-size: 2px;
+  background: linear-gradient(to right, transparent, #a05a32 75%, #e6a87f);
+}
+.gg-care-head { display: grid; gap: 0.45rem 1rem; align-items: end; }
+.gg-care-mark, .gg-care-serial p, .gg-care-status, .gg-care-pass dt {
+  font-size: 0.72rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.gg-care-mark { letter-spacing: 0.15em; }
+.gg-care-head h3 { margin-block-start: 0.18rem; font-size: clamp(2.65rem, 6.4vw, 5.15rem); line-height: 1; }
+.gg-care-pass h3:focus-visible { outline-color: #25595d; }
+.gg-care-serial strong {
+  display: block;
+  margin-block-start: 0.12rem;
+  font-size: clamp(1.03rem, 2.8vw, 1.45rem);
+  letter-spacing: 0.07em;
+}
+.gg-care-status {
+  width: fit-content;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid #895b43;
+  color: #643d29;
+}
+.gg-care-treatment, .gg-care-client, .gg-care-totals {
+  display: grid;
+  gap: 0.52rem 0.85rem;
+  padding-block-start: 0.65rem;
+  border-block-start: 1px solid #25384155;
+}
+.gg-care-treatment, .gg-care-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gg-care-treatment > :nth-child(3) { grid-column: 1 / -1; }
+.gg-care-treatment > :last-child { grid-column: 1 / -1; }
+.gg-care-client { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gg-care-pass dd { margin-block-start: 0.12rem; font-weight: 500; }
+.gg-care-totals dd { font: 500 clamp(1.4rem, 4.65vw, 2.2rem)/1.12 var(--gg-serif); }
+.gg-care-duration, .gg-care-note { font-size: 0.77rem; }
+.gg-care-note { font-weight: 600; }
+.gg-care-result .gg-booking-actions { justify-content: space-between; }
+
+@media (min-width: 22rem) {
+  .gg-care-head { grid-template-columns: minmax(0, 1.7fr) auto; }
+  .gg-care-serial { text-align: end; }
+}
+@media (min-width: 43rem) {
+  .gg-care-treatment { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gg-care-treatment > :nth-child(3), .gg-care-treatment > :last-child { grid-column: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes gg-care-reveal { from { opacity: 0.72; } to { opacity: 1; } }
+}
