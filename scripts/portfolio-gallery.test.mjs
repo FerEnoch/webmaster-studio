@@ -62,6 +62,19 @@ test("every demo has its own scrollable phone preview and hero background", () =
   }
 });
 
+test("Universidad Alta uses its photographic campus hero and describes the new previews", () => {
+  const { hero, phone } = DEMO_MEDIA.universidad;
+  const demoHero = new URL("../apps/wm-universidad/public/images/campus/galeria-1440.webp", import.meta.url);
+  assert.deepEqual([hero.width, hero.height], [1440, 960]);
+  assert.ok(readFileSync(new URL(hero.src.slice(1), publicRoot)).equals(readFileSync(demoHero)),
+    "the cover must use the actual opening photograph from the university demo");
+  assert.match(hero.alt, /galería.*campus/i);
+  assert.match(phone.alt, /fotografía.*campus.*atlas/i);
+  const { shots } = DEMO_GALLERY.find(({ key }) => key === "institucional");
+  assert.match(shots[0].alt, /recorrido guiado.*biblioteca/i);
+  assert.doesNotMatch(shots.map(({ alt }) => alt).join(" "), /maqueta|mapa ilustrado/i);
+});
+
 test("the gallery and covers point to distinct local WebPs at their intrinsic sizes", () => {
   const images = [
     ...DEMO_GALLERY.flatMap(({ shots }) => shots),

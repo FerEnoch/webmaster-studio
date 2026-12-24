@@ -39,8 +39,9 @@ og-hero.png / og-hero.jpg
 and copied locally for the production OG tags.
 
 portfolio-demos/<demo slug>/ — gallery and Soluciones covers
-All WebPs were decoded directly from the approved HTML data URLs without
-resizing, recompression or other image edits. Sources under design/galeria-por-rubro/:
+Except for universidad/ (documented below), the WebPs were decoded directly
+from the approved HTML data URLs without resizing, recompression or other
+image edits. Sources under design/galeria-por-rubro/:
 
 preview/desarrollo-a-medida.html
 The named desktop shots are the card-demo figures of the local Astro demos
@@ -55,10 +56,37 @@ to each apps/wm-<demo slug>/ directory:
   lavadero              public/media/espuma.webp
   lavadero-premium      src/assets/studio/gt-still.webp
   estetica              public/lumen/orbita.webp
-  universidad           public/campus.svg
   inmobiliaria          public/espacios/estar-1200.webp
   inmobiliaria-premium  static/images/hero-villa-pool-960.webp
   arquitectura          public/laminas/duna.webp
   arquitectura-premium  src/components/veta-hero/Plan.astro
   locales-catalogo      public/media/vestido-lino-largo-960.webp
   tiendas-ecommerce     public/media/street-editorial-1200.webp
+
+portfolio-demos/universidad/ — Universidad Alta photographic refresh
+Desktop (940×546): Chromium captures of the deployed Astro demo at
+/demos/universidad/. campus.webp shows the library stop of campus/;
+disciplinas.webp shows the home atlas. carreras.webp shows the filtered
+catalogue; becas.webp, requisitos.webp and orientacion.webp show the
+scholarship, expanded requirements and simulated appointment in admision/.
+phone.webp (390×2532) captures the mobile home, from the campus hero through
+the academic atlas. Captures were cropped and saved as WebP.
+hero.webp (1440×960) is the unaltered home hero photograph served at
+/demos/universidad/images/campus/galeria-1440.webp; Soluciones crops it
+and overlays its title in CSS.
+
+Campus photo sources as credited by
+apps/wm-universidad/public/images/campus/ATTRIBUTION.txt:
+Pexels License (https://www.pexels.com/license/). The photographs illustrate
+a fictional university and do not imply affiliation or endorsement.
+Home hero and mobile campus views:
+  https://www.pexels.com/photo/a-serene-walkway-on-university-of-miami-campus-31070780/
+  https://www.pexels.com/photo/brown-wooden-tables-and-chairs-inside-a-university-library-12018875/
+  https://www.pexels.com/photo/creative-team-collaborating-in-modern-office-space-39190472/
+  https://www.pexels.com/photo/modern-empty-lecture-hall-with-blue-seats-36834057/
+Guided tour photograph and stop thumbnails:
+  https://www.pexels.com/photo/college-students-in-a-university-campus-7683694/
+  https://www.pexels.com/photo/a-laboratory-with-computers-and-monitors-on-the-desk-18471533/
+  https://www.pexels.com/photo/teacher-and-students-inside-a-classroom-8197558/
+  https://www.pexels.com/photo/modern-library-interior-with-students-studying-33892136/
+  https://www.pexels.com/photo/tables-and-chairs-in-the-cafeteria-7651707/

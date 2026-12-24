@@ -9,7 +9,7 @@ const previews = [
   ['lavadero', 'Espuma sobre la carrocería, imagen de apertura del lavadero.'],
   ['lavadero-premium', 'Imagen fija del GT en el estudio de luz de Gloss & Glass.'],
   ['estetica', 'Composición circular de la portada de Lumen.'],
-  ['universidad', 'Maqueta conceptual de los campus, alternativa al modelo 3D de Universidad Alta.'],
+  ['universidad', 'Una estudiante camina por la galería arbolada del campus.'],
   ['inmobiliaria', 'Foto de la primera propiedad en la portada de Clave.'],
   ['inmobiliaria-premium', 'Casa iluminada junto a la pileta al atardecer.'],
   ['arquitectura', 'Foto de Casa Duna, la obra del comparador de portada.'],
@@ -48,6 +48,12 @@ test('approved covers load each local demo hero with its own alt text, overlay a
     await expect(img).toHaveAttribute('src', src);
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate((node) => node.naturalWidth)).toBeGreaterThan(0);
+    if (id === 'universidad') {
+      await expect(card.getByText('Atlas académico', { exact: true })).toBeVisible();
+      await expect(img).toHaveCSS('object-fit', 'cover');
+      await expect(img).toHaveJSProperty('naturalWidth', 1440);
+      await expect(img).toHaveJSProperty('naturalHeight', 960);
+    }
     const asset = await request.get(src);
     expect(asset.status()).toBe(200);
     expect(asset.headers()['content-type']).toBe('image/webp');
@@ -71,7 +77,7 @@ const capabilities = [
   ['lavadero', 'Esquina Brillo', ['Servicios y precios', 'Carta del bar', 'Reserva simulada']],
   ['lavadero-premium', 'Gloss & Glass', ['Estudio del auto en 3D', 'Configurador de detailing', 'Reserva con seña simulada']],
   ['estetica', 'Lumen', ['Buscador de actividades', 'Comparador antes y después', 'Agenda simulada']],
-  ['universidad', 'Universidad Alta', ['Maqueta 3D de campus', 'Comparador de carreras', 'Simulador de aranceles y becas']],
+  ['universidad', 'Universidad Alta', ['Visita guiada con fotografías', 'Comparador de carreras', 'Simulador de aranceles y becas']],
   ['inmobiliaria', 'Clave', ['Buscador de propiedades', 'Favoritos y comparador', 'Agenda de visitas simulada']],
   ['inmobiliaria-premium', 'Estudio Real State', ['Mapa interactivo', 'Recorrido fotográfico', 'Simulador de luz solar']],
   ['arquitectura', 'Estudio Trazo', ['Archivo de obras', 'Comparador de dibujo y foto', 'Presupuesto simulado']],

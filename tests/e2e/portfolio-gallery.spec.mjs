@@ -76,6 +76,44 @@ test('gallery shows six labeled snapshots per rubro and links to the demo in vie
   await expect(page).toHaveURL('/demos/lavadero-premium/');
 });
 
+test('Universidad Alta shows the guided tour and five other features with its canonical demo link', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#demos');
+  const section = sectionOf(page);
+  await section.getByRole('link', { name: 'Institucional y educativo' }).click();
+  const features = [
+    ['Recorrida virtual por las instalaciones', 'campus', /recorrido guiado.*biblioteca/i],
+    ['Mapa de carreras por área de estudio', 'disciplinas', /atlas.*disciplinas/i],
+    ['Buscador de carreras por sede y modalidad', 'carreras', /listado.*filtros/i],
+    ['Simulador de aranceles y becas', 'becas', /arancel mensual.*beca/i],
+    ['Requisitos de ingreso por carrera', 'requisitos', /requisitos.*carrera/i],
+    ['Turnos de orientación académica', 'orientacion', /turno.*videollamada/i],
+  ];
+  await expect(featuresOf(section)).toHaveText(features.map(([name]) => name));
+  for (const [name, file, alt] of features) {
+    const control = section.getByRole('button', { name, exact: true });
+    await control.click();
+    await expect(control).toHaveAttribute('aria-current', 'true');
+    const image = currentShot(section);
+    await expect(image).toHaveAttribute('src', `/media/portfolio-demos/universidad/${file}.webp`);
+    await expect(image).toHaveAttribute('alt', alt);
+    await image.scrollIntoViewIfNeeded();
+    await expect(image).toHaveJSProperty('naturalWidth', 940);
+    await expect(image).toHaveJSProperty('naturalHeight', 546);
+    await expect(currentDemo(section)).toHaveAttribute('href', '/demos/universidad/');
+  }
+  const phone = section.getByRole('button', { name: 'Celular' });
+  if (await phone.isVisible()) {
+    await phone.click();
+    const image = currentShot(section);
+    await expect(image).toHaveAttribute('src', '/media/portfolio-demos/universidad/phone.webp');
+    await expect(image).toHaveAttribute('alt', /fotografía.*campus.*atlas/i);
+    await expect(image).toHaveJSProperty('naturalWidth', 390);
+    await expect(image).toHaveJSProperty('naturalHeight', 2532);
+    await expect(currentDemo(section)).toHaveAttribute('href', '/demos/universidad/');
+  }
+});
+
 test('native scroll crosses every shot forward and reverse and the skip lands on Alcance', async ({ page }) => {
   await page.goto('/#captura-1');
   const section = sectionOf(page);

@@ -39,6 +39,16 @@
   mask-image: none;
 }
 .demo-visual--figure::after { display: none; }
+
+[data-wm-rubro-card="universidad"] .demo-visual { color: #fff; }
+[data-wm-rubro-card="universidad"] .demo-visual img {
+  width: 100%;
+  mask-image: none;
+}
+[data-wm-rubro-card="universidad"] .demo-visual::after {
+  background: linear-gradient(90deg, #0a1836f5, #0a1836d9 44%, #0a183650 73%, transparent);
+}
+
 .demo-type {
   display: grid;
   gap: 0.45rem;

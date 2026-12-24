@@ -5,6 +5,7 @@ import type { ApparelCover } from "@lib/media";
 import { appUrl } from "@lib/urls";
 import { PORTFOLIO, RUBROS } from "@lib/rubros";
 import type { CatalogItem, RubroContent, Section } from "@lib/types";
+import { DEMO_MEDIA } from "./demo-gallery";
 
 export const brand = "Webmaster Studio";
 
@@ -75,12 +76,12 @@ const solutionCopy: Record<string, SolutionCopy | undefined> = {
     ],
   },
   universidad: {
-    tagline: "Oferta académica, becas y consultas de admisión.",
+    tagline: "Campus fotográfico, oferta académica y admisión.",
     panelTitle: "Oferta académica y admisión",
     objeccion: "Programas de estudio y orientación para futuros estudiantes.",
     capabilities: [
       "Buscá carreras y compará hasta tres opciones.",
-      "Conocé el campus y la vida universitaria.",
+      "Recorré el campus en una visita guiada con fotografías.",
       "Consultá becas y requisitos de admisión.",
       "Probá una preinscripción simulada.",
     ],
@@ -490,7 +491,7 @@ export const demoImages: Record<string, string> = {
   lavadero: "/images/autolavado-con-bar.webp",
   "lavadero-premium": img("1626668893632-6f3a4466d22f", 1200),
   estetica: img("1570172619644-dfd03ed5d881", 1200),
-  universidad: img("1562774053-701939374585", 1200),
+  universidad: appUrl(DEMO_MEDIA.universidad.hero.src),
   inmobiliaria: img("1512917774080-9991f1c4c750", 1200),
   "inmobiliaria-premium": pex(30781823, 1200), // Misma foto editorial que el hero de la demo.
   arquitectura: img("1487958449943-2429e8be8625", 1200),
