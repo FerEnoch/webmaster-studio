@@ -26,33 +26,18 @@ import "../styles/mesa-home.css";
 
 <script>
   import { openLegalFragment, scrollToFragment } from "../lib/legal-navigation";
+  import { initDemoGallery } from "../components/contrapeso/demo-gallery-controller";
 
   (() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const gsap: any = (window as any).gsap;
     const ScrollTrigger: any = (window as any).ScrollTrigger;
 
-    /* 0. Videos + pills: una sola fuente de verdad de reproducción.
-       - activeDemoIndex + setActiveDemo() es el único estado; el pin y el
-         scroll en modo estático solo lo actualizan. Las pills son enlaces
-         nativos: este bloque no intercepta clicks ni teclas, solo marca la
-         pill activa (.is-active + aria-current) y deja inertes las cards
-         ocultas en modo pin.
-       - preload="none" y sin autoplay en el markup: ningún mp4 se descarga
-         hasta que su demo está activa y visible.
-       - syncVideos() decide por video: freno en reduced-motion / pestaña
-         oculta; en pin (.is-live) solo el estado activo; en estático el card
-         cuyo centro está más cerca del centro del viewport.
-       - play() con promesa: AbortError de pause() se ignora; un rechazo real
-         (autoplay bloqueado) deja el poster limpio (.is-poster). */
-    const demoSecEl: any = document.querySelector(".sec--demos");
-    const demoPillsEls: any[] = demoSecEl ? Array.from(demoSecEl.querySelectorAll("[data-demo-pill]")) : [];
-    const demoCardsEls: any[] = demoSecEl ? Array.from(demoSecEl.querySelectorAll(".card-demo")) : [];
-    const managedVideos: any[] = Array.from(document.querySelectorAll("video"));
-    let activeDemoIndex = 0;
-    let pinST: any = null;
-    let nearestStaticIndex = -1;
-    const reduceMql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const managedVideos = [...document.querySelectorAll("video")];
+    let galleryReady = false;
+    const restoreGallery = initDemoGallery(() => {
+      if (galleryReady && !reduce.matches) ScrollTrigger?.refresh();
+    });
 
     /* S30: restauración de scroll. El head pidió manual y capturó la posición
        guardada solo para reload/back_forward; acá se conserva y se repone al
@@ -80,17 +65,13 @@ import "../styles/mesa-home.css";
           scrollToFragment(legal);
           return;
         }
-        let hashEl: any = null;
-        try {
-          hashEl = document.querySelector(restoreHash);
-        } catch {}
-        if (hashEl) {
-          if (hashEl.id === "demos" && pinST) target = pinST.start;
-          else {
-            const hr = hashEl.getBoundingClientRect();
-            target = hr.top + window.scrollY;
-          }
+        if (restoreGallery(restoreHash)) return;
+        const hashEl = document.getElementById(restoreHash.slice(1));
+        if (hashEl?.id === "alcance") {
+          scrollToFragment(hashEl);
+          return;
         }
+        if (hashEl) target = hashEl.getBoundingClientRect().top + window.scrollY;
       } else if (restoreY !== null) target = restoreY;
       if (target === null || !isFinite(target)) return;
       target = Math.max(0, Math.round(target));
@@ -113,55 +94,14 @@ import "../styles/mesa-home.css";
       { passive: true },
     );
     window.addEventListener("pagehide", saveScrollPos);
-    window.addEventListener("hashchange", () => scrollToFragment(openLegalFragment(location.hash.slice(1))));
+    window.addEventListener("hashchange", () => {
+      if (!restoreGallery(location.hash)) scrollToFragment(openLegalFragment(location.hash.slice(1)));
+    });
 
-    const isLive = () => !!(demoSecEl && demoSecEl.classList.contains("is-live"));
-    const setActivePill = (i: number) => {
-      const tabsEl: any = demoSecEl ? demoSecEl.querySelector(".tabs") : null;
-      demoPillsEls.forEach((p: any, j: number) => {
-        p.classList.toggle("is-active", i === j);
-        if (i === j) {
-          p.setAttribute("aria-current", "true");
-          if (tabsEl && isLive() && tabsEl.scrollWidth > tabsEl.clientWidth + 1) {
-            const tr = tabsEl.getBoundingClientRect();
-            const pr = p.getBoundingClientRect();
-            const target = tabsEl.scrollLeft + (pr.left - tr.left) - (tr.width - pr.width) / 2;
-            tabsEl.scrollLeft = Math.max(0, Math.min(tabsEl.scrollWidth - tabsEl.clientWidth, target));
-          }
-        } else p.removeAttribute("aria-current");
-      });
-      const live = isLive();
-      demoCardsEls.forEach((c: any, j: number) => {
-        c.classList.toggle("is-active-card", i === j);
-        const off = live && i !== j;
-        if ("inert" in c) c.inert = off;
-        else if (off) c.setAttribute("inert", "");
-        else c.removeAttribute("inert");
-      });
-    };
-    const videoEligible = (v: any, rect: any) => {
-      if (reduceMql.matches || document.visibilityState !== "visible") return false;
-      if (!rect || rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth) return false;
-      const card = v.closest ? v.closest(".card-demo") : null;
-      if (!card) return true;
-      const idx = demoCardsEls.indexOf(card);
-      if (isLive()) return idx === activeDemoIndex;
-      return idx === nearestStaticIndex;
-    };
-    const computeNearestStatic = (rects: any[]) => {
-      const mid = window.innerHeight / 2;
-      let best = -1;
-      let bestDist = Infinity;
-      rects.forEach((r: any, i: number) => {
-        if (!r || r.bottom <= 0 || r.top >= window.innerHeight) return;
-        const d = Math.abs((r.top + r.bottom) / 2 - mid);
-        if (d < bestDist) {
-          bestDist = d;
-          best = i;
-        }
-      });
-      return best;
-    };
+    // Enfoque keeps its viewport, visibility and reduced-motion playback gate.
+    const videoEligible = (rect: DOMRect) =>
+      !reduce.matches && document.visibilityState === "visible" &&
+      rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
     const tryPlay = (v: any) => {
       if (!v.paused) return;
       if (v._playPending && Date.now() - (v._playPendingSince || 0) < 1500) return;
@@ -179,12 +119,12 @@ import "../styles/mesa-home.css";
           () => {
             v._playPending = false;
             v.classList.remove("is-poster");
-            if (!videoEligible(v, v.getBoundingClientRect())) v.pause();
+            if (!videoEligible(v.getBoundingClientRect())) v.pause();
           },
           (err: any) => {
             v._playPending = false;
             if (err && err.name === "AbortError") return;
-            if (videoEligible(v, v.getBoundingClientRect())) v.classList.add("is-poster");
+            if (videoEligible(v.getBoundingClientRect())) v.classList.add("is-poster");
           },
         );
       } else {
@@ -197,31 +137,16 @@ import "../styles/mesa-home.css";
       });
     };
     const syncVideos = () => {
-      const cardRects = demoCardsEls.map((c: any) => c.getBoundingClientRect());
-      nearestStaticIndex = computeNearestStatic(cardRects);
-      if (!isLive() && nearestStaticIndex >= 0 && nearestStaticIndex !== activeDemoIndex) {
-        activeDemoIndex = nearestStaticIndex;
-        setActivePill(activeDemoIndex);
-      }
-      managedVideos.forEach((v: any) => {
-        const card = v.closest ? v.closest(".card-demo") : null;
-        const ci = card ? demoCardsEls.indexOf(card) : -1;
-        const r = ci >= 0 ? cardRects[ci] : v.getBoundingClientRect();
-        if (videoEligible(v, r)) tryPlay(v);
+      managedVideos.forEach((v) => {
+        if (videoEligible(v.getBoundingClientRect())) tryPlay(v);
         else if (!v.paused) v.pause();
       });
-    };
-    const setActiveDemo = (i: number) => {
-      activeDemoIndex = i;
-      setActivePill(i);
-      syncVideos();
     };
 
     const win: any = window;
     if ("IntersectionObserver" in win) {
       const vio = new IntersectionObserver(syncVideos, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] });
       managedVideos.forEach((v: any) => vio.observe(v));
-      demoCardsEls.forEach((c: any) => vio.observe(c));
       const enfEl = document.querySelector(".sec--enfoque");
       if (enfEl) vio.observe(enfEl);
     } else {
@@ -238,8 +163,7 @@ import "../styles/mesa-home.css";
       clearPendingPlays();
       syncVideos();
     });
-    if ((reduceMql as any).addEventListener) (reduceMql as any).addEventListener("change", syncVideos);
-    else if ((reduceMql as any).addListener) (reduceMql as any).addListener(syncVideos);
+    reduce.addEventListener("change", syncVideos);
     syncVideos();
 
     if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined" || reduce.matches) {
@@ -249,72 +173,6 @@ import "../styles/mesa-home.css";
     }
     gsap.registerPlugin(ScrollTrigger);
     ScrollTrigger.config({ ignoreMobileResize: true });
-
-    /* 1. Carrousel de rubros: pin primero (también en móvil) bajo el header
-       medido en --wm-header-h; 7 estados (~850px por estado) + hold final. */
-    const demoSec: any = document.querySelector(".sec--demos");
-    const demoPills: any[] = demoSec ? Array.from(demoSec.querySelectorAll("[data-demo-pill]")) : [];
-    if (demoSec && demoPills.length) {
-      const demoCards: any[] = Array.from(demoSec.querySelectorAll(".card-demo"));
-      const topHeader: any = document.querySelector(".top");
-      let headerH = topHeader ? topHeader.getBoundingClientRect().height : 64;
-      if (!isFinite(headerH) || headerH <= 0) headerH = 64;
-      document.documentElement.style.setProperty("--wm-header-h", headerH + "px");
-      const pinStartY = demoSec.getBoundingClientRect().top + window.scrollY - headerH;
-      const progressEl: any = demoSec.querySelector("[role='progressbar']");
-      const progressFill: any = demoSec.querySelector(".demo-progress-fill");
-      const progressRubro: any = demoSec.querySelector("[data-progress-rubro]");
-      const progressPct: any = demoSec.querySelector("[data-progress-pct]");
-      const updateDemoProgress = (progress: number) => {
-        const p = Math.max(0, Math.min(1, progress));
-        const pct = Math.round(p * 100);
-        const pill = demoPills[activeDemoIndex];
-        const name = pill ? pill.textContent.trim() : "";
-        if (progressFill) progressFill.style.transform = "scaleX(" + p + ")";
-        if (progressEl) {
-          progressEl.setAttribute("aria-valuenow", String(pct));
-          progressEl.setAttribute("aria-valuetext", name + " — " + pct + " %");
-        }
-        if (progressRubro) progressRubro.textContent = name;
-        if (progressPct) progressPct.textContent = pct + " %";
-      };
-      demoSec.classList.add("is-live");
-      demoCards.forEach((card: any, i: number) => {
-        if (i > 0) gsap.set(card, { x: 170, y: -26, opacity: 0 });
-      });
-      const tl = gsap.timeline({
-        scrollTrigger: {
-          trigger: demoSec,
-          start: pinStartY,
-          end: pinStartY + 5950,
-          pin: true,
-          pinSpacing: true,
-          pinType: "fixed",
-          scrub: true,
-          anticipatePin: 0,
-          onUpdate: (self: any) => {
-            const idx = Math.min(demoCards.length - 1, Math.floor(self.progress * demoCards.length + 0.25));
-            if (idx !== activeDemoIndex) setActiveDemo(idx);
-            updateDemoProgress(self.progress);
-          },
-        },
-      });
-      demoCards.forEach((card: any, i: number) => {
-        if (i > 0) {
-          tl.fromTo(card, { x: 170, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, i - 0.5);
-          tl.fromTo(card, { y: -26 }, { y: 26, duration: 0.5, ease: "sine.inOut" }, i - 0.5);
-        }
-        if (i < demoCards.length - 1) {
-          tl.to(card, { x: -170, opacity: 0, duration: 0.5, ease: "power2.out" }, i + 0.5);
-          tl.to(card, { y: -26, duration: 0.5, ease: "sine.inOut" }, i + 0.5);
-        }
-      });
-      tl.to({}, { duration: 1 }, demoCards.length - 1);
-      pinST = tl.scrollTrigger;
-      setActiveDemo(activeDemoIndex);
-      updateDemoProgress(0);
-      if (window.scrollY === 0) ScrollTrigger.refresh();
-    }
 
     /* Alcance: el pin abarca la sección completa. La barra y las tarjetas
        comparten un solo progreso; el tramo final sostiene la entrega. */
@@ -497,44 +355,15 @@ import "../styles/mesa-home.css";
       );
     });
 
-    /* 7. Pills: stagger al entrar (mismo patrón que §6). */
-    const tabsStagger = document.querySelectorAll(".tabs > *");
-    if (tabsStagger.length) {
-      gsap.fromTo(
-        tabsStagger,
-        { y: 18, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.6,
-          ease: "power2.out",
-          stagger: 0.07,
-          immediateRender: true,
-          scrollTrigger: { trigger: ".tabs", start: "top 85%", once: true },
-        },
-      );
-    }
     document.documentElement.classList.remove("anim");
+    galleryReady = true;
+    ScrollTrigger.refresh();
 
-    /* 9. Re-sync sin refresh: ante refocus/visibilidad solo se re-sincroniza
-       el estado activo desde el progreso actual del pin. */
-    const resyncCarousel = () => {
-      if (pinST) {
-        const idx = Math.min(demoCardsEls.length - 1, Math.floor(pinST.progress * demoCardsEls.length + 0.25));
-        setActiveDemo(idx);
-      } else {
-        syncVideos();
-      }
-    };
     let resizeTimer: number | null = null;
     window.addEventListener("resize", () => {
       if (resizeTimer) window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(syncVideos, 150);
     });
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") resyncCarousel();
-    });
-    window.addEventListener("focus", resyncCarousel);
     if (document.readyState === "complete") applyScrollRestore();
     else window.addEventListener("load", applyScrollRestore);
   })();

@@ -1,104 +1,94 @@
 ---
+import { CONTRAPESO_FAMILIES } from "@lib/contrapeso";
 import { getRubroGroups } from "@lib/rubros";
 import { appUrl } from "@lib/urls";
-import { CONTRAPESO_FAMILIES } from "@lib/contrapeso";
-import { getSolutionCapabilities, solutions } from "../../content/portfolio";
+import { DEMO_GALLERY, DEMO_MEDIA } from "../../content/demo-gallery";
+import { solutions } from "../../content/portfolio";
+import "../../styles/demo-gallery.css";
 
 const groups = getRubroGroups(solutions);
-const groupById = new Map(groups.map((group) => [group.id, group]));
-const cards = CONTRAPESO_FAMILIES.map((family) => {
-  const group = groupById.get(family.groupId);
-  if (!group) throw new Error(`Falta el grupo canónico "${family.groupId}" para la home.`);
-  const demo = group.demos.find((item) => item.id === family.featuredDemoId);
-  if (!demo) throw new Error(`Falta la demo canónica "${family.featuredDemoId}" en "${family.groupId}".`);
-  const copy = solutions.find((item) => item.id === demo.id);
-  if (!copy) throw new Error(`Falta el contenido de la demo "${demo.id}".`);
+const rubros = CONTRAPESO_FAMILIES.map((family) => {
+  const group = groups.find(({ id }) => id === family.groupId)!;
+  const { shots } = DEMO_GALLERY.find(({ key }) => key === family.key)!;
   return {
     ...family,
-    title: copy.panelTitle ?? demo.rubro,
-    tagline: copy.tagline ?? demo.tagline,
-    caps: getSolutionCapabilities(demo.id),
-    demoHref: appUrl(demo.demoUrl),
-    video: appUrl(demo.id === "concesionario" ? "/media/concesionario-recorrido-mix.mp4" : `/media/${demo.id}-recorrido.mp4`),
-    poster: appUrl(`/media/${family.poster}`),
-    familyHref: appUrl(`/soluciones/?rubro=${family.key}#soluciones`),
+    href: appUrl(`/soluciones/?rubro=${family.key}#soluciones`),
+    shots: shots.map((shot) => ({
+      ...shot,
+      demoHref: appUrl(group.demos.find(({ slug }) => slug === shot.slug)!.demoUrl),
+      phone: DEMO_MEDIA[shot.slug].phone,
+    })),
   };
 });
+const first = rubros[0].shots[0];
+const shots = rubros.flatMap(({ shots }) => shots);
 ---
 
 <section class="sec sec--demos" id="demos" aria-label="Desarrollo aplicado">
-  <div class="wrap">
-    <div data-reveal-group>
-      <p class="kicker" data-reveal>Desarrollo aplicado</p>
-      <h2 class="display" data-reveal>Soluciones a medida</h2>
-      <p class="body" data-reveal>
-        Explorá las posibilidades de tu negocio o empresa a través de demos interactivas. Los ejemplos incluyen solicitudes de turnos, reservas y consultas de presupuesto; las integraciones operativas se definen y desarrollan según cada proyecto.
-      </p>
-      <div class="tabs">
-        {
-          cards.map((card, index) => (
-            <a
-              class:list={["tab", index === 0 && "is-active"]}
-              aria-current={index === 0 ? "true" : undefined}
-              href={card.familyHref}
-              data-demo-pill
-            >
-              {card.label}
-            </a>
-          ))
-        }
+  <div class="gallery-track">
+    <div class="wrap gallery">
+      <div class="gallery-controls">
+        <nav class="shot-nav" aria-label="Navegación de capturas" hidden>
+          <button type="button" data-prev aria-label="Captura anterior" aria-disabled="true"><span aria-hidden="true">←</span></button>
+          <output aria-live="off">01 / 06</output>
+          <button type="button" data-next aria-label="Captura siguiente"><span aria-hidden="true">→</span></button>
+        </nav>
+        <a class="gallery-skip" href="#alcance">Saltar a alcance y seguimiento <span aria-hidden="true">↓</span></a>
       </div>
-      <p class="scroll-hint">Scrolleá para recorrer los rubros</p>
-    </div>
-    <div class="demo-stage">
-      {
-        cards.map((card, index) => (
-          <figure class:list={["card-demo", index === 0 && "is-active-card"]} id={card.panelId}>
-            <figcaption class="card-head"><span>Demo</span><strong>{card.label}</strong></figcaption>
-            <div class="card-media" data-float>
-              <video
-                muted
-                loop
-                playsinline
-                preload="none"
-                width="1280"
-                height="720"
-                poster={card.poster}
-              >
-                <source src={card.video} type="video/mp4" />
-              </video>
-            </div>
-            <div class="card-info">
-              <h3 class="card-title">{card.title}</h3>
-              <p class="card-tagline">{card.tagline}</p>
-              <ul class="caps">
-                {card.caps.map((capability) => <li>{capability}</li>)}
-              </ul>
-              <a class="ghost-link" href={card.demoHref} data-astro-reload>Ver Demo interactiva</a>
-            </div>
-          </figure>
-        ))
-      }
-    </div>
-    <div class="demos-foot">
-      <div class="demo-progress-wrap">
-        <div
-          class="demo-progress"
-          role="progressbar"
-          aria-label="Avance del carrusel de rubros"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow="0"
-          aria-valuetext="Concesionarios — 0 %"
-        >
-          <span class="demo-progress-fill"></span>
+      <div class="gallery-intro">
+        <div class="gallery-lead">
+          <p class="kicker">Desarrollo aplicado</p>
+          <h2 class="display">Soluciones a medida</h2>
+          <p class="body">Explorá las posibilidades de tu negocio o empresa a través de demos interactivas. Los ejemplos incluyen solicitudes de turnos, reservas y consultas de presupuesto; las integraciones operativas se definen y desarrollan según cada proyecto.</p>
         </div>
-        <p class="demo-progress-label" aria-hidden="true">
-          <span data-progress-rubro>Concesionarios</span><span data-progress-pct>0 %</span>
-        </p>
+        <div class="gallery-select">
+          <div class="rubros" role="group" aria-label="Rubros">
+            {rubros.map((rubro, i) => (
+              <a href={rubro.href} data-demo-pill={rubro.panelId} aria-current={i === 0 ? "true" : undefined}>{rubro.label}</a>
+            ))}
+          </div>
+          <ul class="features" role="list" aria-label="Funciones del rubro">
+            {rubros[0].shots.map(({ feature }, i) => <li><button type="button" disabled aria-current={i === 0 ? "true" : undefined}>{feature}</button></li>)}
+          </ul>
+        </div>
       </div>
-      <a class="btn" href={appUrl("/soluciones/#soluciones")}>Ver todas las demos</a>
-      <p class="demos-note">Demos interactivas con datos de ejemplo.</p>
+      <div class="demo-stage">
+        <div class="gallery-toolbar" hidden>
+          <div class="gallery-progress">
+            <div class="progress-track" role="progressbar" aria-label="Avance del rubro" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext={`${rubros[0].label} — 0 %`}><span></span></div>
+            <p aria-hidden="true"><span data-progress-rubro>{rubros[0].label}</span><span data-progress-pct>0 %</span></p>
+          </div>
+          <div class="gallery-modes" role="group" aria-label="Vista de las capturas" hidden>
+            <button type="button" aria-controls="demos-deck" aria-pressed="true">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4M7 21h10"/></svg>Escritorio
+            </button>
+            <button type="button" aria-controls="phone-preview" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5.5" y="1.5" width="13" height="21" rx="2.5"/><path d="M10 19h4"/></svg>Celular
+            </button>
+          </div>
+        </div>
+        <div class="gallery-deck" id="demos-deck">
+          {shots.map((shot, i) => (
+            <figure class="card-demo" id={`captura-${i + 1}`} hidden={i !== 0}
+              data-feature={shot.feature} data-demo={shot.demoHref} data-phone={appUrl(shot.phone.src)} data-phone-alt={shot.phone.alt}>
+              <img src={i === 0 ? appUrl(shot.src) : undefined} data-src={appUrl(shot.src)} width={shot.width} height={shot.height} alt={shot.alt} loading="lazy" decoding="async" />
+            </figure>
+          ))}
+        </div>
+        <div class="phone-preview" id="phone-preview" hidden>
+          <div class="phone-device">
+            <div class="phone-screen" role="region" aria-label="Captura desplazable de la demo en celular" aria-describedby="phone-hint" tabindex="0">
+              <img width={first.phone.width} height={first.phone.height} alt="" decoding="async" />
+            </div>
+          </div>
+          <p id="phone-hint">Desplazate dentro de la pantalla.</p>
+        </div>
+        <a class="demo-link" href={first.demoHref} data-astro-reload>Ver Demo interactiva</a>
+      </div>
     </div>
+  </div>
+  <div class="wrap demos-foot">
+    <a class="btn" href={appUrl("/soluciones/#soluciones")}>Ver todas las demos</a>
+    <p>Demos interactivas con datos de ejemplo.</p>
   </div>
 </section>

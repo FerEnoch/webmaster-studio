@@ -108,17 +108,13 @@ test('studio home links target slash-terminated demo and section destinations', 
   ]);
   await expect(main.getByRole('link', { name: 'Ver todas las demos', exact: true }))
     .toHaveAttribute('href', '/soluciones/#soluciones');
-  const demoHrefs = await main.locator('#demos .card-demo a.ghost-link')
-    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
-  expect(demoHrefs).toEqual([
-    '/demos/concesionario/', '/demos/lavadero/', '/demos/estetica/', '/demos/universidad/',
-    '/demos/inmobiliaria/', '/demos/arquitectura/', '/demos/tiendas-ecommerce/',
-  ]);
+  const gallery = main.getByRole('region', { name: 'Desarrollo aplicado' });
+  await expect(gallery.getByRole('link', { name: 'Ver Demo interactiva' })).toHaveAttribute('href', '/demos/concesionario/');
   // S2: la banda "Funcionalidades" desapareció y su copy explicativo vive
   // una sola vez, en el intro de "Desarrollo aplicado".
   await expect(main.getByRole('heading', { name: 'Recorridos adaptados a cada actividad' })).toHaveCount(0);
   await expect(page.getByText('solicitudes de turnos, reservas y consultas de presupuesto')).toHaveCount(1);
-  for (const href of ['/soluciones/', ...demoHrefs]) {
+  for (const href of ['/soluciones/', ...RUBROS.map(({ demoUrl }) => demoUrl)]) {
     const path = new URL(href, 'http://local').pathname;
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(200);
@@ -126,7 +122,7 @@ test('studio home links target slash-terminated demo and section destinations', 
   }
 });
 
-test('studio home shows the seven family links and featured demo cards', async ({ page }) => {
+test('studio home keeps the seven canonical family links as fallbacks', async ({ page }) => {
   test.skip(!selected('portfolio'), 'Portfolio unchanged');
   expect((await page.goto('/')).status()).toBe(200);
   const section = page.locator('#demos');
@@ -150,14 +146,6 @@ test('studio home shows the seven family links and featured demo cards', async (
   await expect(section.getByRole('tab')).toHaveCount(0);
   await expect(section.locator('[role="tabpanel"]')).toHaveCount(0);
   await expect(tabs.first()).toHaveAttribute('aria-current', 'true');
-  const cards = section.locator('.card-demo');
-  await expect(cards).toHaveCount(groups.length);
-  const visible = cards.first();
-  await expect(visible).toHaveClass(/is-active-card/);
-  await expect(visible.getByRole('heading', { name: 'Stock y fichas de vehículos', exact: true })).toBeVisible();
-  await expect(visible.locator('video')).toHaveAttribute('poster', '/media/concesionario-recorrido.webp');
-  await expect(visible.getByRole('link', { name: 'Ver Demo interactiva', exact: true }))
-    .toHaveAttribute('href', '/demos/concesionario/');
   await expect(section.getByRole('link', { name: 'Ver todas las demos', exact: true }))
     .toHaveAttribute('href', '/soluciones/#soluciones');
   // S5: "Ver todas las demos" se lee como botón primario, no como link ghost.
@@ -166,47 +154,8 @@ test('studio home shows the seven family links and featured demo cards', async (
   await expect(section.locator('[role="progressbar"]')).toHaveAttribute('aria-valuemin', '0');
 });
 
-test('studio home swaps the featured rubro card while scrolling', async ({ page }) => {
-  test.skip(!selected('portfolio'), 'Portfolio unchanged');
-  expect((await page.goto('/')).status()).toBe(200);
-  const section = page.locator('#demos');
-  const tabs = section.locator('[data-demo-pill]');
-  const cards = section.locator('.card-demo');
-  await expect(tabs.first()).toHaveAttribute('aria-current', 'true');
-
-  const pinStart = await page.evaluate(() => {
-    const sec = document.querySelector('.sec--demos');
-    const header = document.querySelector('[data-wm-header]');
-    return sec.getBoundingClientRect().top + window.scrollY - header.getBoundingClientRect().height;
-  });
-  const scrollToProgress = (p) => page.evaluate(({ top }) => {
-    window.scrollTo({ top, behavior: 'instant' });
-  }, { top: pinStart + 5950 * p });
-
-  const mid = Math.floor(groups.length / 2);
-  await scrollToProgress(0.5);
-  await expect(tabs.nth(mid)).toHaveAttribute('aria-current', 'true');
-  await expect(tabs.first()).not.toHaveAttribute('aria-current', 'true');
-  await expect(cards.nth(mid)).toHaveClass(/is-active-card/);
-  await expect(cards.nth(mid).getByRole('heading', { level: 3 })).toBeVisible();
-
-  await scrollToProgress(1);
-  await expect(tabs.last()).toHaveAttribute('aria-current', 'true');
-  const active = cards.last();
-  await expect(active).toHaveClass(/is-active-card/);
-  await expect(active.getByRole('heading', { level: 3 })).toBeVisible();
-  await expect(active.getByRole('link', { name: 'Ver Demo interactiva', exact: true }))
-    .toHaveAttribute('href', '/demos/tiendas-ecommerce/');
-
-  await scrollToProgress(0);
-  await expect(tabs.first()).toHaveAttribute('aria-current', 'true');
-  await expect(cards.first()).toHaveClass(/is-active-card/);
-});
-
 test('studio shows washing and the bar in the standard car wash cover', async ({ page }) => {
   test.skip(!selected('portfolio'), 'Portfolio unchanged');
-  expect((await page.goto('/')).status()).toBe(200);
-  await expect(page.locator('#demos #panel-multiservicios video')).toHaveAttribute('poster', '/media/portada-lavadero.webp');
   expect((await page.goto('/soluciones/?rubro=lavadero')).status()).toBe(200);
   // 04 usa las capturas de cada demo, sin reproducir recorridos en el catálogo.
   await expect(page.locator('[data-wm-rubro-card="lavadero"] img')).toHaveAttribute('src', '/media/lavadero-recorrido.webp');
