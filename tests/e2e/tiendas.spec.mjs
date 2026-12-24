@@ -47,19 +47,19 @@ test('Locales y tiendas shows one native family, with distinct covers and real l
   await expect(page).toHaveURL(`/soluciones/?rubro=${family}#soluciones`);
   const cards = page.locator('[data-wm-rubro-card]:visible');
   await expect(cards).toHaveCount(2);
-  const telarCard = cards.filter({ has: page.getByRole('heading', { name: 'Catálogo online', exact: true }) });
-  const tramaCard = cards.filter({ has: page.getByRole('heading', { name: 'Ecommerce', exact: true }) });
-  // Distinct, locally hosted previews without video.
+  const telarCard = cards.filter({ has: page.getByRole('heading', { name: 'TELAR', exact: true }) });
+  const tramaCard = cards.filter({ has: page.getByRole('heading', { name: 'TRAMA', exact: true }) });
+  // Distinct, locally hosted hero covers.
   const coverSrcs = [];
-  for (const [card, file] of [[telarCard, 'locales-catalogo-recorrido'], [tramaCard, 'tiendas-ecommerce-recorrido']]) {
+  for (const [card, slug] of [[telarCard, 'locales-catalogo'], [tramaCard, 'tiendas-ecommerce']]) {
     const image = card.getByRole('img');
     await image.scrollIntoViewIfNeeded();
-    const poster = await image.getAttribute('src');
-    expect(poster).toBe(`/media/${file}.webp`);
-    const response = await page.request.get(poster);
+    const src = await image.getAttribute('src');
+    expect(src).toBe(`/media/portfolio-demos/${slug}/hero.webp`);
+    const response = await page.request.get(src);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toBe('image/webp');
-    coverSrcs.push(poster);
+    coverSrcs.push(src);
   }
   expect(coverSrcs[0]).not.toEqual(coverSrcs[1]);
   await page.screenshot({ path: info.outputPath('locales-y-tiendas-cards.png'), fullPage: true, animations: 'disabled' });
@@ -77,6 +77,7 @@ test('Locales y tiendas shows one native family, with distinct covers and real l
     await expect(studioLink(page)).toHaveCount(1);
     await studioLink(page).click();
     await expect(page).toHaveURL(new URL('/', page.url()).href);
+    await page.waitForLoadState();
     await page.goto(`/soluciones/?rubro=${family}`);
   }
 });

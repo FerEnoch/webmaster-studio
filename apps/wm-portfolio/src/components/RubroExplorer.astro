@@ -1,20 +1,36 @@
 ---
 import { getRubroGroups } from "@lib/rubros";
 import { CONTRAPESO_FAMILIES } from "@lib/contrapeso";
-import { getRubroSubtitle, solutions } from "../content/portfolio";
+import { solutions } from "../content/portfolio";
 import SolutionCard from "./SolutionCard.astro";
 
 const groups = new Map(getRubroGroups(solutions).map((group) => [group.id, group]));
+const subtitles: Readonly<Record<string, string>> = {
+  "locales-y-tiendas": "Catálogo y tienda online",
+  concesionarios: "Stock, fichas y financiación",
+  multiservicios: "Lavado, bar y reservas",
+  salud: "Tratamientos y clases",
+  institucional: "Carreras, becas y admisión",
+  inmobiliaria: "Propiedades y visitas",
+  "estudios-profesionales": "Obras y presupuestos",
+};
+const retail = "locales-y-tiendas";
+const families = CONTRAPESO_FAMILIES.toSorted((a, b) => Number(b.key === retail) - Number(a.key === retail));
 ---
 
 <div class="rubro-explorer" id="catalogue" data-wm-rubro-explorer data-reveal-group>
   {
-    CONTRAPESO_FAMILIES.map(({ groupId, key, label }) => {
+    families.map(({ groupId, key, label, featuredDemoId }) => {
       const group = groups.get(groupId);
       if (!group) throw new Error(`No existe el grupo Contrapeso "${groupId}".`);
+      // La tienda abre la muestra editorial del rubro sin modificar el catálogo canónico.
+      const demos = key === retail
+        ? group.demos.toSorted((a, b) => Number(b.id === featuredDemoId) - Number(a.id === featuredDemoId))
+        : group.demos;
       return (
         <details
           class="rubro-explorer__group"
+          name="rubro"
           id={`grupo-${key}`}
           data-wm-rubro-grupo={groupId}
           data-wm-rubro-grupo-section={groupId}
@@ -23,28 +39,16 @@ const groups = new Map(getRubroGroups(solutions).map((group) => [group.id, group
           <summary class="rubro-explorer__summary" data-reveal>
             {key !== groupId && <span id={`grupo-${groupId}`} class="legacy-group-anchor" aria-hidden="true" />}
             <h2 class="rubro-explorer__name">{label}</h2>
-            <span class="rubro-explorer__sub">{getRubroSubtitle(groupId)}</span>
-            <svg
-              class="rubro-explorer__chevron"
-              viewBox="0 0 16 16"
-              width="16"
-              height="16"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M3.25 5.75 8 10.5l4.75-4.75"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
+            <span class="rubro-explorer__sub">{subtitles[key]}</span>
+            <svg class="rubro-explorer__chevron" viewBox="0 0 24 24" width="17" height="17"
+              fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true" focusable="false">
+              <path d="m5 9 7 7 7-7" />
             </svg>
           </summary>
           <div class="rubro-explorer__body">
             <div class="rubro-explorer__grid">
-              {group.demos.map((demo) => <SolutionCard rubro={demo} />)}
+              {demos.map((demo) => <SolutionCard rubro={demo} />)}
             </div>
           </div>
         </details>
@@ -54,163 +58,102 @@ const groups = new Map(getRubroGroups(solutions).map((group) => [group.id, group
 </div>
 
 <style>
-  /* Superficie de vidrio: tono del fondo con alfa + blur solo en el summary
-     (con fallback sólido donde backdrop-filter no está soportado). */
   .rubro-explorer {
-    --rb-line: var(--color-line, color-mix(in oklab, var(--wm-fg) 16%, var(--wm-bg)));
-    --rb-muted: var(--color-muted, color-mix(in oklab, var(--wm-fg) 62%, var(--wm-bg)));
-    --rb-copper: #d08a3e;
-    --rb-surface: color-mix(in oklab, var(--wm-bg) 94%, var(--wm-fg));
-    --rb-surface-hover: color-mix(in oklab, var(--wm-fg) 5%, var(--wm-bg));
-    --rb-surface-open: color-mix(in oklab, var(--wm-fg) 6%, var(--wm-bg));
+    --summary-surface: color-mix(in oklab, var(--fg) 4%, var(--bg));
     display: grid;
-    gap: 0.7rem;
-    margin-top: 2.2rem;
-    padding-top: 1px;
+    gap: 0.62rem;
   }
 
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .rubro-explorer {
-      --rb-surface: color-mix(in oklab, var(--wm-bg) 72%, transparent);
-      --rb-surface-hover: color-mix(
-        in oklab,
-        var(--wm-fg) 4%,
-        color-mix(in oklab, var(--wm-bg) 72%, transparent)
-      );
-      --rb-surface-open: color-mix(
-        in oklab,
-        var(--wm-fg) 5%,
-        color-mix(in oklab, var(--wm-bg) 72%, transparent)
-      );
-    }
-  }
-
-  /* Sin líneas separadoras entre grupos: se anula la banda por familia del
-     estilo global y cada summary es su propia superficie. */
-  .rubro-explorer details[data-wm-rubro-grupo-section] {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    min-height: 0;
-    align-content: normal;
-    background: transparent;
-    scroll-snap-align: none;
-  }
-
+  .rubro-explorer__group { min-width: 0; }
   .rubro-explorer__summary {
     position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.35rem 1rem;
-    padding: 1.3rem 2.5rem 1.3rem 1.15rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 1.5rem;
+    align-items: center;
+    gap: 0.5rem 0.85rem;
+    min-height: 3.85rem;
+    padding: 0.62rem 1rem;
     cursor: pointer;
     list-style: none;
-    border: 1px solid var(--rb-line);
+    border: 1px solid var(--line);
     border-radius: var(--wm-radius);
-    background-color: var(--rb-surface);
-    box-shadow: none;
-    transition:
-      background-color 0.2s var(--wm-ease),
-      border-color 0.2s var(--wm-ease),
-      color 0.2s var(--wm-ease);
+    background-color: var(--summary-surface);
+    transition: background-color 220ms var(--wm-ease), border-color 220ms var(--wm-ease);
   }
 
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .rubro-explorer__summary {
+      --summary-surface: color-mix(in oklab, var(--bg) 76%, transparent);
       -webkit-backdrop-filter: blur(10px);
       backdrop-filter: blur(10px);
     }
   }
 
   .legacy-group-anchor { position: absolute; inset-block-start: 0; }
-
-  .rubro-explorer__summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .rubro-explorer__summary::marker {
-    content: "";
-  }
-
+  .rubro-explorer__summary::-webkit-details-marker { display: none; }
+  .rubro-explorer__summary::marker { content: ""; }
+  .rubro-explorer__summary:hover { border-color: var(--muted); }
   .rubro-explorer__group[open] > .rubro-explorer__summary {
-    background-color: var(--rb-surface-open);
-  }
-
-  .rubro-explorer__summary:hover {
-    background-color: var(--rb-surface-hover);
-    border-color: color-mix(in oklab, var(--rb-copper) 55%, transparent);
-  }
-
-  .rubro-explorer__summary:focus-visible {
-    outline: 2px solid var(--wm-accent);
-    outline-offset: 3px;
-    background-color: var(--rb-surface-hover);
-    border-color: color-mix(in oklab, var(--rb-copper) 55%, transparent);
+    border-color: var(--accent);
+    background-color: color-mix(in oklab, var(--accent) 16%, var(--bg));
   }
 
   .rubro-explorer__name {
-    margin: 0;
-    font-size: 1.28rem;
-    font-weight: 800;
-    letter-spacing: -0.015em;
+    font-size: clamp(1rem, 2.2vw, 1.28rem);
     line-height: 1.15;
-    color: var(--wm-fg);
+    overflow-wrap: anywhere;
   }
-
-  .rubro-explorer__sub {
-    flex: 1 1 12rem;
-    color: var(--rb-muted);
-    font-size: 0.92rem;
-    line-height: 1.45;
-    transition: color 0.2s var(--wm-ease);
-  }
-
-  .rubro-explorer__summary:hover .rubro-explorer__sub,
-  .rubro-explorer__summary:focus-visible .rubro-explorer__sub {
-    color: color-mix(in oklab, var(--wm-fg) 82%, var(--wm-bg));
-  }
-
+  .rubro-explorer__sub { color: var(--muted); font-size: 0.86rem; }
   .rubro-explorer__chevron {
-    position: absolute;
-    top: 50%;
-    right: 0.95rem;
-    width: 1rem;
-    height: 1rem;
-    color: var(--rb-copper);
-    transform: translateY(-50%) rotate(0deg);
-    transform-origin: 50% 50%;
-    transition: transform 0.25s var(--wm-ease);
-    pointer-events: none;
+    justify-self: end;
+    color: var(--accent);
+    transition: transform 220ms var(--wm-ease);
   }
+  .rubro-explorer__group[open] > summary .rubro-explorer__chevron { transform: rotate(180deg); }
 
-  .rubro-explorer__group[open] > .rubro-explorer__summary .rubro-explorer__chevron {
-    transform: translateY(-50%) rotate(180deg);
-  }
-
-  .rubro-explorer__body {
-    padding: 0.4rem 0.25rem 2.1rem;
+  /* El estado sigue siendo nativo. Sin soporte para animar details, abre y cierra de inmediato. */
+  @supports selector(::details-content) and (transition-behavior: allow-discrete) {
+    @media (prefers-reduced-motion: no-preference) {
+      .rubro-explorer__group::details-content {
+        display: grid;
+        grid-template-rows: 0fr;
+        overflow: clip;
+        opacity: 0;
+        transform: translateY(0.6rem);
+        transition: grid-template-rows 320ms var(--wm-ease), content-visibility 320ms allow-discrete,
+          opacity 220ms var(--wm-ease), transform 320ms var(--wm-ease);
+      }
+      .rubro-explorer__group:not([open])::details-content { interactivity: inert; pointer-events: none; }
+      .rubro-explorer__group[open]::details-content {
+        grid-template-rows: 1fr;
+        opacity: 1;
+        transform: none;
+      }
+      .rubro-explorer[data-restoring] .rubro-explorer__group::details-content { transition: none; }
+      .rubro-explorer__body { min-block-size: 0; }
+    }
   }
 
   .rubro-explorer__grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+    padding: 0.9rem 0 1.05rem;
   }
+  .rubro-explorer__grid:has(> :only-child) { grid-template-columns: minmax(0, 37rem); }
 
-  .rubro-explorer__grid:has(> :only-child) {
-    grid-template-columns: minmax(0, 34rem);
-  }
-
-  @media (max-width: 900px) {
-    .rubro-explorer__body { padding-inline: 0; }
+  @media (max-width: 720px) {
+    .rubro-explorer__summary {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.38rem 0.65rem;
+      padding: 0.6rem 0.8rem;
+    }
+    .rubro-explorer__sub { grid-area: 2 / 1; }
+    .rubro-explorer__chevron { grid-area: 1 / 2 / 3; }
+    .rubro-explorer__grid { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .rubro-explorer__summary,
-    .rubro-explorer__sub,
-    .rubro-explorer__chevron {
-      transition: none !important;
-    }
+    .rubro-explorer__summary, .rubro-explorer__chevron { transition: none; }
   }
 </style>

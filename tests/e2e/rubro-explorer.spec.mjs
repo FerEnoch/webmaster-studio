@@ -9,13 +9,13 @@ const groups = getRubroGroups();
 // Approved Spanish copy from the Soluciones explorer artboard, keyed by the
 // canonical family id (the family keeps id "estetica"; Salud is its public key and label).
 const families = [
-  { key: 'concesionarios', id: 'concesionario', nombre: 'Concesionarios', subtitle: 'Gestiona tu salón, agenda test-drives, visitas y muestras.' },
-  { key: 'multiservicios', id: 'lavadero', nombre: 'Multiservicios', subtitle: 'Ofrecé tus productos y servicios con valor agregado y un toque distintivo.' },
-  { key: 'salud', id: 'estetica', nombre: 'Salud', subtitle: 'Gestiona y automatiza la agenda para tratamientos y sesiones, turnos profesionales y prestaciones de salud' },
-  { key: 'institucional', id: 'universidad', nombre: 'Institucional y educativo', subtitle: 'Muestra la institución de manera única, presenta tu oferta académica y de servicios, acompaña en el on-boarding online' },
-  { key: 'inmobiliaria', id: 'inmobiliaria', nombre: 'Inmobiliaria', subtitle: 'Publicá tus propiedades con fichas, recorridos fotográficos y asoleamiento 3D.' },
-  { key: 'estudios-profesionales', id: 'arquitectura', nombre: 'Estudios profesionales', subtitle: 'Presenta tus proyectos, arma tu portfolio, gestiona y automatiza turnos, consultas y presupuestos.' },
-  { key: 'locales-y-tiendas', id: 'locales-y-tiendas', nombre: 'Locales y tiendas', subtitle: 'Ofrecé tu catálogo digital y tu tienda online con stock, envío o retiro y checkout.' },
+  { key: 'concesionarios', id: 'concesionario', nombre: 'Concesionarios', subtitle: 'Stock, fichas y financiación' },
+  { key: 'multiservicios', id: 'lavadero', nombre: 'Multiservicios', subtitle: 'Lavado, bar y reservas' },
+  { key: 'salud', id: 'estetica', nombre: 'Salud', subtitle: 'Tratamientos y clases' },
+  { key: 'institucional', id: 'universidad', nombre: 'Institucional y educativo', subtitle: 'Carreras, becas y admisión' },
+  { key: 'inmobiliaria', id: 'inmobiliaria', nombre: 'Inmobiliaria', subtitle: 'Propiedades y visitas' },
+  { key: 'estudios-profesionales', id: 'arquitectura', nombre: 'Estudios profesionales', subtitle: 'Obras y presupuestos' },
+  { key: 'locales-y-tiendas', id: 'locales-y-tiendas', nombre: 'Locales y tiendas', subtitle: 'Catálogo y tienda online' },
 ];
 
 function alphaOf(color) {
@@ -64,7 +64,8 @@ test('rubro explorer renders one native group per family with subtitles, links a
       const card = details.locator(`[data-wm-rubro-card="${demo.id}"]`);
       await expect(card, `${family.id}/${demo.id}: card`).toHaveCount(1);
       await expect(card).toHaveAttribute('data-wm-rubro-grupo', demo.rubroId);
-      await expect(card.getByRole('img', { includeHidden: true }), `${demo.id}: preview image`).toHaveCount(1);
+      // The cover can also have a decorative SVG wordmark; the hero is the sole <img>.
+      await expect(card.locator('img'), `${demo.id}: preview image`).toHaveCount(1);
       const link = card.locator(`a[href="${demo.demoUrl}"]`);
       await expect(link, `${demo.id}: demo link`).toHaveCount(1);
       await expect(link).toHaveAttribute('href', demo.demoUrl);
@@ -86,7 +87,7 @@ test('rubro explorer renders one native group per family with subtitles, links a
   expect(separators.root).toEqual({ top: 0, bottom: 0 });
   for (const edges of separators.groups) expect(edges).toEqual({ top: 0, bottom: 0 });
 
-  const summary = explorer.locator('summary').first();
+  const summary = explorer.locator('#grupo-concesionarios > summary');
   const style = await summary.evaluate((node) => {
     const computed = getComputedStyle(node);
     const details = node.closest('details');
@@ -258,9 +259,9 @@ test('rubro deep link opens the matching family and scrolls it under the site he
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 
-test('without JavaScript native summaries close and reopen by keyboard and real click at 390px', async ({ browser }) => {
+test('without JavaScript native summaries close and reopen by keyboard and real click at 390px', async ({ browser, baseURL }) => {
   test.skip(!portfolioSelected, 'Portfolio unchanged');
-  const origin = 'http://127.0.0.1:4173';
+  const origin = new URL(baseURL).origin;
   const context = await browser.newContext({ baseURL: origin, viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url());
@@ -316,4 +317,57 @@ test('targeting a group anchor opens it and scrolls it under the header', async 
     return top >= headerHeight && top < window.innerHeight;
   }), 'anchor target scrolls the group under the header').toBe(true);
   await expect(summary).toBeInViewport();
+});
+
+test('Escape closes the selected family from its demo link, returns focus and supports Back', async ({ page }) => {
+  test.skip(!portfolioSelected, 'Portfolio unchanged');
+  await page.goto('/soluciones/?rubro=salud#soluciones');
+  const group = page.locator('#grupo-salud');
+  const summary = group.locator('summary');
+  const demo = group.getByRole('link', { name: /^Ver demo en vivo: Estética/ });
+  await demo.press('Escape');
+  await expect(summary).toBeFocused();
+  await expect(demo).toBeHidden();
+  await expect(page).toHaveURL('/soluciones/#soluciones');
+  await page.goBack();
+  await expect(demo).toBeVisible();
+  await expect(page).toHaveURL('/soluciones/?rubro=salud#soluciones');
+});
+
+test('opening, switching and closing animate the panel height with ordinary motion', async ({ page }) => {
+  test.skip(!portfolioSelected, 'Portfolio unchanged');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/soluciones/');
+
+  const [retail, health] = ['#grupo-locales-y-tiendas', '#grupo-salud'];
+  const sizesAfterEnter = (trigger) => page.evaluate(async ({ trigger, retail, health }) => {
+    const groups = [retail, health].map((selector) => document.querySelector(selector));
+    const size = () => groups.map((group) =>
+      group.getBoundingClientRect().height - group.querySelector('summary').getBoundingClientRect().height
+    );
+    const summary = document.querySelector(trigger + ' > summary');
+    const frames = [size()];
+    // Native <summary> dispatches click for keyboard activation as well.
+    summary.click();
+    const end = performance.now() + 400;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      frames.push(size());
+    }
+    return frames;
+  }, { trigger, retail, health });
+  const verifyMotion = (frames, panel, opening) => {
+    const start = frames[0][panel];
+    const end = frames.at(-1)[panel];
+    expect(opening ? end - start : start - end).toBeGreaterThan(100);
+    expect(frames.some((sizes) => sizes[panel] > Math.min(start, end) + 5 &&
+      sizes[panel] < Math.max(start, end) - 5)).toBe(true);
+  };
+  verifyMotion(await sizesAfterEnter(retail), 0, true);
+  const switching = await sizesAfterEnter(health);
+  verifyMotion(switching, 0, false);
+  verifyMotion(switching, 1, true);
+  await expect(page.locator('#catalogue > details[open]')).toHaveAttribute('id', 'grupo-salud');
+  verifyMotion(await sizesAfterEnter(health), 1, false);
+  await expect(page.locator('#catalogue > details[open]')).toHaveCount(0);
 });

@@ -1,0 +1,108 @@
+.demo-card {
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--wm-radius);
+  background: color-mix(in oklab, var(--fg) 4%, var(--bg));
+}
+.demo-visual {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  align-items: center;
+  min-height: max-content;
+  aspect-ratio: 2.02;
+  background: var(--bg);
+}
+.demo-visual img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -2;
+  width: 75%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--crop);
+  mask-image: linear-gradient(90deg, transparent, black 35%);
+}
+.demo-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--bg), color-mix(in oklab, var(--bg) 87%, transparent) 26%, transparent 76%);
+}
+.demo-visual--figure img {
+  inset-inline-end: 2%;
+  width: 63%;
+  object-fit: contain;
+  mask-image: none;
+}
+.demo-visual--figure::after { display: none; }
+.demo-type {
+  display: grid;
+  gap: 0.45rem;
+  width: 64%;
+  padding: clamp(0.65rem, 2vw, 1.4rem);
+  overflow-wrap: anywhere;
+}
+.demo-type strong {
+  font-size: clamp(1.24rem, 3.1vw, 2.55rem);
+  line-height: 0.97;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.demo-overlay-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  font-weight: 750;
+}
+.demo-wordmark { width: min(85%, 14rem); height: auto; margin-bottom: 0.15rem; }
+.demo-type .demo-wordmark + strong { font-size: clamp(0.95rem, 1.65vw, 1.35rem); letter-spacing: -0.018em; }
+
+.demo-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.2rem 0.65rem;
+  border-top: 1px solid var(--line);
+  padding: 0.75rem 0.95rem 0.9rem;
+}
+.demo-caption h3 { font-size: 1.15rem; line-height: 1.2; }
+.demo-caption p { color: var(--muted); font-size: 0.84rem; }
+.demo-features {
+  flex: 1 0 100%;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.22rem 0.85rem;
+  margin: 0.38rem 0 0;
+  padding: 0.45rem 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.demo-features li { display: flex; align-items: baseline; gap: 0.35rem; }
+.demo-features li::before {
+  content: "";
+  flex: none;
+  align-self: flex-start;
+  inline-size: 0.25rem;
+  block-size: 0.25rem;
+  margin-block-start: 0.55em;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.demo-caption .demo-link {
+  min-height: 44px;
+  margin-top: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .demo-type strong { font-size: clamp(1.25rem, 5vw, 2.55rem); }
+}

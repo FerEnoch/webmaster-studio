@@ -157,9 +157,19 @@ test('studio home keeps the seven canonical family links as fallbacks', async ({
 test('studio shows washing and the bar in the standard car wash cover', async ({ page }) => {
   test.skip(!selected('portfolio'), 'Portfolio unchanged');
   expect((await page.goto('/soluciones/?rubro=lavadero')).status()).toBe(200);
-  // 04 usa las capturas de cada demo, sin reproducir recorridos en el catálogo.
-  await expect(page.locator('[data-wm-rubro-card="lavadero"] img')).toHaveAttribute('src', '/media/lavadero-recorrido.webp');
-  await expect(page.locator('[data-wm-rubro-card="lavadero-premium"] img')).toHaveAttribute('src', '/media/lavadero-premium-recorrido.webp');
+  for (const [slug, src] of [
+    ['lavadero', '/media/portfolio-demos/lavadero/hero.webp'],
+    ['lavadero-premium', '/media/portfolio-demos/lavadero-premium/hero.webp'],
+  ]) {
+    const cover = page.locator(`[data-wm-rubro-card="${slug}"]`).getByRole('img');
+    await expect(cover).toBeVisible();
+    await expect(cover).toHaveAttribute('src', src);
+    await cover.scrollIntoViewIfNeeded();
+    await expect.poll(() => cover.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+    const response = await page.request.get(src);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toBe('image/webp');
+  }
   const image = await page.request.get('/media/portada-lavadero.webp');
   expect(image.status()).toBe(200);
   expect(image.headers()['content-type']).toBe('image/webp');

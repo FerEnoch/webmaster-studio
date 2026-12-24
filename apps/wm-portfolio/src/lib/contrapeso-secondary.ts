@@ -2,7 +2,8 @@ import { openLegalFragment, scrollToFragment } from "./legal-navigation";
 
 /** 04: el link es la fuente de verdad del grupo y del destino del scroll. */
 export function setupSecondaryPage() {
-  const groups = [...document.querySelectorAll<HTMLDetailsElement>("#catalogue > details[data-rubro]")];
+  const catalogue = document.getElementById("catalogue");
+  const groups = [...(catalogue?.querySelectorAll<HTMLDetailsElement>(":scope > details[data-rubro]") ?? [])];
   const byKey = new Map(groups.map((group) => [group.dataset.rubro, group]));
   const byOldKey = new Map(groups.map((group) => [group.dataset.wmRubroGrupo, group]));
   const cards = new Map([...document.querySelectorAll<HTMLElement>("[data-wm-rubro-card]")]
@@ -23,25 +24,46 @@ export function setupSecondaryPage() {
       url.searchParams.delete("rubro");
       history.replaceState(history.state, "", url);
     }
+    // Los enlaces y el historial necesitan el destino en su posición final antes de desplazar.
+    if (catalogue) catalogue.dataset.restoring = "";
     select(target);
     const legalTarget = openLegalFragment(id);
     const legacyVariant = oldCard && !byOldKey.has(requested) && !byKey.has(requested);
     scrollToFragment(legacyVariant ? oldCard : target ?? legalTarget ?? document.getElementById(id));
+    if (catalogue) {
+      void catalogue.offsetHeight;
+      delete catalogue.dataset.restoring;
+    }
+  };
+
+  const updateSelection = (next?: HTMLDetailsElement) => {
+    select(next);
+    const url = new URL(location.href);
+    if (next?.dataset.rubro) url.searchParams.set("rubro", next.dataset.rubro);
+    else url.searchParams.delete("rubro");
+    url.hash = "soluciones";
+    if (url.href !== location.href) history.pushState(null, "", url);
+    (window as any).ScrollTrigger?.refresh();
   };
 
   for (const group of groups) {
-    group.querySelector("summary")?.addEventListener("click", (event) => {
-      // Sin script el summary conserva su comportamiento nativo. Con script,
-      // una misma acción actualiza el grupo y crea una sola entrada de historial.
+    const summary = group.querySelector("summary");
+    // Sin script el summary conserva su comportamiento nativo.
+    summary?.addEventListener("click", (event) => {
       event.preventDefault();
-      const next = group.open ? undefined : group;
-      select(next);
-      const url = new URL(location.href);
-      if (next?.dataset.rubro) url.searchParams.set("rubro", next.dataset.rubro);
-      else url.searchParams.delete("rubro");
-      url.hash = "soluciones";
-      if (url.href !== location.href) history.pushState(null, "", url);
-      (window as any).ScrollTrigger?.refresh();
+      updateSelection(group.open ? undefined : group);
+    });
+    group.addEventListener("transitionend", (event) => {
+      // Al terminar el pliegue, recalcular también las secciones que quedaron más abajo.
+      if (event.pseudoElement === "::details-content" && event.propertyName === "grid-template-rows") {
+        (window as any).ScrollTrigger?.refresh();
+      }
+    });
+    group.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !group.open) return;
+      event.preventDefault();
+      summary?.focus();
+      updateSelection();
     });
   }
   history.scrollRestoration = "manual";

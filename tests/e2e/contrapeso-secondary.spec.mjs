@@ -78,17 +78,31 @@ test('04 sections use the shared canvas and offer native groups and the three ap
   if (process.env.CAPTURE_CONTRAPESO === '1') await page.screenshot({ path: info.outputPath('04-contacto.png') });
 });
 
-test('04 family links, toggles, reload, back and forward restore the requested group', async ({ page }, info) => {
+test('04 family links, toggles, reload, back and forward restore the requested group', async ({ page: home, context, baseURL }, info) => {
   for (const key of groups) {
-    await page.goto(`/soluciones/?rubro=${key}#soluciones`);
-    await expect(openGroups(page)).toHaveCount(1);
-    await expect(openGroups(page)).toHaveAttribute('id', `grupo-${key}`);
-    await underHeader(page, `#grupo-${key} > summary`);
+    await home.goto(`/soluciones/?rubro=${key}#soluciones`);
+    await expect(openGroups(home)).toHaveCount(1);
+    await expect(openGroups(home)).toHaveAttribute('id', `grupo-${key}`);
+    await underHeader(home, `#grupo-${key} > summary`);
   }
-  await page.goto('/');
-  await page.locator('#demos a[href="/soluciones/?rubro=salud#soluciones"]').first().click();
-  await expect(page).toHaveURL('/soluciones/?rubro=salud#soluciones');
+  await home.goto('/');
+  const healthURL = '/soluciones/?rubro=salud#soluciones';
+  const healthChip = home.locator('#demos').getByRole('link', { name: 'Salud', exact: true });
+  await expect(healthChip).toHaveAttribute('href', healthURL);
+  await expect(healthChip).not.toHaveAttribute('aria-current', 'true');
+  await healthChip.click();
+  await expect(home).toHaveURL('/');
+  await expect(healthChip).toHaveAttribute('aria-current', 'true');
+
+  await keepContactOffline(context, baseURL); // The opener's page route cannot guard the new tab.
+  const [page] = await Promise.all([
+    context.waitForEvent('page'),
+    healthChip.click({ modifiers: ['ControlOrMeta'] }),
+  ]);
+  await expect(home).toHaveURL('/');
+  await expect(page).toHaveURL(healthURL);
   await expect(openGroups(page)).toHaveAttribute('id', 'grupo-salud');
+  await underHeader(page, '#grupo-salud > summary');
   const health = page.locator('#grupo-salud > summary');
   await expect(health.getByRole('heading', { name: 'Salud' })).toBeVisible();
   const demo = page.getByRole('link', { name: /Ver demo en vivo: Estética/ });

@@ -1,132 +1,87 @@
 ---
 import type { Rubro } from "@lib/rubros";
 import { appUrl } from "@lib/urls";
-import { getSolutionCapabilities } from "../content/portfolio";
+import { DEMO_MEDIA } from "../content/demo-gallery";
+import DemoCover from "./DemoCover.astro";
 
 interface Props {
   rubro: Rubro;
 }
 
-interface CardCopy {
-  alt: string;
-  label: string;
+interface CoverCopy {
+  brand: string;
   title: string;
-  description?: string;
-  // Los índices retoman las capacidades ya publicadas por el portfolio.
-  capabilities: (number | string)[];
-  cta: string;
+  category: string;
+  crop?: string;
+  figure?: boolean;
+  features: readonly string[];
 }
 
-const cards: Record<string, CardCopy> = {
-  "concesionario": {
-    alt: "Vista previa de la demo de concesionario: stock de vehículos con fichas",
-    label: "Concesionario · Autos nuevos y usados",
-    title: "Stock y fichas de vehículos",
-    capabilities: [0,1,2],
-    cta: "Concesionario, stock y fichas de vehículos",
-  },
-  "lavadero": {
-    alt: "Vista previa de la demo de lavadero con bar y reservas",
-    label: "Lavadero + bar · Autolavado con bar",
-    title: "Reservas de lavado + bar",
-    capabilities: [0,1,2],
-    cta: "Lavadero más bar, reservas de lavado",
-  },
-  "lavadero-premium": {
-    alt: "Vista previa de la demo premium de centro de estética vehicular Gloss and Glass",
-    label: "Lavadero Premium · Centro de estética vehicular",
-    title: "Lavadero Premium",
-    description: "Centro de estética vehicular con luz, bar y detalle, y reserva simulada.",
-    capabilities: [0,1,3],
-    cta: "Lavadero Premium, centro de estética vehicular",
-  },
-  "estetica": {
-    alt: "Vista previa de la demo de estudio de estética y yoga con turnos",
-    label: "Estética + yoga · Estudio de estética y yoga",
-    title: "Turnos de estética y clases",
-    capabilities: [0,1,3],
-    cta: "Estética más yoga, turnos y clases",
-  },
-  "universidad": {
-    alt: "Vista previa de la demo de universidad privada con oferta académica",
-    label: "Universidad privada · Oferta académica",
-    title: "Oferta académica y admisión",
-    capabilities: [0,1,3],
-    cta: "Universidad privada, oferta académica y admisión",
-  },
-  "inmobiliaria": {
-    alt: "Vista previa de la demo de inmobiliaria con catálogo de propiedades",
-    label: "Inmobiliaria · Catálogo de propiedades",
-    title: "Catálogo de propiedades y visitas",
-    capabilities: [0,1,2],
-    cta: "Inmobiliaria, catálogo de propiedades y visitas",
-  },
-  "inmobiliaria-premium": {
-    alt: "Vista previa de la demo premium de inmobiliaria con recorridos de propiedades",
-    label: "Inmobiliaria premium · Propiedades con recorrido 3D",
-    title: "Inmobiliaria premium",
-    description: "Propiedades premium con recorridos fotográficos y asoleamiento 3D.",
-    capabilities: [0,1,2],
-    cta: "Inmobiliaria premium, propiedades con recorrido 3D",
-  },
-  "arquitectura": {
-    alt: "Vista previa de la demo de estudio de arquitectura con proyectos de obra",
-    label: "Arquitectura · Estudio de arquitectura",
-    title: "Proyectos y presupuesto de obra",
-    capabilities: [0,1,2],
-    cta: "Arquitectura, proyectos y presupuesto de obra",
-  },
-  "arquitectura-premium": {
-    alt: "Vista previa de la demo premium de arquitectura con recorrido 3D de obra",
-    label: "Arquitectura Premium · Recorrido 3D y tour",
-    title: "Arquitectura Premium",
-    description: "Recorrido 3D de la obra, tour y cotización en vivo.",
-    capabilities: [0,1,2],
-    cta: "Arquitectura Premium, recorrido 3D y cotización",
+// Texto y encuadre de las portadas aprobadas, sobre la imagen original del hero.
+const covers: Record<string, CoverCopy> = {
+  "tiendas-ecommerce": {
+    brand: "TRAMA", title: "Indumentaria urbana", category: "Tienda online", crop: "50% 48%",
+    features: ["Catálogo con filtros", "Carrito", "Pago y entrega simulados"],
   },
   "locales-catalogo": {
-    alt: "Vista previa de la demo de catálogo digital de indumentaria Telar",
-    label: "Catálogo online · Catálogo digital de indumentaria",
-    title: "Catálogo online",
-    description: "Catálogo digital de indumentaria para explorar antes de visitar el local.",
-    capabilities: [0,1,2],
-    cta: "Catálogo online, catálogo digital de indumentaria",
+    brand: "TELAR", title: "Muestrario de colecciones", category: "Catálogo de indumentaria", crop: "50% 45%",
+    features: ["Muestrario interactivo", "Filtros por talle y color", "Stock por variante"],
   },
-  "tiendas-ecommerce": {
-    alt: "Vista previa de la demo de tienda online de ropa urbana TRAMA",
-    label: "Ecommerce · Tienda online de ropa urbana",
-    title: "Ecommerce",
-    description: "Tienda de ropa urbana con carrito de compras, entrega y checkout.",
-    capabilities: [0,1,"Probá los recorridos de pagos en un checkout simulado, sin cargos."],
-    cta: "Ecommerce, tienda online de ropa urbana",
+  concesionario: {
+    brand: "Autopista", title: "BMW M4", category: "Concesionario", crop: "50% 54%", figure: true,
+    features: ["Stock de nuevos y usados", "Exhibidor de autos en 3D", "Simulador de cuotas"],
+  },
+  lavadero: {
+    brand: "Esquina Brillo", title: "Lavado de autos y cafetería", category: "Lavadero con bar", crop: "50% 44%",
+    features: ["Servicios y precios", "Carta del bar", "Reserva simulada"],
+  },
+  "lavadero-premium": {
+    brand: "Gloss & Glass", title: "Detailing y café de especialidad", category: "Estética vehicular", crop: "60% 55%",
+    features: ["Estudio del auto en 3D", "Configurador de detailing", "Reserva con seña simulada"],
+  },
+  estetica: {
+    brand: "Lumen", title: "Estética y yoga", category: "Estética y yoga", figure: true,
+    features: ["Buscador de actividades", "Comparador antes y después", "Agenda simulada"],
+  },
+  universidad: {
+    brand: "Universidad Alta", title: "Atlas académico", category: "Universidad privada", figure: true,
+    features: ["Maqueta 3D de campus", "Comparador de carreras", "Simulador de aranceles y becas"],
+  },
+  inmobiliaria: {
+    brand: "Clave", title: "Propiedades en venta en Buenos Aires", category: "Catálogo inmobiliario", crop: "50% 52%",
+    features: ["Buscador de propiedades", "Favoritos y comparador", "Agenda de visitas simulada"],
+  },
+  "inmobiliaria-premium": {
+    brand: "Estudio Real State", title: "Casa Laguna Nordelta", category: "Inmobiliaria premium", crop: "61% 50%",
+    features: ["Mapa interactivo", "Recorrido fotográfico", "Simulador de luz solar"],
+  },
+  arquitectura: {
+    brand: "Estudio Trazo", title: "Casa Duna", category: "Estudio de arquitectura", crop: "50% 51%",
+    features: ["Archivo de obras", "Comparador de dibujo y foto", "Presupuesto simulado"],
+  },
+  "arquitectura-premium": {
+    brand: "Estudio VETA", title: "Casa Patio", category: "Arquitectura premium", figure: true,
+    features: ["Maqueta 3D y plano interactivo", "Selector de acabados", "Cotizador de proyectos"],
   },
 };
+
 const { rubro } = Astro.props;
-const card = Object.hasOwn(cards, rubro.id) ? cards[rubro.id] : undefined;
-if (!card) throw new Error(`Falta el contenido Contrapeso para la demo "${rubro.id}".`);
-const capabilities = getSolutionCapabilities(rubro.id);
+const cover = covers[rubro.slug];
+const hero = DEMO_MEDIA[rubro.slug]?.hero;
+if (!cover || !hero) throw new Error(`Falta la portada de la demo "${rubro.slug}".`);
 ---
 
 <article class="demo-card" data-wm-rubro-card={rubro.id} data-wm-rubro-grupo={rubro.rubroId}>
-  <img
-    src={appUrl(`/media/${rubro.id}-recorrido.webp`)}
-    alt={card.alt}
-    width="960"
-    height="600"
-    loading="lazy"
-    decoding="async"
-  />
-  <div class="demo-body">
-    <p class="demo-rubro">{card.label}</p>
-    <h3>{card.title}</h3>
-    <p class="demo-desc">{card.description ?? rubro.tagline}</p>
-    <ul class="demo-caps copper-points" role="list" aria-label="Qué podés probar">
-      {card.capabilities.map((point) => <li>{typeof point === "number" ? capabilities[point] : point}</li>)}
+  <DemoCover hero={hero} slug={rubro.slug} brand={cover.brand} title={cover.title} crop={cover.crop} figure={cover.figure} />
+  <div class="demo-caption">
+    <h3>{cover.brand}</h3>
+    <p>{cover.category}</p>
+    <ul class="demo-features" role="list" aria-label="Funcionalidades principales">
+      {cover.features.map((feature) => <li>{feature}</li>)}
     </ul>
-    <p class="demo-cta">
-      <a class="btn" href={appUrl(rubro.demoUrl)} aria-label={`Ver demo en vivo: ${card.cta}`} data-astro-reload>
-        Ver demo en vivo
-      </a>
-    </p>
+    <a class="btn btn--ghost demo-link" href={appUrl(rubro.demoUrl)}
+      aria-label={`Ver demo en vivo: ${cover.category} · ${cover.brand}`} data-astro-reload>
+      Ver demo en vivo
+    </a>
   </div>
 </article>

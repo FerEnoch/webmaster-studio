@@ -2,19 +2,20 @@ import { test, expect } from './browser.mjs';
 import { inventory } from './inventory.mjs';
 
 const scope = inventory();
+const portfolioSelected = scope.selected.some((app) => app.name === 'wm-portfolio');
 
 const previews = [
-  ["concesionario", "Vista previa de la demo de concesionario: stock de vehículos con fichas"],
-  ["lavadero", "Vista previa de la demo de lavadero con bar y reservas"],
-  ["lavadero-premium", "Vista previa de la demo premium de centro de estética vehicular Gloss and Glass"],
-  ["estetica", "Vista previa de la demo de estudio de estética y yoga con turnos"],
-  ["universidad", "Vista previa de la demo de universidad privada con oferta académica"],
-  ["inmobiliaria", "Vista previa de la demo de inmobiliaria con catálogo de propiedades"],
-  ["inmobiliaria-premium", "Vista previa de la demo premium de inmobiliaria con recorridos de propiedades"],
-  ["arquitectura", "Vista previa de la demo de estudio de arquitectura con proyectos de obra"],
-  ["arquitectura-premium", "Vista previa de la demo premium de arquitectura con recorrido 3D de obra"],
-  ["locales-catalogo", "Vista previa de la demo de catálogo digital de indumentaria Telar"],
-  ["tiendas-ecommerce", "Vista previa de la demo de tienda online de ropa urbana TRAMA"],
+  ['concesionario', 'Perfil del BMW M4 de la primera escena de Autopista.'],
+  ['lavadero', 'Espuma sobre la carrocería, imagen de apertura del lavadero.'],
+  ['lavadero-premium', 'Imagen fija del GT en el estudio de luz de Gloss & Glass.'],
+  ['estetica', 'Composición circular de la portada de Lumen.'],
+  ['universidad', 'Maqueta conceptual de los campus, alternativa al modelo 3D de Universidad Alta.'],
+  ['inmobiliaria', 'Foto de la primera propiedad en la portada de Clave.'],
+  ['inmobiliaria-premium', 'Casa iluminada junto a la pileta al atardecer.'],
+  ['arquitectura', 'Foto de Casa Duna, la obra del comparador de portada.'],
+  ['arquitectura-premium', 'Planta arquitectónica de Casa Patio usada como vista fija en el hero.'],
+  ['locales-catalogo', 'Vestido de lino, primera lámina del hero de TELAR.'],
+  ['tiendas-ecommerce', 'Foto de campaña del hero de TRAMA.'],
 ];
 
 async function openCard(card) {
@@ -23,64 +24,76 @@ async function openCard(card) {
   await expect(group).toHaveJSProperty('open', true);
 }
 
-test('all 11 local board previews load with their original alt text and no video', async ({ page, request }) => {
-  test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
+test('approved catalogue introduction starts closed without a demo count', async ({ page }) => {
+  test.skip(!portfolioSelected, 'Portfolio unchanged');
+  expect((await page.goto('/soluciones/')).status()).toBe(200);
+  const solutions = page.locator('#soluciones');
+  await expect(solutions.getByRole('heading', { name: 'Demos por rubro', level: 1 })).toBeVisible();
+  await expect(solutions.getByText('Explora las demos interactivas', { exact: true })).toBeVisible();
+  await expect(solutions.getByText('Explora la variedad de funcionalidades y diseños aplicados', { exact: true })).toBeVisible();
+  await expect(solutions).not.toContainText(/\d+\s+(?:demos|aplicaciones)|aplicaciones y páginas web de muestra/i);
+  await expect(page.locator('#catalogue > details[open]')).toHaveCount(0);
+  await expect(solutions.locator('video, iframe')).toHaveCount(0);
+});
+
+test('approved covers load each local demo hero with its own alt text, overlay and no video', async ({ page, request }) => {
+  test.skip(!portfolioSelected, 'Portfolio unchanged');
   expect((await page.goto('/soluciones/')).status()).toBe(200);
   await expect(page.locator('video')).toHaveCount(0);
   for (const [id, alt] of previews) {
     const card = page.locator(`[data-wm-rubro-card="${id}"]`);
     await openCard(card);
+    const src = `/media/portfolio-demos/${id}/hero.webp`;
     const img = card.getByRole('img', { name: alt, exact: true });
+    await expect(img).toHaveAttribute('src', src);
     await img.scrollIntoViewIfNeeded();
-    await expect(img).toHaveAttribute('src', `/media/${id}-recorrido.webp`);
     await expect.poll(() => img.evaluate((node) => node.naturalWidth)).toBeGreaterThan(0);
-    const asset = await request.get(`/media/${id}-recorrido.webp`);
+    const asset = await request.get(src);
     expect(asset.status()).toBe(200);
     expect(asset.headers()['content-type']).toBe('image/webp');
   }
+  for (const [id, name, overlay] of [
+    ['tiendas-ecommerce', 'TRAMA', 'Indumentaria urbana'],
+    ['locales-catalogo', 'TELAR', 'Muestrario de colecciones'],
+  ]) {
+    const card = page.locator(`[data-wm-rubro-card="${id}"]`);
+    await expect(card.getByRole('heading', { name, exact: true })).toBeVisible();
+    await expect(card.getByText(overlay, { exact: true })).toBeVisible();
+    await expect(card.locator('svg')).toBeVisible();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => innerWidth),
+  );
 });
 
-// Check recognizable capabilities, not a second copy of the catalogue's prose.
 const capabilities = [
-  { id: 'concesionario', highlights: [/nuevos.*usados/i, /cuotas|financiación/i, /fichas.*vehículo/i] },
-  { id: 'lavadero', highlights: [/servicios.*precios/i, /bar/i, /reserva.*simulad/i] },
-  { id: 'lavadero-premium', highlights: [/cotiz[aá].*tamaño/i, /entrada.*desplaz/i, /reserva.*simulad/i] },
-  { id: 'estetica', highlights: [/tratamientos/i, /yoga/i, /reserva.*simulada/i] },
-  { id: 'universidad', highlights: [/compar.*tres/i, /campus|vida universitaria/i, /preinscripción.*simulad/i] },
-  { id: 'inmobiliaria', highlights: [/zona.*tipo.*precio.*ambientes/i, /fichas/i, /visita.*simulad/i] },
-  { id: 'inmobiliaria-premium', highlights: [/tour.*fotográfico/i, /asoleamiento.*3D/i, /simuladores.*tasación.*visita/i] },
-  { id: 'arquitectura', highlights: [/proyectos/i, /antes.*después/i, /presupuesto/i] },
-  { id: 'arquitectura-premium', highlights: [/3D.*interactiv/i, /cotiz[aá].*(dinámic|en vivo)/i, /fichas.*proyectos/i] },
-  { id: 'locales-catalogo', highlights: [/categoría.*talle.*color.*disponibilidad/i, /stock.*variante/i, /colecciones.*guía de talles/i] },
-  { id: 'tiendas-ecommerce', highlights: [/stock.*carrito/i, /envío.*retiro/i, /checkout simulado.*sin cargos/i] },
+  ['concesionario', 'Autopista', ['Stock de nuevos y usados', 'Exhibidor de autos en 3D', 'Simulador de cuotas']],
+  ['lavadero', 'Esquina Brillo', ['Servicios y precios', 'Carta del bar', 'Reserva simulada']],
+  ['lavadero-premium', 'Gloss & Glass', ['Estudio del auto en 3D', 'Configurador de detailing', 'Reserva con seña simulada']],
+  ['estetica', 'Lumen', ['Buscador de actividades', 'Comparador antes y después', 'Agenda simulada']],
+  ['universidad', 'Universidad Alta', ['Maqueta 3D de campus', 'Comparador de carreras', 'Simulador de aranceles y becas']],
+  ['inmobiliaria', 'Clave', ['Buscador de propiedades', 'Favoritos y comparador', 'Agenda de visitas simulada']],
+  ['inmobiliaria-premium', 'Estudio Real State', ['Mapa interactivo', 'Recorrido fotográfico', 'Simulador de luz solar']],
+  ['arquitectura', 'Estudio Trazo', ['Archivo de obras', 'Comparador de dibujo y foto', 'Presupuesto simulado']],
+  ['arquitectura-premium', 'Estudio VETA', ['Maqueta 3D y plano interactivo', 'Selector de acabados', 'Cotizador de proyectos']],
+  ['locales-catalogo', 'TELAR', ['Muestrario interactivo', 'Filtros por talle y color', 'Stock por variante']],
+  ['tiendas-ecommerce', 'TRAMA', ['Catálogo con filtros', 'Carrito', 'Pago y entrega simulados']],
 ];
 
-test('every solution explains what to try before its usable demo CTA, including premium differences', async ({ page, request }) => {
-  test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
+test('approved compact capabilities distinguish every demo before its usable CTA', async ({ page, request }) => {
+  test.skip(!portfolioSelected, 'Portfolio unchanged');
   expect((await page.goto('/soluciones/')).status()).toBe(200);
   await expect(page.locator('[data-wm-rubro-card]')).toHaveCount(capabilities.length);
 
-  for (const { id, highlights } of capabilities) {
+  for (const [id, name, highlights] of capabilities) {
     const card = page.locator(`[data-wm-rubro-card="${id}"]`);
     await openCard(card);
-    await expect(card.locator('.demo-desc')).not.toContainText(/Gloss & Glass|Telar|Trama/i);
-    const list = card.getByRole('list', { name: /^Qué podés probar/ });
+    await expect(card.getByRole('heading', { name, exact: true })).toBeVisible();
+    const list = card.getByRole('list', { name: 'Funcionalidades principales' });
     await expect(list, `${id}: visible capabilities before entering the demo`).toBeVisible();
     const items = list.getByRole('listitem');
-    const count = await items.count();
-    expect(count, `${id}: compact list`).toBeGreaterThanOrEqual(3);
-    expect(count, `${id}: compact list`).toBeLessThanOrEqual(5);
-    for (const item of await items.all()) {
-      await expect(item).toBeVisible();
-      await expect(item).not.toBeEmpty();
-    }
-    for (const highlight of highlights) await expect(list).toContainText(highlight);
-
-    // Premium experiences must be discoverable here, not attributed to the base card.
-    if (id === 'lavadero') await expect(list).not.toContainText(/cotiz[aá].*tamaño|entrada.*desplaz/i);
-    if (id === 'inmobiliaria') await expect(list).not.toContainText(/tour.*fotográfico|asoleamiento|favoritos/i);
-    if (id === 'arquitectura') await expect(list).not.toContainText(/3D|cotiz[aá].*(dinámic|en vivo)/i);
-    if (id === 'locales-catalogo') await expect(list).not.toContainText(/carrito|checkout|pago/i);
+    await expect(items).toHaveText(highlights);
+    for (const item of await items.all()) await expect(item).toBeVisible();
 
     const cta = card.getByRole('link', { name: /^Ver demo en vivo:/ });
     await expect(cta).toHaveAttribute('href', `/demos/${id}/`);

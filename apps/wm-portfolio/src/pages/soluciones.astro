@@ -13,13 +13,15 @@ const description = "Explorá las posibilidades de tu negocio o empresa a travé
 <ContrapesoLayout title={`Demos por rubro · ${portfolio.brand}`} description={description} jsonLd={portfolio.jsonLd}>
   <section class="sec secondary-solutions" id="soluciones" aria-label="Soluciones a medida">
     <div class="wrap">
-      <div data-reveal-group>
+      <div class="solutions-intro" data-reveal-group>
         <p class="kicker" data-reveal>Soluciones a medida</p>
         <h1 class="display" data-reveal>Demos por rubro</h1>
-        <p class="body" data-reveal>{description}</p>
-        <p class="catalog-meta" data-reveal>aplicaciones y páginas web de muestra para recorrer en vivo</p>
+        <p class="solutions-lead" data-reveal>Explora las demos interactivas</p>
       </div>
-      <RubroExplorer />
+      <section class="solutions-catalogue" aria-labelledby="catalogue-title">
+        <p class="solutions-catalogue-title" id="catalogue-title">Explora la variedad de funcionalidades y diseños aplicados</p>
+        <RubroExplorer />
+      </section>
     </div>
   </section>
   <ServicesSection />

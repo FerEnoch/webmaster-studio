@@ -9,16 +9,27 @@
 :is(.secondary-solutions, .secondary-services, .secondary-contact),
 .secondary-solutions [id] { scroll-margin-top: var(--scroll-offset); }
 :is(.secondary-solutions, .secondary-services, .secondary-contact) .body { max-width: 38rem; }
-.secondary-solutions { padding-block: 6rem 5rem; }
-.catalog-meta {
-  margin-top: 1rem;
-  font-size: .68rem;
-  font-weight: 650;
-  letter-spacing: .2em;
-  text-transform: uppercase;
-  color: var(--copper);
+.secondary-solutions { padding-block: 0 clamp(2rem, 6vw, 5rem); }
+.secondary-solutions .wrap { padding-inline: clamp(1.25rem, 4vw, 2.5rem); }
+.solutions-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
+  align-items: end;
+  gap: .75rem 2rem;
+  padding-block: clamp(1.85rem, 4vw, 3.5rem) clamp(1.4rem, 3vw, 2.5rem);
 }
-.demo-card,
+.solutions-intro .kicker { grid-column: 1 / -1; }
+.solutions-intro .display {
+  margin: 0;
+  font-size: clamp(2.5rem, 6.5vw, 5.6rem);
+  line-height: .94;
+  letter-spacing: -.055em;
+  font-weight: 850;
+}
+.solutions-lead { max-width: 37ch; color: var(--muted); font-size: clamp(.94rem, 1.28vw, 1.1rem); }
+.solutions-catalogue { border-top: 1px solid var(--line); }
+.solutions-catalogue-title { padding-block: .85rem; font-weight: 700; }
+
 .secondary-plan {
   display: flex;
   flex-direction: column;
@@ -26,25 +37,10 @@
   border-radius: var(--wm-radius);
   background: var(--card-surface);
 }
-.demo-card { overflow: hidden; }
-.demo-card:hover { border-color: color-mix(in oklab, var(--copper) 45%, transparent); }
-.demo-card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; }
-.demo-body { display: flex; flex-direction: column; gap: .5rem; flex: 1; padding: 1.1rem 1.25rem 1.25rem; }
-.demo-rubro,
-.secondary-plan h3 {
-  font-size: .64rem;
-  font-weight: 700;
-  letter-spacing: .18em;
-  text-transform: uppercase;
-  color: var(--copper);
-}
-.demo-body h3 { font-size: 1.12rem; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
-.demo-desc { color: var(--muted); font-size: .93rem; }
+.secondary-plan h3 { font-weight: 700; text-transform: uppercase; color: var(--copper); }
 .copper-points { list-style: none; margin: .15rem 0 0; padding: 0; display: grid; gap: .35rem; font-size: .86rem; color: var(--muted); }
 .copper-points li { display: flex; gap: .55rem; align-items: baseline; }
 .copper-points li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--copper); flex: none; transform: translateY(-1px); }
-.demo-cta { align-self: flex-start; margin-top: auto; padding-top: .9rem; }
-.demo-cta .btn { min-height: 44px; }
 
 .secondary-services { padding-block: 5rem; }
 .secondary-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 3rem; }
@@ -88,6 +84,6 @@
   .secondary-plans { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 560px) {
-  .demo-cta, .demo-cta .btn { width: 100%; }
+@media (max-width: 720px) {
+  .solutions-intro { grid-template-columns: minmax(0, 1fr); }
 }

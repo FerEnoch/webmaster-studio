@@ -18,10 +18,10 @@ for (const [id, name] of [
     await expect(cards).toHaveCount(2);
     const standard = page.locator('[data-wm-rubro-card="inmobiliaria"]');
     const premium = page.locator('[data-wm-rubro-card="inmobiliaria-premium"]');
-    await expect(standard.getByRole('heading', { name: 'Catálogo de propiedades y visitas', exact: true })).toBeVisible();
-    await expect(premium.getByRole('heading', { name: 'Inmobiliaria premium', exact: true })).toBeVisible();
-    await expect(premium.getByRole('img')).toHaveAttribute('src', '/media/inmobiliaria-premium-recorrido.webp');
-    await expect(standard.getByRole('img')).toHaveAttribute('src', '/media/inmobiliaria-recorrido.webp');
+    await expect(standard.getByRole('heading', { name: 'Clave', exact: true })).toBeVisible();
+    await expect(premium.getByRole('heading', { name: 'Estudio Real State', exact: true })).toBeVisible();
+    await expect(premium.getByRole('img')).toHaveAttribute('src', '/media/portfolio-demos/inmobiliaria-premium/hero.webp');
+    await expect(standard.getByRole('img')).toHaveAttribute('src', '/media/portfolio-demos/inmobiliaria/hero.webp');
 
     const card = id === 'inmobiliaria' ? standard : premium;
     const link = card.getByRole('link', { name: /^Ver demo en vivo:/ });

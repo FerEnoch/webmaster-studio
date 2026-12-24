@@ -1,0 +1,40 @@
+---
+import { appUrl } from "@lib/urls";
+import type { DemoImage } from "../content/demo-gallery";
+import "../styles/demo-covers.css";
+
+interface Props {
+  hero: DemoImage;
+  slug: string;
+  brand: string;
+  title: string;
+  crop?: string;
+  figure?: boolean;
+}
+
+const { hero, slug, brand, title, crop = "50% 50%", figure = false } = Astro.props;
+---
+
+<div class:list={["demo-visual", { "demo-visual--figure": figure }]} style={{ "--crop": crop }}>
+  <img src={appUrl(hero.src)} width={hero.width} height={hero.height} alt={hero.alt} loading="lazy" decoding="async" />
+  <div class="demo-type">
+    {slug === "tiendas-ecommerce" ? (
+      <svg class="demo-wordmark" viewBox="0 0 546 160" fill="currentColor" fill-rule="evenodd" aria-hidden="true" focusable="false" preserveAspectRatio="none">
+        <g transform="translate(14 0) skewX(-5)">
+          <path d="M0 0H86V34H62V160H24V34H0Z" />
+          <path d="M90 0H148Q184 0 184 36V60Q184 82 166 90L188 160H148L130 96H128V160H90ZM128 30V68H137Q147 68 147 56V41Q147 30 137 30Z" />
+          <path d="M187 160L211 0H268L290 160H251L249 132H228L225 160ZM231 103H246L239 34Z" />
+          <path d="M294 0H346L359 86L373 0H424V160H389V65L372 160H345L328 65V160H294Z" />
+          <path d="M428 160L452 0H509L531 160H492L490 132H469L466 160ZM472 103H487L480 34Z" />
+        </g>
+      </svg>
+    ) : slug === "locales-catalogo" ? (
+      <svg class="demo-wordmark" viewBox="0 0 584 148" fill="currentColor" aria-hidden="true" focusable="false">
+        <path d="M0 2h117v29H76v115H41V31H0Zm124 0h101v28h-67v29h59v27h-59v32h68v28H124Zm112 0h35v115h56l-11 29h-80Z" />
+        <path fill-rule="evenodd" d="M320 146 374 2h40l54 144h-36l-9-27h-59l-9 27Zm53-54h41l-20-61Z" />
+        <path fill-rule="evenodd" d="M469 2h61c30 0 49 16 49 44 0 20-9 34-26 41l31 59h-39l-26-53h-15v53h-35Zm35 28v36h23c11 0 18-7 18-18 0-12-7-18-19-18Z" />
+      </svg>
+    ) : <span class="demo-overlay-label" aria-hidden="true">{brand}</span>}
+    <strong>{title}</strong>
+  </div>
+</div>
