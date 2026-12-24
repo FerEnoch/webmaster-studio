@@ -12,16 +12,7 @@ const featuresOf = (section) => section.getByRole('list', { name: 'Funciones del
 const currentShot = (section) => section.getByRole('img').filter({ visible: true });
 const currentDemo = (section) => section.getByRole('link', { name: 'Ver Demo interactiva', exact: true });
 
-test('gallery shows six labeled snapshots per rubro and links to the demo in view', async ({ page, request }) => {
-  await page.goto('/#demos');
-  const section = sectionOf(page);
-  const rubros = section.getByRole('group', { name: 'Rubros' });
-  await expect(section.getByRole('heading', { name: 'Soluciones a medida' })).toBeInViewport();
-  await expect(section).not.toContainText('Scrolleá para recorrer los rubros');
-  await expect(section.locator('video, figure figcaption')).toHaveCount(0);
-  await expect(rubros.getByRole('link')).toHaveText(familyNames);
-  const fourth = section.getByRole('button', { name: 'Simulador de cuotas de financiación' });
-  const crossed = await fourth.evaluate((button) => new Promise((resolve) => {
+const crossingFrames = (control) => control.evaluate((button) => new Promise((resolve) => {
     const deck = document.getElementById('demos-deck');
     const frames = new Set();
     const end = performance.now() + 480;
@@ -35,6 +26,17 @@ test('gallery shows six labeled snapshots per rubro and links to the demo in vie
     };
     requestAnimationFrame(sample);
   }));
+
+test('gallery shows six labeled snapshots per rubro and links to the demo in view', async ({ page, request }) => {
+  await page.goto('/#demos');
+  const section = sectionOf(page);
+  const rubros = section.getByRole('group', { name: 'Rubros' });
+  await expect(section.getByRole('heading', { name: 'Soluciones a medida' })).toBeInViewport();
+  await expect(section).not.toContainText('Scrolleá para recorrer los rubros');
+  await expect(section.locator('video, figure figcaption')).toHaveCount(0);
+  await expect(rubros.getByRole('link')).toHaveText(familyNames);
+  const fourth = section.getByRole('button', { name: 'Simulador de cuotas de financiación' });
+  const crossed = await crossingFrames(fourth);
   await expect(fourth).toHaveAttribute('aria-current', 'true');
   expect(crossed).toContain('Vista del vehículo conceptual en el showroom. | Controles para calcular cuotas de financiación de un usado.');
   expect(crossed.join(' ')).not.toMatch(/Catálogo de usados con filtros|Volkswagen Golf/);
@@ -163,3 +165,122 @@ test('home restores the selected capture on reload and honors direct gallery anc
   await page.reload();
   await expect(section.getByRole('link', { name: 'Salud' })).toHaveAttribute('aria-current', 'true');
 });
+
+test.describe('gallery regression without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+
+  test('legacy panel links and family chips reach all seven real demo cards', async ({ page }) => {
+    await page.goto('/#panel-estetica');
+    const section = sectionOf(page);
+    const chips = section.getByRole('group', { name: 'Rubros' }).getByRole('link');
+    const panels = [
+      ['concesionarios', 'concesionario'], ['multiservicios', 'lavadero'], ['estetica', 'estetica'],
+      ['institucional', 'universidad'], ['inmobiliaria', 'inmobiliaria'],
+      ['estudios-profesionales', 'arquitectura'], ['locales-y-tiendas', 'tiendas-ecommerce'],
+    ];
+    await expect(section.locator('#panel-estetica')).toBeInViewport();
+    await expect(currentShot(section)).toHaveCount(7);
+    const links = currentDemo(section);
+    await expect(links).toHaveCount(7);
+    for (const [i, [panel, demo]] of panels.entries()) {
+      const card = section.locator(`#panel-${panel}`);
+      const image = card.getByRole('img');
+      await expect(image).toBeVisible();
+      await expect(image).toHaveAttribute('src', new RegExp(`^/media/portfolio-demos/${demo}/`));
+      await expect(image).toHaveAttribute('alt', /\S/);
+      await expect(image).toHaveAttribute('loading', 'lazy');
+      await expect(currentDemo(card)).toHaveAttribute('href', `/demos/${demo}/`);
+      await expect(chips.nth(i)).toHaveAttribute('href', `#panel-${panel}`);
+    }
+    await expect(section.getByRole('progressbar')).toHaveCount(0);
+    await chips.filter({ hasText: 'Multiservicios' }).press('Enter');
+    await expect(page).toHaveURL('/#panel-multiservicios');
+    await expect(section.locator('#panel-multiservicios').getByRole('img')).toBeInViewport();
+    await section.getByRole('link', { name: 'Saltar a alcance y seguimiento' }).press('Enter');
+    await expect(page).toHaveURL('/#alcance');
+    const alcance = page.getByRole('region', { name: 'Alcance y seguimiento' });
+    await expect(alcance).toBeFocused();
+    await expect(alcance.getByRole('heading', { level: 2 })).toBeInViewport();
+  });
+});
+
+test.describe('gallery regression in short touch landscape', () => {
+  test.use({ viewport: { width: 667, height: 375 }, isMobile: true, hasTouch: true });
+
+  test('native scroll remains reversible and direct choices cross whole cards without clipping', async ({ page }) => {
+    await page.goto('/#captura-1');
+    const section = sectionOf(page);
+    const nav = section.getByRole('navigation', { name: 'Navegación de capturas' });
+    const progress = section.getByRole('progressbar', { name: 'Avance del rubro' });
+    const start = await page.evaluate(() => scrollY);
+    for (const [stop, count, value] of [
+      [1, '02 / 06', 'Concesionarios — 20 %'], [5, '06 / 06', 'Concesionarios — 100 %'],
+      [6, '01 / 06', 'Multiservicios — 0 %'], [5, '06 / 06', 'Concesionarios — 100 %'],
+      [0, '01 / 06', 'Concesionarios — 0 %'],
+    ]) {
+      await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), start + 300 * stop);
+      await expect(nav.getByRole('status')).toHaveText(count);
+      await expect(progress).toHaveAttribute('aria-valuetext', value);
+      await expect(currentShot(section)).toBeInViewport({ ratio: .95 });
+    }
+    const first = section.getByRole('button', { name: 'Showroom virtual de vehículos en 3D' });
+    const fourth = section.getByRole('button', { name: 'Simulador de cuotas de financiación' });
+    const pair = 'Vista del vehículo conceptual en el showroom. | Controles para calcular cuotas de financiación de un usado.';
+    const skip = section.getByRole('link', { name: 'Saltar a alcance y seguimiento' });
+    for (const button of [fourth, first]) {
+      await expect(button).toBeInViewport();
+      expect(await crossingFrames(button)).toContain(pair);
+      await expect(button).toHaveAttribute('aria-current', 'true');
+      await expect(currentShot(section)).toBeInViewport({ ratio: .95 });
+      await expect(skip).toBeInViewport();
+    }
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const still = await crossingFrames(fourth);
+    expect(still).not.toContain(pair);
+    await expect(fourth).toHaveAttribute('aria-current', 'true');
+    await expect(progress).toHaveAttribute('aria-valuetext', 'Concesionarios — 60 %');
+  });
+});
+
+for (const source of ['/', '/#captura-4']) {
+  test(`gallery regression restores skip history in both directions from ${source}`, async ({ page }) => {
+    await page.goto(source);
+    const section = sectionOf(page);
+    const skip = section.getByRole('link', { name: 'Saltar a alcance y seguimiento' });
+    const alcance = page.getByRole('region', { name: 'Alcance y seguimiento' });
+    if (source === '/') {
+      await page.evaluate(() => scrollTo({ top: 5940, behavior: 'instant' }));
+      await expect(skip).toBeInViewport();
+    } else {
+      await expect(section.getByRole('navigation').getByRole('status')).toHaveText('04 / 06');
+    }
+    const previous = await page.evaluate(() => {
+      history.replaceState({ ...history.state, unrelated: { keep: true } }, '');
+      return { y: scrollY, state: history.state };
+    });
+    const name = await currentShot(section).getAttribute('alt');
+    await skip.press('Enter');
+    await expect(page).toHaveURL('/#alcance');
+    await expect(alcance).toBeFocused();
+    await expect(alcance.getByRole('heading', { level: 2 })).toBeInViewport();
+    expect(await page.evaluate(() => history.state.unrelated)).toEqual({ keep: true });
+
+    await page.goBack();
+    await expect(page).toHaveURL(source);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(previous.y);
+    await expect(skip).toBeFocused();
+    await expect(currentShot(section)).toHaveAttribute('alt', name);
+    expect(await page.evaluate(() => history.state)).toEqual(previous.state);
+
+    await page.goForward();
+    await expect(page).toHaveURL('/#alcance');
+    await expect(alcance.getByRole('heading', { level: 2 })).toBeInViewport();
+    await expect(alcance).toBeFocused();
+    await page.reload();
+    await expect(alcance.getByRole('heading', { level: 2 })).toBeInViewport();
+    await page.goBack();
+    await expect(page).toHaveURL(source);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(previous.y);
+  });
+}

@@ -1,6 +1,8 @@
 import { scrollToFragment } from "../../lib/legal-navigation";
 
 const STEP = 300;
+const SKIP_STATE = "wm:gallery-skip";
+type SkipOrigin = { href: string; y: number; index: number };
 const clamp = (value: number, max = 1) => Math.max(0, Math.min(value, max));
 const scrollInstant = (top: number) => window.scrollTo({ top, behavior: "instant" });
 
@@ -34,6 +36,7 @@ export function initDemoGallery(onReflow: () => void) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const stacked = matchMedia("(max-width: 919px)");
   const canPreview = matchMedia("(min-width: 920px) and (hover: hover) and (pointer: fine)");
+  const compact = matchMedia("(min-width: 540px) and (max-width: 919px) and (max-height: 500px) and (orientation: landscape)");
 
   const count = features.length;
   const last = cards.length - 1;
@@ -53,7 +56,15 @@ export function initDemoGallery(onReflow: () => void) {
     const group = groupOf(index);
     const groupStart = group * count;
     const shot = index % count;
+    const rubroChanged = group !== groupOf(active);
     active = index;
+    if (rubroChanged && compact.matches) {
+      const chip = chips[group];
+      const row = chip.parentElement!;
+      const from = chip.getBoundingClientRect().left - row.getBoundingClientRect().left;
+      if (from < 0) row.scrollLeft += from - 4;
+      else if (from + chip.offsetWidth > row.clientWidth) row.scrollLeft += from + chip.offsetWidth - row.clientWidth + 4;
+    }
     remembered[group] = shot;
     chips.forEach((chip, i) => {
       if (i === group) chip.setAttribute("aria-current", "true");
@@ -114,8 +125,9 @@ export function initDemoGallery(onReflow: () => void) {
     for (const i of shown) {
       const incoming = i === right && right !== left;
       const x = 170 * (incoming ? 1 - ease : -ease);
-      const rest = left === 0 ? 0 : 26;
-      const y = incoming ? -26 + 52 * drift : rest - (rest + 26) * drift;
+      const lift = compact.matches ? 10 : 26;
+      const rest = left === 0 ? 0 : lift;
+      const y = incoming ? -lift + 2 * lift * drift : rest - (rest + lift) * drift;
       cards[i].style.transform = `translate3d(${x}px, ${y}px, 0) rotate(1.5deg)`;
       cards[i].style.opacity = String(incoming ? ease : 1 - ease);
     }
@@ -124,7 +136,7 @@ export function initDemoGallery(onReflow: () => void) {
 
   function update() {
     frame = 0;
-    if (!pinned || phone) return;
+    if (!pinned || phone || reduce.matches) return;
     if (jump && scrollY !== jump.y) jump = undefined;
     if (jump) {
       const { from, to, at } = jump;
@@ -143,7 +155,7 @@ export function initDemoGallery(onReflow: () => void) {
   function goTo(index: number, animate = true) {
     if (index < 0 || index > last) return;
     jump = undefined;
-    if (pinned && !phone) {
+    if (pinned && !phone && !reduce.matches) {
       scrollInstant(start() + STEP * index);
       if (animate && active !== index) jump = { from: active, to: index, y: scrollY, at: performance.now() };
       queue();
@@ -174,7 +186,7 @@ export function initDemoGallery(onReflow: () => void) {
       const excess = gallery.offsetHeight + dock - innerHeight;
       if (excess > 0) {
         const height = cards[active].offsetHeight - excess;
-        fits = height >= 135;
+        fits = height >= (compact.matches ? 118 : 135);
         if (fits) section.style.setProperty("--media-size", `${height}px`);
       }
     }
@@ -204,11 +216,14 @@ export function initDemoGallery(onReflow: () => void) {
     onReflow();
   }
 
-  chips.forEach((chip, group) => chip.addEventListener("click", (event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    goTo(group * count + remembered[group]);
-  }));
+  chips.forEach((chip, group) => {
+    chip.setAttribute("href", chip.dataset.familyHref!);
+    chip.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      goTo(group * count + remembered[group]);
+    });
+  });
   features.forEach((button, i) => button.addEventListener("click", () => goTo(groupOf(active) * count + i)));
   prev.addEventListener("click", () => goTo(active - 1));
   next.addEventListener("click", () => goTo(active + 1));
@@ -225,17 +240,33 @@ export function initDemoGallery(onReflow: () => void) {
     desktop.focus({ preventScroll: true });
   });
   const skip = get<HTMLAnchorElement>(".gallery-skip");
-  skip.addEventListener("click", (event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    if (location.hash !== skip.hash) history.pushState(history.state, "", skip.hash);
+  const reachAlcance = () => {
     const target = document.getElementById("alcance");
     target?.focus({ preventScroll: true });
     scrollToFragment(target);
+  };
+  // Store the return point on the new entry only. The source entry and its
+  // existing state stay untouched, and a reload at Alcance retains the return point.
+  let skipOrigin: SkipOrigin | undefined = history.state?.[SKIP_STATE];
+  let returning: SkipOrigin | undefined;
+  skip.addEventListener("click", (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (location.hash !== skip.hash) {
+      skipOrigin = { href: location.href, y: scrollY, index: active };
+      history.pushState({ ...history.state, [SKIP_STATE]: skipOrigin }, "", skip.hash);
+    }
+    reachAlcance();
+  });
+  window.addEventListener("popstate", (event) => {
+    returning = skipOrigin?.href === location.href ? skipOrigin : undefined;
+    skipOrigin = event.state?.[SKIP_STATE];
   });
 
-  toolbar.hidden = nav.hidden = false;
+  get(".gallery-fallback").hidden = true;
+  get(".demo-stage").hidden = get(".features").hidden = toolbar.hidden = nav.hidden = false;
   section.style.setProperty("--gallery-travel", `${travel}px`);
+  reveal([0], 0);
   render(0);
   measure(false);
   window.addEventListener("scroll", queue, { passive: true });
@@ -245,6 +276,20 @@ export function initDemoGallery(onReflow: () => void) {
   if ("ResizeObserver" in window) new ResizeObserver(() => measure()).observe(header);
 
   return (hash: string) => {
+    if (returning) {
+      const { y, index } = returning;
+      returning = undefined;
+      jump = undefined;
+      if (!pinned) goTo(index, false);
+      scrollInstant(y);
+      skip.focus({ preventScroll: true });
+      queue();
+      return true;
+    }
+    if (hash === skip.hash) {
+      reachAlcance();
+      return true;
+    }
     const group = chips.findIndex((chip) => `#${chip.dataset.demoPill}` === hash);
     const shot = cards.findIndex((card) => `#${card.id}` === hash);
     if (hash !== "#demos" && group < 0 && shot < 0) return false;

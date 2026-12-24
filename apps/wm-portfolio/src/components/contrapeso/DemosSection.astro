@@ -10,9 +10,11 @@ const groups = getRubroGroups(solutions);
 const rubros = CONTRAPESO_FAMILIES.map((family) => {
   const group = groups.find(({ id }) => id === family.groupId)!;
   const { shots } = DEMO_GALLERY.find(({ key }) => key === family.key)!;
+  const featured = group.demos.find(({ id }) => id === family.featuredDemoId)!;
   return {
     ...family,
     href: appUrl(`/soluciones/?rubro=${family.key}#soluciones`),
+    fallback: { shot: shots.find(({ slug }) => slug === featured.slug)!, href: appUrl(featured.demoUrl) },
     shots: shots.map((shot) => ({
       ...shot,
       demoHref: appUrl(group.demos.find(({ slug }) => slug === shot.slug)!.demoUrl),
@@ -43,16 +45,16 @@ const shots = rubros.flatMap(({ shots }) => shots);
         </div>
         <div class="gallery-select">
           <div class="rubros" role="group" aria-label="Rubros">
-            {rubros.map((rubro, i) => (
-              <a href={rubro.href} data-demo-pill={rubro.panelId} aria-current={i === 0 ? "true" : undefined}>{rubro.label}</a>
+            {rubros.map((rubro) => (
+              <a href={`#${rubro.panelId}`} data-demo-pill={rubro.panelId} data-family-href={rubro.href}>{rubro.label}</a>
             ))}
           </div>
-          <ul class="features" role="list" aria-label="Funciones del rubro">
+          <ul class="features" role="list" aria-label="Funciones del rubro" hidden>
             {rubros[0].shots.map(({ feature }, i) => <li><button type="button" disabled aria-current={i === 0 ? "true" : undefined}>{feature}</button></li>)}
           </ul>
         </div>
       </div>
-      <div class="demo-stage">
+      <div class="demo-stage" hidden>
         <div class="gallery-toolbar" hidden>
           <div class="gallery-progress">
             <div class="progress-track" role="progressbar" aria-label="Avance del rubro" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext={`${rubros[0].label} — 0 %`}><span></span></div>
@@ -69,9 +71,9 @@ const shots = rubros.flatMap(({ shots }) => shots);
         </div>
         <div class="gallery-deck" id="demos-deck">
           {shots.map((shot, i) => (
-            <figure class="card-demo" id={`captura-${i + 1}`} hidden={i !== 0}
+            <figure class="card-demo" id={`captura-${i + 1}`} hidden
               data-feature={shot.feature} data-demo={shot.demoHref} data-phone={appUrl(shot.phone.src)} data-phone-alt={shot.phone.alt}>
-              <img src={i === 0 ? appUrl(shot.src) : undefined} data-src={appUrl(shot.src)} width={shot.width} height={shot.height} alt={shot.alt} loading="lazy" decoding="async" />
+              <img data-src={appUrl(shot.src)} width={shot.width} height={shot.height} alt={shot.alt} loading="lazy" decoding="async" />
             </figure>
           ))}
         </div>
@@ -85,6 +87,16 @@ const shots = rubros.flatMap(({ shots }) => shots);
         </div>
         <a class="demo-link" href={first.demoHref} data-astro-reload>Ver Demo interactiva</a>
       </div>
+    </div>
+    <div class="wrap gallery-fallback">
+      {rubros.map(({ panelId, label, fallback }) => (
+        <article id={panelId} tabindex="-1">
+          <h3>{label}</h3>
+          <img src={appUrl(fallback.shot.src)} width={fallback.shot.width} height={fallback.shot.height}
+            alt={fallback.shot.alt} loading="lazy" decoding="async" />
+          <a class="demo-link" href={fallback.href} data-astro-reload>Ver Demo interactiva</a>
+        </article>
+      ))}
     </div>
   </div>
   <div class="wrap demos-foot">

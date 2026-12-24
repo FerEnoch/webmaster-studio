@@ -125,6 +125,18 @@
 .sec--demos .phone-screen img { display: block; width: 100%; height: auto; }
 .sec--demos .demos-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; padding-block: 1.25rem 3rem; }
 .sec--demos .demos-foot .btn { min-height: 48px; }
+.sec--demos .gallery-fallback { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.25rem; }
+.sec--demos .gallery-fallback article {
+  display: grid;
+  gap: .65rem;
+  padding: .85rem;
+  border: 1px solid var(--gallery-line);
+  border-radius: var(--wm-radius);
+  background: var(--frame);
+  scroll-margin-top: var(--scroll-offset);
+}
+.sec--demos .gallery-fallback img { display: block; width: 100%; height: auto; border-radius: .35rem; }
+.sec--demos .gallery-fallback .demo-link { justify-self: start; }
 #alcance { scroll-margin-top: var(--wm-header-h, var(--scroll-offset)); }
 
 @media (min-width: 920px) and (max-width: 1150px) {
@@ -155,4 +167,24 @@
   .sec--demos [data-demo-pill] { min-height: 32px; padding-inline: .4rem; font-size: .75rem; }
   .sec--demos .features button { min-height: 30px; font-size: .8rem; }
   .sec--demos output { min-width: 2.9rem; }
+}
+
+/* Keep a usable vertical deck on a short phone turned sideways. The chips
+   can pan horizontally; the six feature controls and the image stay in view. */
+@media (min-width: 540px) and (max-width: 919px) and (max-height: 500px) and (orientation: landscape) {
+  .sec--demos .gallery {
+    grid-template: "lead lead" "controls controls" "select stage" / minmax(0, 1fr) minmax(0, 47%);
+    column-gap: 1rem;
+    row-gap: .25rem;
+    padding-bottom: 0;
+  }
+  .sec--demos .gallery-controls :is(.gallery-skip, button) { min-height: 36px; }
+  .sec--demos .rubros { flex-wrap: nowrap; overflow-x: auto; padding: 4px; }
+  .sec--demos [data-demo-pill] { flex: none; min-height: 31px; white-space: nowrap; }
+  .sec--demos .features { margin-top: .15rem; padding-top: .1rem; }
+  .sec--demos .features button { min-height: 24px; }
+  .sec--demos .gallery-toolbar { min-height: 2rem; }
+  .sec--demos .gallery-progress p { min-height: 1lh; }
+  .sec--demos .gallery-deck { padding-block: .3rem .9rem; }
+  .sec--demos .demo-link { padding-block: .35rem; }
 }

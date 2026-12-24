@@ -67,10 +67,6 @@ import "../styles/mesa-home.css";
         }
         if (restoreGallery(restoreHash)) return;
         const hashEl = document.getElementById(restoreHash.slice(1));
-        if (hashEl?.id === "alcance") {
-          scrollToFragment(hashEl);
-          return;
-        }
         if (hashEl) target = hashEl.getBoundingClientRect().top + window.scrollY;
       } else if (restoreY !== null) target = restoreY;
       if (target === null || !isFinite(target)) return;

@@ -327,8 +327,8 @@ test('without JavaScript the complete home remains usable and visible', async ({
     expect(await shot.evaluate((img) => img.decode().then(() => img.naturalWidth))).toBeGreaterThan(0);
     await expect(demos.getByRole('progressbar')).toBeHidden();
     await expect(demos.getByRole('group', { name: 'Rubros' }).getByRole('link')).toHaveCount(7);
-    await expect(demos.getByRole('link', { name: 'Salud', exact: true })).toHaveAttribute('href', '/soluciones/?rubro=salud#soluciones');
-    await expect(demos.getByRole('link', { name: 'Ver Demo interactiva' })).toHaveAttribute('href', '/demos/concesionario/');
+    await expect(demos.getByRole('link', { name: 'Salud', exact: true })).toHaveAttribute('href', '#panel-estetica');
+    await expect(demos.locator('#panel-concesionarios').getByRole('link', { name: 'Ver Demo interactiva' })).toHaveAttribute('href', '/demos/concesionario/');
     const alcance = page.locator('.sec--alcance');
     await expect(alcance).not.toHaveCSS('position', 'fixed');
     await expect(alcance.getByRole('heading', { level: 2 })).toBeVisible();
