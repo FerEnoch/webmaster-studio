@@ -1,0 +1,21 @@
+Universidad Alta — campus photography
+
+Source: Pexels. License: https://www.pexels.com/license/
+These photographs illustrate a fictional university. The people, photographers
+and institutions pictured are not affiliated with or endorsing this demo.
+Changes: cropped to 3:2, resized to 1440 × 960 and 720 × 480, stripped of metadata
+and converted to WebP. Thumbnails use 180 × 120. File names include the width.
+
+Home
+galeria     https://www.pexels.com/photo/a-serene-walkway-on-university-of-miami-campus-31070780/
+lectura     https://www.pexels.com/photo/brown-wooden-tables-and-chairs-inside-a-university-library-12018875/
+diseno      https://www.pexels.com/photo/creative-team-collaborating-in-modern-office-space-39190472/
+auditorio   https://www.pexels.com/photo/modern-empty-lecture-hall-with-blue-seats-36834057/
+
+Guided visit
+entrada     https://www.pexels.com/photo/modern-university-campus-with-students-outdoors-31085764/
+plaza       https://www.pexels.com/photo/college-students-in-a-university-campus-7683694/
+laboratorio https://www.pexels.com/photo/a-laboratory-with-computers-and-monitors-on-the-desk-18471533/
+clase       https://www.pexels.com/photo/teacher-and-students-inside-a-classroom-8197558/
+biblioteca  https://www.pexels.com/photo/modern-library-interior-with-students-studying-33892136/
+comedor     https://www.pexels.com/photo/tables-and-chairs-in-the-cafeteria-7651707/

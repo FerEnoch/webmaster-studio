@@ -26,16 +26,21 @@ Sin esa variable se sirve desde la raíz del puerto 3024.
 - `src/content/curriculum.ts` mantiene los ejemplos por año separados de los
   cinco ejes de cada carrera. Las correlativas solo pueden apuntar a materias
   de la misma carrera y de años anteriores.
-- `src/lib/architecture.ts` define las geometrías y la proyección compartida.
-  Tras cambiar la maqueta, ejecutar `node apps/wm-universidad/scripts/illustration.mjs`
-  para regenerar `public/campus.svg`. Verificar la coincidencia de los controles
-  y las estaciones con WebGL habilitado y deshabilitado.
+- `CampusExplorer.tsx` comparte la galería de inicio y la visita guiada.
+  En `src/content/universidades.ts`, `campusOverview` y `tourOverview` definen
+  las fotos de apertura. Cada sede y parada asocia su foto y texto alternativo
+  en `view`. El campo `photo` de las sedes corresponde al directorio.
 - Los enlaces de admisión admiten un único identificador `carrera` y una
   `modalidad` compatible opcional. No aceptan importes ni turnos por URL.
 
 ## Medios
 
-Las cuatro fotografías de `public/images/` son ilustrativas. Se sirven localmente
+Las fotografías son ilustrativas y se sirven localmente. Las diez imágenes de la
+galería están en [public/images/campus/](public/images/campus/ATTRIBUTION.txt),
+con sus fuentes y licencia de Pexels. Cada foto tiene versiones WebP de 720 y
+1440 px de ancho y cada botón con imagen usa una miniatura de 180 px.
+
+Las cuatro fotografías JPG de `public/images/` se utilizan
 bajo la [licencia de Unsplash](https://unsplash.com/license):
 [biblioteca](https://images.unsplash.com/photo-1498243691581-b145c3f54a5a),
 [aulas](https://images.unsplash.com/photo-1519452575417-564c1401ecc0),
