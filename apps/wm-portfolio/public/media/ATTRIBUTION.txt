@@ -37,3 +37,28 @@ rights or third-party stock sources are introduced.
 og-hero.png / og-hero.jpg
 1200x630 share cards rendered from the real hero in design/bandas-contrapeso/media/
 and copied locally for the production OG tags.
+
+portfolio-demos/<demo slug>/ — gallery and Soluciones covers
+All WebPs were decoded directly from the approved HTML data URLs without
+resizing, recompression or other image edits. Sources under design/galeria-por-rubro/:
+
+preview/desarrollo-a-medida.html
+The named desktop shots are the card-demo figures of the local Astro demos
+in gallery order (940×546). phone.webp is the corresponding mobile-shots
+preview of each demo home (Chrome at 390×844; 390×2532 capture).
+
+03-soluciones-portadas.html
+hero.webp is the image layer of each data-demo cover, without the separate
+HTML/SVG typography. Original artwork identified by the reference, relative
+to each apps/wm-<demo slug>/ directory:
+  concesionario         public/garage/perfil.webp
+  lavadero              public/media/espuma.webp
+  lavadero-premium      src/assets/studio/gt-still.webp
+  estetica              public/lumen/orbita.webp
+  universidad           public/campus.svg
+  inmobiliaria          public/espacios/estar-1200.webp
+  inmobiliaria-premium  static/images/hero-villa-pool-960.webp
+  arquitectura          public/laminas/duna.webp
+  arquitectura-premium  src/components/veta-hero/Plan.astro
+  locales-catalogo      public/media/vestido-lino-largo-960.webp
+  tiendas-ecommerce     public/media/street-editorial-1200.webp
