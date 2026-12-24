@@ -1,33 +1,41 @@
 import { useState } from 'react';
 import { appUrl } from '@lib/urls';
-import { becas, campus, carreras, cumulative, recorrido, visitDuration } from '../content/universidades';
+import {
+  becas, campus, campusOverview, carreras, cumulative, recorrido, tourOverview, visitDuration,
+} from '../content/universidades';
 import { admissionLink, detailLink } from '../lib/links';
-import Model from './Model';
+
+const photo = (file: string, width: number) => appUrl(`/images/campus/${file}-${width}.webp`);
+const numberLabel = (value: number) => String(value).padStart(2, '0');
+const campusViews = [
+  { name: 'Vista general', view: campusOverview },
+  ...campus.map(({ name, view }) => ({ name: name.replace('Campus ', ''), view })),
+];
 
 export default function CampusExplorer({ tour = false }: { tour?: boolean }) {
-  const [index, select] = useState(-1);
-  const site = campus[index];
-  const stop = recorrido[index];
+  // Position zero is the opening photograph in both galleries.
+  const [position, select] = useState(0);
+  const site = tour ? undefined : campus[position - 1];
+  const stop = tour ? recorrido[position - 1] : undefined;
+  const view = tour ? stop?.view ?? tourOverview : campusViews[position].view;
+  const elapsed = cumulative(position - 1);
+  const nextStop = recorrido[position];
   const active = site ? carreras.filter((c) => c.sede === site.name) : [];
-  const reset = (
-    <button className="reset" onClick={() => select(-1)} disabled={index === -1}>
-      <span aria-hidden="true">↺</span> Vista general
-    </button>
-  );
   return (
-    <div className={tour ? 'tour wrap' : 'hero wrap'}>
+    <div className={tour ? 'tour wrap' : 'hero'}>
       {tour ? (
         <section className="tour-info">
           <p className="eyebrow">
             <span className="dot" /> Campus · Visita guiada
           </p>
-          <h1>Recorrido de campus</h1>
-          <ol className="stops">
+          <h1>Recorrido por el campus</h1>
+          <ol className="stops" aria-label="Paradas de la visita">
             {recorrido.map((s, i) => (
               <li key={s.id}>
-                <button aria-pressed={index === i} onClick={() => select(i)}>
-                  <span className="mono">0{i + 1}</span>
-                  {s.title}
+                <button aria-pressed={position === i + 1} onClick={() => select(i + 1)}>
+                  <img src={photo(s.view.file, 180)} alt="" width="180" height="120" />
+                  <span className="mono">{numberLabel(i + 1)}</span>
+                  <span className="stop-name">{s.title}</span>
                   <small>{s.minutes} min</small>
                 </button>
               </li>
@@ -35,7 +43,7 @@ export default function CampusExplorer({ tour = false }: { tour?: boolean }) {
           </ol>
         </section>
       ) : (
-        <div className="hero-copy">
+        <div className="hero-copy wrap">
           <p className="eyebrow">
             <span className="dot" /> Atlas académico
           </p>
@@ -56,72 +64,91 @@ export default function CampusExplorer({ tour = false }: { tour?: boolean }) {
           </div>
         </div>
       )}
-      <div className="board">
-        <div className="figure-caption">
-          <span>FIG. {tour ? '02' : '01'} &nbsp; / &nbsp; Maqueta conceptual</span>
-          <span className="cross" aria-hidden="true">
-            +
-          </span>
-        </div>
-        <Model index={index} select={select} tour={tour} />
-        <div className="board-nav">
-          {tour ? (
-            <span className="mono">Ruta · {recorrido.length} paradas</span>
-          ) : (
-            <div className="campus-tabs">
-              {campus.map((s, i) => (
-                <button key={s.code} aria-pressed={index === i} onClick={() => select(i)}>
-                  {s.name.slice(7)}
+      <div className="campus-gallery">
+        <figure aria-label="Fotografías del campus">
+          <img
+            key={view.file}
+            src={photo(view.file, 1440)}
+            srcSet={`${photo(view.file, 720)} 720w, ${photo(view.file, 1440)} 1440w`}
+            sizes={tour ? '(max-width: 870px) 90vw, (max-width: 1850px) 54vw, 990px' : '100vw'}
+            width="1440"
+            height="960"
+            fetchPriority="high"
+            alt={view.alt}
+          />
+          <figcaption>
+            {tour ? (
+              <>
+                <span>{stop ? `${numberLabel(position)} / ${numberLabel(recorrido.length)}` : 'Inicio'}</span>
+                {stop ? `${stop.minutes} min en esta parada` : 'Acceso principal'}
+              </>
+            ) : (
+              <>
+                <span>{numberLabel(position + 1)}</span>
+                {campusViews[position].view.caption}
+              </>
+            )}
+          </figcaption>
+        </figure>
+        {tour ? (
+          <div className="tour-controls">
+            {stop ? (
+              <>
+                <button className="reset" onClick={() => select(0)}>
+                  <span aria-hidden="true">↺</span> Vista general
                 </button>
-              ))}
-            </div>
-          )}
-          {reset}
-        </div>
+                <button className="textlink" onClick={() => select(position - 1)}>
+                  ← Anterior
+                </button>
+              </>
+            ) : (
+              <span className="fine">{recorrido.length} paradas · {visitDuration} min</span>
+            )}
+            {nextStop ? (
+              <button className="button" onClick={() => select(position + 1)}>
+                {stop ? 'Siguiente' : 'Iniciar recorrido'} →
+              </button>
+            ) : (
+              <button className="button" onClick={() => select(0)}>
+                Reiniciar
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="campus-tabs wrap" role="group" aria-label="Vistas del campus">
+            {campusViews.map(({ name, view }, i) => (
+              <button key={view.file} aria-pressed={position === i} onClick={() => select(i)}>
+                <img src={photo(view.file, 180)} alt="" width="180" height="120" />
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {tour ? (
         <div className="route-caption">
           <div aria-live="polite">
-            <p className="eyebrow">
-              {stop ? 'Parada 0' + (index + 1) + ' · ' + stop.minutes + ' min' : 'Itinerario conceptual'}
-            </p>
-            <h2>{stop?.title ?? 'La visita de ' + visitDuration + ' minutos'}</h2>
+            <h2>{stop?.title ?? 'La visita guiada'}</h2>
             <p>
               {stop?.description ??
-                'Cinco paradas ilustran una visita universitaria. El plano reúne espacios de las tres sedes y no representa ubicaciones reales.'}
+                'De la plaza de entrada al comedor, el recorrido reúne espacios de las tres sedes en fotografías ilustrativas.'}
             </p>
           </div>
           <div>
             <div className="journey">
               <span>
-                {cumulative(index)} de {visitDuration} min
+                {elapsed} de {visitDuration} min
               </span>
-              <progress value={cumulative(index)} max={visitDuration} />
+              <progress aria-label="Minutos de la visita" value={elapsed} max={visitDuration} />
             </div>
-            <div className="actions">
-              <button className="textlink" disabled={index < 0} onClick={() => select(index - 1)}>
-                ← Anterior
-              </button>
-              {index < recorrido.length - 1 ? (
-                <button className="button" onClick={() => select(index + 1)}>
-                  {index < 0 ? 'Iniciar recorrido' : 'Siguiente'} →
-                </button>
-              ) : (
-                <button className="button" onClick={() => select(-1)}>
-                  Reiniciar
-                </button>
-              )}
-            </div>
-            {index < recorrido.length - 1 && (
-              <p className="fine">A continuación: {recorrido[index + 1].title}</p>
-            )}
+            {nextStop && <p className="fine">A continuación: {nextStop.title}</p>}
             <a className="textlink" href={appUrl('/admision#admision')}>
               Consultar agenda de visitas ↗
             </a>
           </div>
         </div>
       ) : (
-        <div className="map-caption" aria-live="polite">
+        <div className="map-caption wrap" aria-live="polite">
           {site ? (
             <>
               <div>
@@ -134,7 +161,7 @@ export default function CampusExplorer({ tour = false }: { tour?: boolean }) {
                 {active.map((c) => (
                   <a key={c.id} href={detailLink(c)}>
                     <i style={{ background: c.color }} />
-                    {c.title} ↗
+                    <span>{c.title}&nbsp;↗</span>
                   </a>
                 ))}
               </div>
@@ -145,8 +172,7 @@ export default function CampusExplorer({ tour = false }: { tour?: boolean }) {
           ) : (
             <>
               <span className="map-note">
-                <b aria-hidden="true">＋</b> Cada edificio muestra las carreras y los espacios de una
-                sede.
+                <b aria-hidden="true">＋</b> Las fotografías ilustran los espacios de las tres sedes.
               </span>
               <div className="map-stats">
                 <span>

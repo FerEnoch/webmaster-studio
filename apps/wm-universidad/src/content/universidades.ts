@@ -153,6 +153,11 @@ export const carreras: Carrera[] = [
 ];
 export const sedes = [...new Set(carreras.map((c) => c.sede))];
 export const areas = [...new Set(carreras.map((c) => c.area))];
+export const campusOverview = {
+  file: 'galeria',
+  caption: 'Galería central',
+  alt: 'Una estudiante camina por la galería entre las aulas y una hilera de árboles.',
+};
 export const campus = [
   {
     name: sedes[0],
@@ -160,6 +165,11 @@ export const campus = [
     title: 'Laboratorios y biblioteca',
     copy: 'Las salas de trabajo y la biblioteca se conectan con los laboratorios de ingeniería. La residencia se organiza en torno a un patio.',
     photo: 'biblioteca',
+    view: {
+      file: 'lectura',
+      caption: 'Sala de lectura',
+      alt: 'Mesas de estudio entre dos hileras de estanterías, vistas desde el piso superior.',
+    },
   },
   {
     name: sedes[1],
@@ -167,6 +177,11 @@ export const campus = [
     title: 'Talleres de producción',
     copy: 'Los talleres de diseño comparten un patio con los estudios de grabación y las salas de edición. Es la sede de referencia para la cursada online de Alimentos.',
     photo: 'taller',
+    view: {
+      file: 'diseno',
+      caption: 'Taller de diseño',
+      alt: 'Un equipo de diseño compara muestras de color y láminas en una mesa compartida.',
+    },
   },
   {
     name: sedes[2],
@@ -174,6 +189,11 @@ export const campus = [
     title: 'Aulas de gestión',
     copy: 'El laboratorio de datos y las aulas de Administración y Contaduría se distribuyen a lo largo de una galería cubierta.',
     photo: 'aulas',
+    view: {
+      file: 'auditorio',
+      caption: 'Aula magna',
+      alt: 'Aula escalonada con butacas azules y mesas largas de madera.',
+    },
   },
 ] as const;
 
@@ -258,24 +278,40 @@ export const turnos: Turno[] = [
   },
 ];
 
+export const tourOverview = {
+  file: 'entrada',
+  alt: 'Acceso vidriado al edificio principal con grupos de estudiantes bajo la galería.',
+};
 export const recorrido = [
   {
     id: 'p1',
-    title: 'Recepción y mapa',
+    title: 'Punto de encuentro',
+    view: {
+      file: 'plaza',
+      alt: 'Un grupo de estudiantes se reúne en la plaza de acceso.',
+    },
     minutes: 10,
     description:
-      'El punto de encuentro es el acceso a la plaza. Aquí se presenta el plano conceptual y el orden de la visita.',
+      'El equipo de admisión recibe al grupo en la plaza de entrada y presenta las actividades de la visita.',
   },
   {
     id: 'p2',
     title: 'Laboratorio de la carrera',
+    view: {
+      file: 'laboratorio',
+      alt: 'Estaciones de trabajo con computadoras y equipos de medición en el laboratorio.',
+    },
     minutes: 20,
     description:
-      'Una mirada a los espacios de trabajo y a los materiales utilizados en las actividades de cada disciplina.',
+      'En el laboratorio de ingeniería, los estudiantes muestran cómo conectan los equipos de medición con sus programas.',
   },
   {
     id: 'p3',
     title: 'Clase de muestra',
+    view: {
+      file: 'clase',
+      alt: 'Un docente conversa con estudiantes en un aula escalonada.',
+    },
     minutes: 25,
     description:
       'Un ejemplo de una actividad de segundo año permite conocer la dinámica de una clase y el trabajo en equipo.',
@@ -283,6 +319,10 @@ export const recorrido = [
   {
     id: 'p4',
     title: 'Biblioteca y centro documental',
+    view: {
+      file: 'biblioteca',
+      alt: 'Biblioteca de dos plantas con mesas de lectura junto a los ventanales.',
+    },
     minutes: 15,
     description:
       'La visita continúa por las salas de lectura y las colecciones de consulta para trabajos e investigaciones.',
@@ -290,6 +330,10 @@ export const recorrido = [
   {
     id: 'p5',
     title: 'Residencia y comedor',
+    view: {
+      file: 'comedor',
+      alt: 'Mesas de madera junto a la escalera y los ventanales del comedor.',
+    },
     minutes: 20,
     description:
       'El recorrido termina en los espacios comunes de la residencia y el comedor con una instancia de consultas.',

@@ -1,219 +1,167 @@
-.hero,
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  isolation: isolate;
+}
 .tour {
   display: grid;
-  grid-template-columns: 36fr 64fr;
   align-items: center;
   position: relative;
   padding-top: clamp(1.35rem, 2.4vw, 3.5rem);
 }
+.hero .campus-gallery {
+  display: contents;
+}
+.hero .campus-gallery figure,
 .hero-copy {
-  padding: 1rem 0 2.7rem;
-  position: relative;
+  grid-area: 1 / 1;
+}
+.hero .campus-gallery figure {
+  aspect-ratio: auto;
+  background: var(--night);
+}
+.hero .campus-gallery figure img,
+.hero .campus-gallery figure::after {
+  position: absolute;
+  inset: 0;
+}
+.hero .campus-gallery figure::after {
+  content: '';
+  background: linear-gradient(90deg, #0a1836e6, #0a1836a8 34%, transparent 72%);
+}
+.hero .campus-gallery figcaption {
+  inset: auto 0 0 auto;
   z-index: 1;
 }
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-height: clamp(26rem, 64svh, 49rem);
+  padding-block: 6rem clamp(2.5rem, 4.5vw, 5.5rem);
+  z-index: 1;
+  color: white;
+}
+.hero-copy .eyebrow,
+.hero-copy .textlink {
+  color: inherit;
+}
 .hero-copy h1 {
-  font-size: clamp(5rem, 8.7vw, 10.1rem);
-  line-height: 0.89;
+  font-size: clamp(4rem, 7.6vw, 9rem);
+  line-height: 1;
   letter-spacing: -0.045em;
-  margin-top: clamp(1.5rem, 2.4vw, 3rem);
 }
 .hero-copy h1 em {
-  display: block;
-  font-weight: 400;
-  line-height: 1.04;
+  margin-left: 0.1em;
+  color: var(--solar);
 }
 .hero-copy .lead {
-  max-width: 31ch;
-  margin-top: 1.7rem;
+  max-width: 38ch;
+  margin-top: 1.25rem;
 }
 .hero-copy .actions {
-  margin-top: 2rem;
+  margin-top: 1.6rem;
   gap: 1rem 1.7rem;
 }
-.board {
-  position: relative;
-  margin-left: 2.5%;
-  align-self: center;
+.hero-copy .textlink:not(:disabled):hover {
+  color: var(--solar);
 }
-.figure-caption,
-.board-nav,
-.campus-tabs,
+.hero-copy a:focus-visible {
+  outline: 3px solid var(--solar);
+}
+.campus-gallery {
+  min-width: 0;
+}
+.campus-gallery figure {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: var(--ivory);
+}
+.campus-gallery figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .campus-gallery figure img {
+    animation: campus-reveal 320ms ease-out;
+  }
+  @keyframes campus-reveal {
+    from { opacity: 0.65; transform: scale(1.015); }
+  }
+}
+.campus-gallery figcaption {
+  position: absolute;
+  inset: auto auto 0 0;
+  display: flex;
+  align-items: center;
+  background: var(--paper);
+  padding-right: 1rem;
+  font-size: 0.72rem;
+  gap: 0.8rem;
+  color: var(--ink);
+}
+.campus-gallery figcaption span {
+  padding: 0.64rem 0.85rem;
+  background: var(--blue);
+  color: white;
+  white-space: nowrap;
+}
+.campus-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(0.5rem, 1.3vw, 1.5rem);
+}
+.campus-tabs button,
+.tour-controls,
 .map-caption,
 .map-stats,
 .map-stats > * {
   display: flex;
   align-items: center;
 }
-.figure-caption,
-.board-nav,
 .map-caption {
   justify-content: space-between;
 }
-.board .figure-caption {
-  font-size: 0.685rem;
-  color: var(--quiet);
-  position: relative;
-  margin-left: 3%;
-  z-index: 1;
-  pointer-events: none;
-}
-.cross {
-  font-size: 1.75rem;
-  line-height: 1;
-}
-.model {
-  width: 100%;
-  aspect-ratio: 1.5;
-  position: relative;
-  overflow: clip;
-  isolation: isolate;
-}
-.model canvas,
-.model .projection,
-.plate,
-.survey,
-.route-line {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.model canvas {
-  opacity: 0;
-  touch-action: pan-y pinch-zoom;
-  filter: drop-shadow(1px 11px 8px #17264226);
-}
-.model .projection,
-.survey {
-  pointer-events: none;
-}
-.survey {
-  color: #a1abb9;
-  opacity: 0.48;
-  mask-image: radial-gradient(ellipse, #000 50%, transparent 75%);
-}
-.plate {
-  filter: drop-shadow(1px 11px 8px #17264226);
-}
-[data-engine='webgl'] canvas {
-  opacity: 1;
-}
-[data-engine='webgl'] .plate {
-  display: none;
-}
-[data-engine='svg'] .projection {
-  transition: transform 0.55s cubic-bezier(0.32, 0, 0.15, 1);
-}
-.marker {
-  pointer-events: auto;
-  position: absolute;
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  transform: translate(-50%, -100%) scale(var(--pin-scale, 1));
-  transform-origin: bottom;
-  z-index: 1;
-}
-.marker:not(.station) {
-  padding-bottom: clamp(12px, 1.5vw, 28px);
-}
-.marker:not(.station)::before,
-.marker:not(.station)::after {
-  position: absolute;
-  content: '';
-  background: var(--blue);
-  bottom: 0;
-}
-.marker:not(.station)::before {
-  width: 1.5px;
-  height: 50%;
-  left: 50%;
-  z-index: -1;
-}
-.marker:not(.station)::after {
-  width: 8px;
-  height: 8px;
-  border: 1px solid white;
-  border-radius: 50%;
-  bottom: -3px;
-}
-.marker > span {
-  display: flex;
-  align-items: stretch;
-  background: #fffef6;
-  box-shadow: 0 3px 12px #0c1c3929;
-  border: 1px solid var(--blue);
-  color: var(--ink);
-  font-size: 0.83rem;
-  font-weight: 600;
-  line-height: 2.08rem;
-  gap: 0.55rem;
-  padding-right: 0.7rem;
-}
-.marker b {
-  display: inline-block;
-  background: var(--blue);
-  color: white;
-  font: 600 0.8rem/2.08rem var(--mono);
-  width: 2.05rem;
-  text-align: center;
-}
-.marker:hover > span,
-.marker[aria-pressed='true'] > span {
-  background: var(--solar);
-  color: var(--night);
-}
-.marker.station {
-  transform: translate(-50%, -50%) scale(var(--pin-scale, 1));
-  text-align: center;
-}
-.marker.station span {
-  border-radius: 50%;
-  width: 2.18rem;
-  justify-content: center;
-  padding: 0;
-}
-.projection:has(.marker[aria-pressed='true']) .marker:not(.station)[aria-pressed='false'] {
-  visibility: hidden;
-}
-.board-nav {
-  padding: 0.2rem 0 0.6rem;
-  margin: 0 3%;
-  gap: 0.5rem;
-}
-.board-nav button {
-  font-size: 0.94rem;
-}
-.board-nav .reset {
-  font-size: 0.87rem;
-}
-.board-nav .reset span {
-  font-size: 1.25rem;
-}
-.campus-tabs {
-  gap: 1.45rem;
-}
 .campus-tabs button {
-  min-height: 44px;
-  position: relative;
+  gap: clamp(0.45rem, 0.8vw, 1rem);
+  font-size: 0.95rem;
+  padding-block: 0.85rem;
+  border-bottom: 2px solid var(--line);
+  font-weight: 550;
 }
-.campus-tabs button::before {
-  content: '';
-  display: inline-block;
-  width: 0.52rem;
-  height: 0.52rem;
-  border: 1px solid var(--blue);
-  margin-right: 0.45rem;
+.campus-tabs button img {
+  width: clamp(4.5rem, 7vw, 8rem);
+  height: auto;
 }
-.campus-tabs button[aria-pressed='true']::before {
-  background: var(--blue);
+.stops button img {
+  width: clamp(3.3rem, 4.4vw, 4.8rem);
+  height: auto;
 }
 .campus-tabs button[aria-pressed='true'],
 .campus-tabs button:hover {
+  border-color: var(--blue);
   color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 0.35em;
+}
+.tour-controls {
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+.tour-controls .reset,
+.tour-controls .fine {
+  margin-right: auto;
+}
+.tour-controls .fine {
+  line-height: 1.3;
+}
+.tour-controls .reset span {
+  font-size: 1.25rem;
+}
+.tour-controls .button {
+  min-width: 10rem;
 }
 .map-caption,
 .route-caption {
@@ -298,9 +246,10 @@
 }
 .stops button {
   display: grid;
-  grid-template-columns: 2.4rem 1fr 4.2rem;
+  grid-template-columns: auto auto 1fr auto;
+  gap: 0.8rem;
   align-items: center;
-  padding: 0.72rem 0.6rem;
+  padding: 0.58rem;
   min-height: 52px;
   width: 100%;
   border-bottom: 1px solid var(--line);
@@ -326,8 +275,8 @@
 .route-caption h2 {
   font-size: clamp(2.5rem, 3.7vw, 4.6rem);
 }
-.route-caption .actions {
-  margin: 1rem 0 0.6rem;
+.route-caption .textlink {
+  margin-top: 0.75rem;
 }
 .journey {
   display: grid;
@@ -380,77 +329,54 @@ progress::-webkit-progress-value {
 .location .site-links span {
   flex: 1;
 }
-@media (min-width: 1250px) {
-  .hero {
-    min-height: min(820px, calc(95svh - 8rem));
-    grid-template-rows: 1fr auto;
-  }
-}
-@media (max-width: 1024px) {
-  .hero-copy h1 {
-    font-size: 8.65vw;
-  }
+@media (max-width: 1150px) {
   .map-caption {
     gap: 1.35rem;
   }
   .hero-copy .actions {
     gap: 0.45rem 1rem;
   }
-  .marker > span,
-  .marker b {
-    line-height: 1.7rem;
-    font-size: 0.75rem;
-  }
-  .marker b {
-    width: 1.7rem;
-  }
-  .board-nav {
-    margin: 0;
-  }
   .tour {
-    grid-template-columns: 42fr 58fr;
+    grid-template-columns: 40fr 60fr;
   }
   .stops button {
     font-size: 0.92rem;
-    grid-template-columns: 1.8rem 1fr 3.5rem;
+    gap: 0.55rem;
+    padding: 0.5rem;
+  }
+  .tour-controls {
+    gap: 1rem;
   }
 }
 @media (max-width: 870px) {
-  .hero,
   .tour {
     grid-template-columns: 100%;
     padding-top: 2.2rem;
   }
-  .hero-copy {
-    padding: 0;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    gap: 0 2rem;
+  .hero .campus-gallery figure::after {
+    background: linear-gradient(0deg, #081634f5, #081634b8 15rem, transparent 28rem);
   }
-  .hero-copy .eyebrow,
-  .hero-copy h1 {
-    grid-column: 1;
+  .hero .campus-gallery figcaption {
+    inset: 0 0 auto auto;
   }
   .hero-copy h1 {
-    grid-row: 2/4;
-    font-size: clamp(4.4rem, 10vw, 6.8rem);
-    margin-top: 0.8rem;
+    font-size: 11vw;
   }
-  .hero-copy .lead {
-    grid-row: 2;
-    grid-column: 2;
-    margin-top: 0;
+  .campus-tabs button {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    font-size: 0.87rem;
+    padding-block: 0.65rem;
   }
-  .hero-copy .actions {
-    grid-row: 3;
-    grid-column: 2;
-    margin-top: 0.5rem;
+  .campus-tabs button img {
+    width: 100%;
+    aspect-ratio: 2;
+    object-fit: cover;
   }
-  .board {
+  .campus-gallery {
     margin: 1.6rem auto 0;
     width: 100%;
-    max-width: 670px;
   }
   .map-caption {
     flex-wrap: wrap;
@@ -465,42 +391,70 @@ progress::-webkit-progress-value {
   .tour-info h1 {
     font-size: clamp(3.2rem, 8vw, 5rem);
   }
-  .tour-info {
-    display: contents;
-  }
-  .tour-info h1,
-  .tour-info .eyebrow {
-    order: -1;
+  .tour .campus-gallery {
+    margin-top: 0.9rem;
   }
   .stops {
-    order: 2;
-    margin-top: 0.5rem;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+    border: 0;
+  }
+  .stops button {
+    display: block;
+    position: relative;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+  }
+  .stops button img {
+    width: 100%;
+    object-fit: cover;
+    aspect-ratio: 1.6;
+    min-height: 44px;
+  }
+  .stops .mono {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    padding: 0.18rem 0.4rem;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .stops button[aria-pressed='true'] {
+    box-shadow: 0 0 0 2px var(--blue);
+  }
+  .stops button[aria-pressed='true'] .mono {
+    background: var(--blue);
+    color: white;
+  }
+  .stops .stop-name,
+  .stops small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .route-caption {
-    order: 1;
     gap: 2rem;
     padding: 1.6rem 0;
-    margin-top: 0;
   }
   .location:nth-of-type(even) figure {
     order: 0;
   }
 }
 @media (max-width: 610px) {
-  .hero,
   .tour {
     padding-top: 1.7rem;
   }
   .hero-copy {
-    display: block;
+    min-height: clamp(23rem, 64svh, 42rem);
+    padding-bottom: 2rem;
   }
   .hero-copy h1 {
-    font-size: clamp(3.35rem, 12.4vw, 4.75rem);
-    line-height: 1.05;
-  }
-  .hero-copy h1 em {
-    display: inline;
-    margin-left: 0.11em;
+    font-size: 14vw;
   }
   .hero-copy .lead {
     font-size: 1rem;
@@ -510,54 +464,53 @@ progress::-webkit-progress-value {
   .hero-copy .actions {
     margin-top: 1.05rem;
   }
-  .board {
+  .campus-gallery {
     margin-top: 1.3rem;
   }
-  .board .figure-caption {
-    position: static;
-    margin-left: 0;
+  .campus-gallery figcaption {
     font-size: 0.625rem;
+    padding-right: 0.5rem;
+    gap: 0.5rem;
   }
-  .model {
-    width: 110%;
-    max-width: 100vw;
-    margin-left: -5%;
-    margin-top: 0.4rem;
+  .campus-gallery figcaption span {
+    padding: 0.5rem;
   }
-  .marker:not(.station) {
-    padding: 0;
-    min-height: 44px;
-    transform: translate(-50%, -83%) scale(var(--pin-scale, 1));
+  .campus-tabs button {
+    font-size: 0.78rem;
+    justify-content: start;
   }
-  .marker:not(.station)::before {
-    height: 20%;
-  }
-  .marker > span {
-    font-size: 0.68rem;
-    line-height: 1.5rem;
-    padding: 0 0.5rem;
-    gap: 0.25rem;
-  }
-  .marker b {
-    display: none;
-  }
-  .marker.station span {
-    line-height: 1.7rem;
-    width: 1.83rem;
-    font-size: 0.8rem;
-  }
-  .board-nav button,
-  .board-nav .reset {
-    font-size: 0.8rem;
+  .campus-tabs button img {
+    height: 13vw;
   }
   .campus-tabs {
-    gap: 0.8rem;
+    grid-template-columns: minmax(4.9rem, 1fr) repeat(3, 1fr);
   }
-  .campus-tabs button::before {
-    display: none;
+  .tour-controls {
+    margin-top: 0.6rem;
+    gap: 0.4rem;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .tour-controls button {
+    min-width: 0;
+    font-size: 0.82rem;
+  }
+  .tour-controls .button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.7rem;
+  }
+  .tour-controls .reset {
+    margin: 0;
+  }
+  .tour-controls .fine {
+    font-size: 0.78rem;
+  }
+  .tour-info h1 {
+    font-size: clamp(2.5rem, 10.8vw, 3.2rem);
   }
   .map-caption {
-    margin-top: 0;
+    margin-top: 0.7rem;
     gap: 0.8rem;
   }
   .map-note {
