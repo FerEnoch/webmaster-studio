@@ -1,7 +1,7 @@
 import { test, expect } from './browser.mjs';
 import { inventory } from './inventory.mjs';
 
-// 02 y 04 comparten marca tipográfica y navegación; el emblema vive solo en el hero.
+// 02 y 04 comparten marca tipográfica y navegación; la O interactiva vive solo en el hero.
 const scope = inventory();
 const skipUnchanged = (app) => test.skip(!scope.selected.includes(app), `Unchanged ${app.name}: ${scope.reason}`);
 const studio = scope.apps.find((app) => app.base === '/');
@@ -19,34 +19,15 @@ const homeBrandLink = (page) => header(page).locator('.brand a');
 const homeFooterBrandLink = (page) => footer(page).locator('.brand a');
 
 
-async function expectCanonicalMark(mark) {
-  await expect(mark).toBeVisible();
-  await expect(mark).toHaveAttribute('aria-hidden', 'true');
-  await expect(mark).toHaveAttribute('viewBox', '0 0 104 104');
-  // Stroke arc + copper base + bone core and satellite: the canonical El Contrapeso geometry.
-  const geometry = await mark.evaluate((node) => {
-    const svg = node;
-    const paths = [...svg.querySelectorAll('path')];
-    const circles = [...svg.querySelectorAll('circle')];
-    return {
-      stroked: paths.some((p) => p.getAttribute('stroke') === 'currentColor' && p.getAttribute('stroke-width') === '9'),
-      copper: paths.some((p) => p.getAttribute('fill') === '#D08A3E' && /52 94/.test(p.getAttribute('d') ?? '')),
-      core: circles.some((c) => c.getAttribute('cx') === '52' && c.getAttribute('cy') === '52' && c.getAttribute('r') === '10'),
-      satellite: circles.some((c) => c.getAttribute('cx') === '52' && c.getAttribute('cy') === '18' && c.getAttribute('r') === '6.5'),
-    };
-  });
-  expect(geometry, 'canonical mark geometry').toEqual({ stroked: true, copper: true, core: true, satellite: true });
-}
-
 test('studio home header: minimal brand, shared section navigation and no header mark', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Header assertions run once on desktop');
   skipUnchanged(studio);
   await page.goto('/');
   const link = homeBrandLink(page);
   await expect(link).toBeVisible();
-  await expect(link).toHaveAccessibleName('Webmaster Studio.');
+  await expect(link).toHaveAccessibleName('Orbital Dev');
   await expect(link).toHaveAttribute('href', '/#hero');
-  await expect(link).toContainText('Webmaster Studio');
+  await expect(link).toContainText('Orbital Dev');
   await expect(header(page).locator('svg')).toHaveCount(0);
   const nav = page.getByRole('navigation', { name: 'Secciones', exact: true });
   for (const [label, href] of Object.entries(HOME_NAV)) {
@@ -82,9 +63,9 @@ test('studio home footer: minimal brand and shared section links', async ({ page
   skipUnchanged(studio);
   await page.goto('/');
   const foot = footer(page);
-  await expect(homeFooterBrandLink(page)).toHaveAccessibleName('Webmaster Studio.');
+  await expect(homeFooterBrandLink(page)).toHaveAccessibleName('Orbital Dev');
   await expect(homeFooterBrandLink(page)).toHaveAttribute('href', '/#hero');
-  await expect(homeFooterBrandLink(page)).toContainText('Webmaster Studio');
+  await expect(homeFooterBrandLink(page)).toContainText('Orbital Dev');
   await expect(foot.locator('svg')).toHaveCount(0);
   const nav = foot.getByRole('navigation', { name: 'Footer', exact: true });
   for (const [label, href] of Object.entries(HOME_NAV)) {
@@ -104,8 +85,8 @@ test('studio home brand: literal copper period replaces the square dot and keeps
   skipUnchanged(studio);
   await page.goto('/');
   for (const [name, link] of [['header', homeBrandLink(page)], ['footer', homeFooterBrandLink(page)]]) {
-    await expect(link, `${name}: accessible name`).toHaveAccessibleName('Webmaster Studio.');
-    await expect(link).toHaveText('Webmaster Studio.');
+    await expect(link, `${name}: accessible name`).toHaveAccessibleName('Orbital Dev');
+    await expect(link).toHaveText('Orbital Dev.');
     const dot = link.locator('span');
     await expect(dot).toHaveCount(1);
     await expect(dot).toHaveText('.');
@@ -119,7 +100,7 @@ test('studio home brand: literal copper period replaces the square dot and keeps
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test('04 shares the header and footer links and only 02 has the hero emblem', async ({ page }, info) => {
+test('04 shares the header and footer links and only the home has the interactive orbital O', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Shell assertions run once on desktop');
   skipUnchanged(studio);
   for (const route of ['/soluciones/', '/servicios/', '/contacto/', '/legal/']) {
@@ -133,17 +114,22 @@ test('04 shares the header and footer links and only 02 has the hero emblem', as
       }
     }
     for (const brand of [homeBrandLink(page), homeFooterBrandLink(page)]) {
-      await expect(brand).toHaveAccessibleName('Webmaster Studio.');
+      await expect(brand).toHaveAccessibleName('Orbital Dev');
       await expect(brand).toHaveAttribute('href', '/#hero');
       await expect(brand.locator('span')).toHaveCSS('color', 'rgb(208, 138, 62)');
     }
-    await expect(page.locator('svg[data-wm-mark]')).toHaveCount(0);
+    await expect(page.locator('svg:has(.trace-light)')).toHaveCount(0);
     await expect(footer(page).locator('#legal')).toHaveCount(1);
   }
   await page.goto('/');
   await expect(header(page).locator('svg[data-wm-mark]')).toHaveCount(0);
   await expect(footer(page).locator('svg[data-wm-mark]')).toHaveCount(0);
-  await expectCanonicalMark(page.locator('#hero .orbit svg'));
+  const mark = page.getByRole('button', { name: 'Activar el destello orbital' });
+  await expect(mark).toBeVisible();
+  await expect(mark.locator('svg')).toHaveAttribute('viewBox', '0 0 76 84');
+  await expect(mark.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+  await expect(mark.locator('.letter')).toHaveAttribute('d', /M38 3C61 3 74 18 74 42/);
+  await expect(mark.locator('.trace-path')).toHaveAttribute('d', /M60\.3 17\.5C64\.5 23\.1/);
 });
 
 for (const width of [320, 390]) {
@@ -194,3 +180,74 @@ for (const width of [320, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
+
+test('Orbital Dev uses the approved name and the existing production origin in metadata', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Metadata is viewport independent');
+  skipUnchanged(studio);
+  const production = 'https://webmaster-studio.pages.dev';
+  for (const route of ['/', '/soluciones/']) {
+    const response = await page.goto(route);
+    expect(response.status()).toBe(200);
+    await expect(page).toHaveTitle(route === '/' ? 'Orbital Dev · Estudio de desarrollo de software' : 'Demos por rubro · Orbital Dev');
+    for (const selector of ['meta[property="og:title"]', 'meta[name="twitter:title"]']) {
+      await expect(page.locator(selector)).toHaveAttribute('content', await page.title());
+    }
+    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'Orbital Dev');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', production + route);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', production + route);
+    await expect(page.locator('meta[name="description"]')).not.toHaveAttribute('content', /Webmaster Studio/i);
+    const schema = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    expect(schema).toMatchObject({ name: 'Orbital Dev', url: production + route, email: 'ferenoch.dev@gmail.com' });
+    await expect(page.locator('body')).not.toContainText(/Webmaster Studio/i);
+  }
+});
+
+test('hero rail uses a design-only domain and the skip link moves keyboard focus to the hero', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Keyboard traversal checks run once');
+  skipUnchanged(studio);
+  await page.goto('/');
+  const hero = page.getByRole('region', { name: 'Orbital Dev' });
+  await expect(hero.getByText('orbitaldev.online', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /orbitaldev\.online/i })).toHaveCount(0);
+  await expect(page.locator('[href*="orbitaldev.online"]')).toHaveCount(0);
+  const skip = page.getByRole('link', { name: 'Saltar al contenido' });
+  await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/#hero');
+  await expect(hero).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(hero.getByRole('button', { name: 'Activar el destello orbital' })).toBeFocused();
+
+  const nav = header(page).getByRole('navigation', { name: 'Secciones' });
+  await expect(nav.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'location');
+  await nav.getByRole('link', { name: 'Legal' }).click();
+  await expect(nav.getByRole('link', { name: 'Legal' })).toHaveAttribute('aria-current', 'location');
+  await expect(nav.locator('[aria-current]')).toHaveCount(1);
+  await expect(page.locator('details#legal')).toHaveJSProperty('open', true);
+});
+
+test('live favicon shares the hero O silhouette and both social images remain 1200 × 630', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Metadata assets are viewport independent');
+  skipUnchanged(studio);
+  await page.goto('/');
+  const icon = await page.locator('link[rel="icon"]').getAttribute('href');
+  const symbol = await page.getByRole('button', { name: 'Activar el destello orbital' }).locator('.letter').getAttribute('d');
+  expect(icon).toBe('/favicon.svg');
+  const favicon = await page.request.get(icon);
+  expect(favicon.status()).toBe(200);
+  expect(await favicon.text()).toContain(symbol);
+
+  const previews = await page.locator('meta[property="og:image"]').evaluateAll((nodes) => nodes.map((node) => new URL(node.content).pathname));
+  expect(previews).toEqual(['/media/og-hero.png', '/media/og-hero.jpg']);
+  for (const src of previews) {
+    const image = await page.evaluate(async (url) => {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    }, src);
+    expect(image).toEqual([1200, 630]);
+  }
+});

@@ -27,6 +27,7 @@ import "../styles/mesa-home.css";
 <script>
   import { openLegalFragment, scrollToFragment } from "../lib/legal-navigation";
   import { initDemoGallery } from "../components/contrapeso/demo-gallery-controller";
+  import { initHeroScene } from "../components/contrapeso/hero-scene";
 
   (() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -162,13 +163,17 @@ import "../styles/mesa-home.css";
     reduce.addEventListener("change", syncVideos);
     syncVideos();
 
-    if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined" || reduce.matches) {
+    if (gsap && ScrollTrigger) {
+      gsap.registerPlugin(ScrollTrigger);
+      ScrollTrigger.config({ ignoreMobileResize: true });
+      const hero = document.querySelector<HTMLElement>("[data-wm-hero]");
+      if (hero) initHeroScene(hero, gsap);
+    }
+    if (!gsap || !ScrollTrigger || reduce.matches) {
       document.documentElement.classList.remove("anim");
       applyScrollRestore();
       return;
     }
-    gsap.registerPlugin(ScrollTrigger);
-    ScrollTrigger.config({ ignoreMobileResize: true });
 
     /* Alcance: el pin abarca la sección completa. La barra y las tarjetas
        comparten un solo progreso; el tramo final sostiene la entrega. */
@@ -262,74 +267,6 @@ import "../styles/mesa-home.css";
         };
       });
     }
-
-    /* 2. Lienzo único: un solo ScrollTrigger (body, 0 → max) mueve las dos
-       capas fijas. Solo transform. */
-    const canvasTl = gsap.timeline({
-      scrollTrigger: { trigger: document.body, start: 0, end: "max", scrub: true },
-    });
-    canvasTl.fromTo(".canvas-grid", { yPercent: -3, xPercent: -1.5 }, { yPercent: 3, xPercent: 1.5, ease: "none" }, 0);
-    canvasTl.fromTo(".canvas-wash", { yPercent: -2.5, xPercent: -1, scale: 1 }, { yPercent: 2.5, xPercent: 1, scale: 1.03, ease: "none" }, 0);
-
-    /* 2b. Contacto: la grilla del lienzo se apaga suavemente hacia el cierre. */
-    const contactoSec = document.querySelector(".sec--contacto");
-    if (contactoSec) {
-      gsap.fromTo(
-        ".canvas-grid",
-        { opacity: 0.9 },
-        {
-          opacity: 0.55,
-          ease: "none",
-          scrollTrigger: { trigger: contactoSec, start: "top bottom", end: "center center", scrub: true },
-        },
-      );
-    }
-
-    /* 3. Brillo ambiente: deriva larga yoyo sobre el glow interno del wash fijo. */
-    const canvasGlow = document.querySelector(".canvas-glow");
-    if (canvasGlow) {
-      gsap.fromTo(
-        canvasGlow,
-        { xPercent: -3, yPercent: 2, opacity: 0.85 },
-        { xPercent: 3, yPercent: -2, opacity: 1, duration: 16, ease: "sine.inOut", yoyo: true, repeat: -1 },
-      );
-    }
-
-    /* 4. Solo gira el plano del aro; el satélite tiene su propio reloj. */
-    const hero = document.querySelector<HTMLElement>(".sec--hero");
-    const arc = hero?.querySelector(".arc");
-    if (hero && arc) {
-      gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
-        const satelliteOrbit = arc.querySelector(".sat-orbit");
-        const glint = arc.querySelector(".arc-glint");
-        const scene = gsap.timeline({
-          defaults: { ease: "none" },
-          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true, invalidateOnRefresh: true },
-        });
-        scene.fromTo(arc, { rotation: -10, rotationX: 69, rotationY: -14 },
-          { rotation: 10, rotationX: 69, rotationY: -14 }, 0);
-        if (glint) scene.fromTo(glint, { strokeDashoffset: 9 }, { strokeDashoffset: 2 }, 0);
-        if (!satelliteOrbit || !("IntersectionObserver" in win)) return;
-
-        const spin = gsap.fromTo(satelliteOrbit, { rotation: -32 }, {
-          rotation: 328, duration: 40, repeat: -1, ease: "none", paused: true,
-        });
-        let visible = false;
-        const sync = () => spin.paused(document.hidden || !visible);
-        const observer = new IntersectionObserver(([entry]) => {
-          visible = entry.isIntersecting;
-          sync();
-        });
-        observer.observe(hero);
-        document.addEventListener("visibilitychange", sync);
-        return () => {
-          observer.disconnect();
-          document.removeEventListener("visibilitychange", sync);
-        };
-      });
-    }
-
-    /* 5. Video del teclado: lo gestiona §0; nada acá lo anima. */
 
     /* 6. Reveals: kicker → display → body → acciones. fromTo con estado
        final explícito para no mostrar un frame estático antes de la entrada. */

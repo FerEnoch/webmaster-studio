@@ -1,14 +1,33 @@
 ---
 import { siteNav } from "@lib/site-nav";
+import { appPath } from "@lib/urls";
+import { portfolio } from "../../content/portfolio";
 
 const links = siteNav(Astro.url.pathname);
+const home = appPath(Astro.url.pathname) === "/";
 ---
 
-<header class="top" data-wm-header>
+{home && <a class="skip-hero btn" href="#hero">Saltar al contenido</a>}
+<header class="top" data-wm-header data-orbital-home={home || undefined}>
   <div class="top-inner">
-    <p class="brand"><a href={links[0].href}>Webmaster Studio<span>.</span></a></p>
+    <p class="brand"><a href={links[0].href}>{portfolio.brand}<span aria-hidden="true">.</span></a></p>
     <nav class="nav" aria-label="Secciones">
-      {links.map((item) => <a href={item.href}>{item.label}</a>)}
+      {links.map((item, i) => <a href={item.href} aria-current={home && i === 0 ? "location" : undefined}>{item.label}</a>)}
     </nav>
   </div>
 </header>
+
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-orbital-home] nav a")];
+  if (links.length) {
+    const sync = () => {
+      const current = links.find((link) => link.pathname === location.pathname && link.hash === location.hash) ?? links[0];
+      for (const link of links) {
+        if (link === current) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    };
+    window.addEventListener("hashchange", sync);
+    sync();
+  }
+</script>

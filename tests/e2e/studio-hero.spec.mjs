@@ -29,11 +29,12 @@ for (const short of [false, true]) {
       const arc = matrix('.arc');
       return { clearance: edge - Math.max(projected.bottom, dot.bottom),
         angle: Math.atan2(arc.b, arc.a) * 180 / Math.PI, depth: arc.m33,
-        brandRotation: matrix('.orbit').b, height: node.offsetHeight,
-        title: rect('h1').toJSON(), mark: rect('.orbit').toJSON() };
+        brandRotation: matrix('.wordmark-mark').b, height: node.offsetHeight,
+        title: rect('h1').toJSON(), kicker: rect('.kicker'), mark: rect('.wordmark-mark').toJSON() };
     });
     const before = await geometry();
-    expect(before.mark.bottom).toBeLessThan(before.title.top);
+    expect(before.kicker.bottom).toBeLessThan(before.title.top);
+    expect(before.mark.left).toBeGreaterThanOrEqual(before.title.left);
     if (short) expect(before.title.bottom, 'short hero shows the entire title on load').toBeLessThanOrEqual(page.viewportSize().height);
     await page.screenshot({ path: info.outputPath('hero-entry.png') });
     const journey = Math.round(before.height * .55);
@@ -43,7 +44,8 @@ for (const short of [false, true]) {
     // compositor pose used as visual evidence before comparing geometry.
     await page.screenshot({ path: info.outputPath('hero-scroll.png') });
     const moving = await geometry();
-    expect(moving.mark.bottom).toBeLessThan(moving.title.top);
+    expect(moving.kicker.bottom).toBeLessThan(moving.title.top);
+    expect(moving.mark.left).toBeGreaterThanOrEqual(moving.title.left);
     await expect(title).toHaveCSS('opacity', '1');
     await leaveHero(hero);
     const end = await geometry();
@@ -201,7 +203,8 @@ for (const width of [320, 390, 1440, 1920, 2560]) {
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready);
     const hero = page.locator('#hero');
-    const mark = hero.locator('.orbit');
+    const mark = hero.getByRole('button', { name: 'Activar el destello orbital' });
+    const kicker = hero.getByText('Estudio de desarrollo de software', { exact: true });
     const title = hero.locator('h1');
     const cta = hero.locator('a.btn').first();
     const secondary = hero.getByRole('link', { name: 'Soluciones a medida', exact: true });
@@ -210,9 +213,12 @@ for (const width of [320, 390, 1440, 1920, 2560]) {
     await expect(cta).toHaveAttribute('href', '#contacto');
     await expect(secondary).toHaveAttribute('href', '#demos');
     const actions = hero.locator('.actions');
-    const boxes = await Promise.all([mark, title, actions].map((item) => item.boundingBox()));
-    const [orbit, heading, action] = boxes;
-    expect(orbit.y + orbit.height).toBeLessThan(heading.y);
+    const boxes = await Promise.all([kicker, title, actions].map((item) => item.boundingBox()));
+    const [eyebrow, heading, action] = boxes;
+    expect(eyebrow.y + eyebrow.height).toBeLessThan(heading.y);
+    const letter = await mark.boundingBox();
+    expect(letter.x).toBeGreaterThanOrEqual(heading.x);
+    expect(letter.y + letter.height).toBeLessThanOrEqual(heading.y + heading.height + 1);
     for (const box of [...boxes, await cta.boundingBox()]) {
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
@@ -253,36 +259,24 @@ for (const size of [
         hero: rect(hero),
         header: rect(header),
         title: rect(hero.querySelector('h1')),
-        orbit: rect(hero.querySelector('.orbit')),
+        kicker: rect(hero.querySelector('.kicker')),
+        rail: rect(hero.querySelector('.orbit-rail')),
         cta: rect(hero.querySelector('a.btn')),
         vh: innerHeight,
       };
     });
-    if (size.width >= 1024) {
-      // Approved 02 board: the orbit and headline are visible on load. The
-      // full stack fits at 1920x1080; at 1440x900 the closing CTA sits just
-      // below the fold, as on the artboard.
-      expect(geo.orbit.top, JSON.stringify(geo)).toBeGreaterThanOrEqual(geo.header.bottom);
-      expect(geo.title.top, JSON.stringify(geo)).toBeGreaterThanOrEqual(geo.header.bottom);
-      expect(geo.title.bottom, JSON.stringify(geo)).toBeLessThanOrEqual(geo.vh);
-      if (size.height >= 1080) {
-        expect(geo.cta.bottom, JSON.stringify(geo)).toBeLessThanOrEqual(geo.vh);
-        expect(geo.hero.bottom, JSON.stringify(geo)).toBeLessThanOrEqual(geo.vh + 8);
-      } else {
-        expect(geo.cta.top, JSON.stringify(geo)).toBeLessThanOrEqual(geo.vh + 100);
-      }
-    } else {
-      // Mobile: the title region is visible on load; the CTA is at most a
-      // minimal scroll away (full fit preferred, small tolerance allowed).
-      expect(geo.title.bottom, JSON.stringify(geo)).toBeLessThanOrEqual(geo.vh);
-      expect(geo.cta.bottom, JSON.stringify(geo)).toBeLessThanOrEqual(geo.vh + 160);
-    }
+    expect(geo.kicker.top, JSON.stringify(geo)).toBeGreaterThanOrEqual(geo.header.bottom);
+    expect(geo.kicker.bottom).toBeLessThan(geo.title.top);
+    expect(geo.title.bottom).toBeLessThanOrEqual(geo.cta.top);
+    expect(geo.cta.bottom).toBeLessThanOrEqual(geo.rail.top);
+    expect(geo.rail.bottom).toBeLessThanOrEqual(geo.vh + 1);
+    expect(geo.hero.bottom).toBeLessThanOrEqual(geo.vh + 1);
   });
 }
 
-test('studio hero: touch CTA reaches the closing contact section', async ({ browser }, info) => {
+test('studio hero: touch CTA reaches the closing contact section', async ({ browser, baseURL }, info) => {
   test.skip(info.project.name !== 'desktop', 'Single touch check');
-  const context = await browser.newContext({ viewport: { width: 320, height: 900 }, hasTouch: true, isMobile: true, baseURL: 'http://127.0.0.1:4173', reducedMotion: 'reduce' });
+  const context = await browser.newContext({ viewport: { width: 320, height: 900 }, hasTouch: true, isMobile: true, baseURL, reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto('/');
   await page.locator('#hero a.btn').first().tap();
@@ -296,7 +290,7 @@ test('studio hero: reduced motion keeps the complete content', async ({ page }, 
   test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect(page.locator('#hero .orbit')).toBeVisible();
+  await expect(page.locator('#hero .wordmark-mark')).toBeVisible();
   await expect(page.locator('#hero h1')).toBeVisible();
   await expect(page.locator('#hero a.btn').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.classList.contains('anim'))).toBe(false);
@@ -317,14 +311,14 @@ test('studio hero: reduced motion keeps the complete content', async ({ page }, 
 });
 
 for (const width of [1920, 2560]) {
-  test(`studio hero: wide desktop composition keeps the three-line title contained at ${width}px`, async ({ page }, info) => {
+  test(`studio hero: wide desktop composition keeps the wordmark contained at ${width}px`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'Wide desktop geometry only');
     test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
     await page.setViewportSize({ width, height: 1440 });
     await page.goto('/');
     const title = page.locator('#hero h1');
     await expect(title).toBeVisible();
-    await expect(title).toHaveText('Estudio de Desarrollo de Software');
+    await expect(title).toHaveAccessibleName('Orbital Dev');
     const geometry = await title.evaluate((node) => {
       const box = node.getBoundingClientRect();
       const header = document.querySelector('[data-wm-header]').getBoundingClientRect();
@@ -339,9 +333,92 @@ for (const width of [1920, 2560]) {
     expect(geometry.right).toBeLessThanOrEqual(width);
     expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1);
     expect(geometry.centerDelta).toBeLessThan(3);
-    await expect(page.locator('#hero h1')).toContainText('Desarrollo');
+    await expect(page.locator('#hero .kicker')).toHaveText('Estudio de desarrollo de software');
     await expect(page.locator('#hero a.btn').first()).toHaveText('Solicitar cotización');
     await expect(page.locator('#hero a.btn').first()).toHaveAttribute('href', '#contacto');
     expect(await page.locator('#hero .hero-sub').evaluate((node) => node.getBoundingClientRect().width)).toBeLessThanOrEqual(576);
   });
 }
+
+const heroMark = (page) => page.getByRole('button', { name: 'Activar el destello orbital' });
+const firstLight = { x: '60.3', y: '17.5', radius: '1.9' };
+const light = (mark) => mark.locator('.trace-light').evaluate((node) => ({
+  x: node.getAttribute('cx'), y: node.getAttribute('cy'), radius: node.getAttribute('r'),
+}));
+
+test('orbital wordmark glint traces on activation and returns to its resting point', async ({ page, isMobile }) => {
+  test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
+  await page.goto('/');
+  const mark = heroMark(page);
+  await expect(page.getByRole('heading', { name: 'Orbital Dev', exact: true })).toBeVisible();
+  await expect(mark).toBeEnabled();
+  await expect.poll(() => light(mark)).toEqual(firstLight);
+  if (isMobile) await mark.tap();
+  else await mark.hover();
+  await expect.poll(() => light(mark), { intervals: [50] }).not.toEqual(firstLight);
+  await expect.poll(() => light(mark)).toEqual(firstLight);
+  if (!isMobile) {
+    // Keyboard focus and activation each work without pointer movement.
+    const previous = page.getByRole('link', { name: 'Legal', exact: true }).first();
+    await previous.focus();
+    await page.keyboard.press('Tab');
+    await expect(mark).toBeFocused();
+    await expect.poll(() => light(mark), { intervals: [50] }).not.toEqual(firstLight);
+    await expect.poll(() => light(mark)).toEqual(firstLight);
+    await mark.press('Enter');
+    await expect.poll(() => light(mark), { intervals: [50] }).not.toEqual(firstLight);
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(() => light(mark)).toEqual(firstLight);
+  await mark.press('Space');
+  await nextPaint(page);
+  expect(await light(mark)).toEqual(firstLight);
+  await expect(page.getByRole('button', { name: /escena/ })).toBeHidden();
+});
+
+const nextPaint = (page) => page.evaluate(() => new Promise((resolve) =>
+  requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+const scenePose = (page) => page.evaluate(() => {
+  const css = (selector) => getComputedStyle(document.querySelector(selector));
+  return {
+    arc: css('#hero .arc').transform,
+    rim: css('#hero .arc-glint').strokeDashoffset,
+    satellite: css('#hero .sat-orbit').transform,
+    far: css('body > .stardust svg').transform,
+    near: css('body > .stardust svg + svg').transform,
+    grid: css('.canvas-grid').transform,
+    wash: css('.canvas-wash').transform,
+    glow: css('.canvas-glow').transform,
+  };
+});
+
+test('pausing the scene freezes tilt, orbit, rim, dust and canvas without disabling content', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Scene control runs once on desktop');
+  test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
+  await page.goto('/');
+  const pause = page.getByRole('button', { name: 'Pausar escena' });
+  const resume = page.getByRole('button', { name: 'Reanudar escena' });
+  await expect(pause).toBeVisible();
+  await pause.focus();
+  await page.keyboard.press('Space');
+  await expect(resume).toBeFocused();
+  const stopped = await scenePose(page);
+  await page.evaluate(() => window.scrollTo({ top: 180, behavior: 'instant' }));
+  await page.mouse.move(200, 220);
+  await nextPaint(page);
+  expect(await scenePose(page)).toEqual(stopped);
+  await expect(page.getByRole('link', { name: 'Solicitar cotización' }).first()).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(pause).toBeFocused();
+  for (const key of Object.keys(stopped)) {
+    await expect.poll(async () => (await scenePose(page))[key], { message: key }).not.toBe(stopped[key]);
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(pause).toBeHidden();
+  const reduced = await scenePose(page);
+  expect(reduced).toMatchObject({ far: 'none', near: 'none', grid: 'none', wash: 'none', glow: 'none' });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await nextPaint(page);
+  expect(await scenePose(page)).toEqual(reduced);
+});

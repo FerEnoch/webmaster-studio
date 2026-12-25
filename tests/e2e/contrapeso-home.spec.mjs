@@ -14,13 +14,13 @@ const NAV = [
 
 const isMobileWidth = (page) => (page.viewportSize()?.width ?? 1280) < 900;
 
-test('home shell, fixed canvas, hero and section order follow the approved 02 board', async ({ page }) => {
+test('home shell and section order preserve the portfolio around the Orbital Dev hero', async ({ page }) => {
   test.skip(!portfolioSelected, 'Portfolio unchanged');
   expect((await page.goto('/')).status()).toBe(200);
 
   const header = page.locator('[data-wm-header]');
   await expect(header).toBeVisible();
-  await expect(header.locator('.brand a')).toHaveText('Webmaster Studio.');
+  await expect(header.locator('.brand a')).toHaveText('Orbital Dev.');
   await expect(header.locator('.brand a')).toHaveAttribute('href', '/#hero');
   await expect(header).not.toContainText('Soluciones a medida');
   await expect(header.locator('svg')).toHaveCount(0);
@@ -33,7 +33,7 @@ test('home shell, fixed canvas, hero and section order follow the approved 02 bo
   }
 
   const footer = page.locator('footer').last();
-  await expect(footer.locator('.brand a')).toHaveText('Webmaster Studio.');
+  await expect(footer.locator('.brand a')).toHaveText('Orbital Dev.');
   await expect(footer.locator('.brand a')).toHaveAttribute('href', '/#hero');
   await expect(footer.locator('svg')).toHaveCount(0);
   const footerNav = footer.getByRole('navigation', { name: 'Footer', exact: true });
@@ -87,23 +87,17 @@ test('home shell, fixed canvas, hero and section order follow the approved 02 bo
   await expect(main.locator('img:not(#demos img)')).toHaveCount(0);
 
   const hero = page.locator('#hero');
-  await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Estudio de Desarrollo de Software');
+  await expect(hero.getByRole('heading', { name: 'Orbital Dev', level: 1 })).toBeVisible();
+  await expect(hero.locator('.kicker')).toHaveText('Estudio de desarrollo de software');
   await expect(hero.getByText('Diseñamos y desarrollamos sitios web, aplicaciones e integraciones.', { exact: false })).toBeVisible();
   await expect(hero.getByRole('link', { name: 'Solicitar cotización', exact: true })).toHaveAttribute('href', '#contacto');
   await expect(hero.getByRole('link', { name: 'Soluciones a medida', exact: true })).toHaveAttribute('href', '#demos');
-  const mark = hero.locator('.orbit svg');
-  await expect(mark).toHaveCount(1);
-  const geometry = await mark.evaluate((node) => {
-    const paths = [...node.querySelectorAll('path')];
-    const circles = [...node.querySelectorAll('circle')];
-    return {
-      stroked: paths.some((p) => p.getAttribute('stroke') === 'currentColor' && p.getAttribute('stroke-width') === '9'),
-      copper: paths.some((p) => p.getAttribute('fill') === '#D08A3E' && /52 94/.test(p.getAttribute('d') ?? '')),
-      core: circles.some((c) => c.getAttribute('cx') === '52' && c.getAttribute('cy') === '52' && c.getAttribute('r') === '10'),
-      satellite: circles.some((c) => c.getAttribute('cx') === '52' && c.getAttribute('cy') === '18' && c.getAttribute('r') === '6.5'),
-    };
-  });
-  expect(geometry).toEqual({ stroked: true, copper: true, core: true, satellite: true });
+  const mark = hero.getByRole('button', { name: 'Activar el destello orbital' });
+  await expect(mark.locator('svg')).toHaveCount(1);
+  await expect(mark.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+  await expect(mark.locator('svg .letter')).toHaveCount(1);
+  await expect(mark.locator('svg .trace-path')).toHaveCount(1);
+  await expect(mark.locator('svg .trace-light')).toHaveCount(1);
   await expect(hero.locator('.arc .sat')).toBeVisible();
   await expect(hero.locator('.hero-glow')).toBeVisible();
 
@@ -118,7 +112,7 @@ test('nuestro enfoque uses the local keyboard video as the full section backgrou
   expect((await page.goto('/')).status()).toBe(200);
   const section = page.locator('#enfoque');
   await expect(section.getByRole('heading', { level: 2 })).toHaveText('Software adaptado a las necesidades de tu organización');
-  await expect(section).toContainText('En Webmaster Studio definimos cada proyecto a partir de qué procesos vamos a resolver');
+  await expect(section).toContainText('En Orbital Dev definimos cada proyecto a partir de qué procesos vamos a resolver');
   await expect(section.getByRole('link', { name: 'Soluciones a medida', exact: true })).toHaveAttribute('href', '#demos');
   await expect(section.getByRole('link', { name: 'Solicitar cotización', exact: true })).toHaveAttribute('href', '#contacto');
 

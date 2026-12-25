@@ -37,10 +37,13 @@ const near = [
 </style>
 
 <script>
+  import { SCENE_PAUSE_EVENT } from "./hero-scene";
+
   const { gsap, ScrollTrigger } = window as any;
   if (gsap && ScrollTrigger) {
     gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
-      const satellite = document.querySelector("#hero .sat-orbit");
+      const hero = document.querySelector<HTMLElement>("[data-wm-hero]");
+      const satellite = hero?.querySelector(".sat-orbit");
       const visible = new Map<Element, NodeListOf<SVGSVGElement>>();
       const observer = typeof IntersectionObserver === "function" ? new IntersectionObserver((entries) => {
         for (const { target, isIntersecting } of entries) {
@@ -86,7 +89,7 @@ const near = [
       // Un solo reloj para las dos profundidades. La órbita añade una deriva
       // al plano cercano sin detener el fondo cuando el satélite está en pausa.
       const drift = gsap.to(wave, {
-        phase: Math.PI * 2, duration: 32, repeat: -1, ease: "none", paused: document.hidden,
+        phase: Math.PI * 2, duration: 32, repeat: -1, ease: "none", paused: true,
         onUpdate() {
           followMouse();
           const far = wave.phase;
@@ -102,13 +105,16 @@ const near = [
           }
         },
       });
-      const sync = () => drift.paused(document.hidden);
+      const sync = () => drift.paused(document.hidden || hero?.dataset.scenePaused === "true");
       document.addEventListener("visibilitychange", sync);
+      hero?.addEventListener(SCENE_PAUSE_EVENT, sync);
+      sync();
       window.addEventListener("pointermove", move, { passive: true });
       document.documentElement.addEventListener("pointerleave", reset);
       return () => {
         observer?.disconnect();
         document.removeEventListener("visibilitychange", sync);
+        hero?.removeEventListener(SCENE_PAUSE_EVENT, sync);
         window.removeEventListener("pointermove", move);
         document.documentElement.removeEventListener("pointerleave", reset);
         for (const { dot } of particles) dot.style.removeProperty("translate");

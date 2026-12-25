@@ -1,4 +1,4 @@
-/** Contenido del sitio de Webmaster Studio. Emprendimiento unipersonal: sin razón social, CUIT ni domicilio publicados. */
+/** Contenido del sitio de Orbital Dev. Emprendimiento unipersonal: sin razón social, CUIT ni domicilio publicados. */
 
 import { apparelCovers, img, pex, poster, video } from "@lib/media";
 import type { ApparelCover } from "@lib/media";
@@ -7,7 +7,11 @@ import { PORTFOLIO, RUBROS } from "@lib/rubros";
 import type { CatalogItem, RubroContent, Section } from "@lib/types";
 import { DEMO_MEDIA } from "./demo-gallery";
 
-export const brand = "Webmaster Studio";
+export const brand = "Orbital Dev";
+const rubro = "Estudio de desarrollo de software";
+
+// Parte de la composición aprobada; no es el origen ni un destino de navegación.
+export const orbitalDesignDomain = "orbitaldev.online";
 
 /** Copy exclusivo del portfolio: no amplía el contrato compartido de los rubros. */
 type SolutionId =
@@ -348,8 +352,8 @@ const faq: Section = {
   items: [
     {
       id: "f1",
-      title: "¿Qué es Webmaster Studio?",
-      body: "Webmaster Studio es un emprendimiento unipersonal de desarrollo de software. Diseño y desarrollo sitios web, aplicaciones e integraciones para distintas actividades.",
+      title: `¿Qué es ${brand}?`,
+      body: `${brand} es un emprendimiento unipersonal de desarrollo de software. Diseño y desarrollo sitios web, aplicaciones e integraciones para distintas actividades.`,
     },
     {
       id: "f2",
@@ -389,8 +393,8 @@ const rubroOptions: CatalogItem[] = solutions.map((r) => ({
 export const portfolio: RubroContent = {
   id: PORTFOLIO.id,
   brand,
-  rubro: "Estudio de Desarrollo de Software",
-  tagline: "Webmaster Studio: desarrollo de software, sitios web e integraciones para organizaciones.",
+  rubro,
+  tagline: `${brand}: desarrollo de software, sitios web e integraciones para organizaciones.`,
   objeccion: "Software adaptado a las necesidades de tu organización",
   theme: {
     name: "portfolio",
@@ -411,11 +415,11 @@ export const portfolio: RubroContent = {
     { label: "Legal", href: "/legal" },
   ],
   hero: {
-    kicker: "Webmaster Studio",
-    title: ["Estudio de", "Desarrollo", "de Software"],
+    kicker: rubro,
+    title: [brand],
     subtitle: "Diseñamos y desarrollamos sitios web, aplicaciones e integraciones. Acompañamos a tu organización desde la definición del proyecto hasta su implementación y mantenimiento.",
-    cta: { label: "Solicitar cotización", href: "#demo" },
-    secondaryCta: { label: "Soluciones a medida", href: "/soluciones" },
+    cta: { label: "Solicitar cotización", href: "#contacto" },
+    secondaryCta: { label: "Soluciones a medida", href: "#demos" },
     video: {
       src: video(3257),
       poster: poster(3257),
@@ -435,7 +439,7 @@ export const portfolio: RubroContent = {
     demoNotice: "Te respondemos en 24-48 h hábiles. Usamos tus datos solo para preparar la cotización.",
   },
   legal: {
-    company: "Webmaster Studio",
+    company: brand,
     email: "ferenoch.dev@gmail.com",
     phone: "+54 342 612-1468",
     pricesIncludeTaxes: true,
@@ -462,7 +466,7 @@ export const portfolio: RubroContent = {
       "Los enlaces a WhatsApp abren un servicio externo con un mensaje preparado. El mensaje solo se envía si decidís hacerlo desde ese servicio.",
     ],
     terms: [
-      "Webmaster Studio es un emprendimiento unipersonal de desarrollo de software. Las soluciones por industria son ejemplos de demostración, no servicios operativos ni proyectos de clientes.",
+      `${brand} es un emprendimiento unipersonal de desarrollo de software. Las soluciones por industria son ejemplos de demostración, no servicios operativos ni proyectos de clientes.`,
       "La consulta y la cotización se acuerdan de forma directa por los canales de contacto publicados.",
       "Se puede preparar una demo rápida para evaluar una propuesta; su alcance y disponibilidad se acuerdan durante la consulta, sin un plazo fijo de entrega.",
       "Los valores publicados son de referencia. El alcance, presupuesto, plazos e integraciones se acuerdan en una propuesta específica antes de iniciar un proyecto.",

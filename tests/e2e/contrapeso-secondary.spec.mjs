@@ -170,13 +170,13 @@ test('04 contact validates inline and prepares drafts without an outbound reques
   await detail.fill('Catálogo & agenda');
   const mail = new URL(await form.getByRole('link', { name: 'Preparar correo de consulta' }).getAttribute('href'));
   expect(mail.pathname).toBe('ferenoch.dev@gmail.com');
-  expect(mail.searchParams.get('subject')).toBe('Consulta desde la web de Webmaster Studio');
+  expect(mail.searchParams.get('subject')).toBe('Consulta desde la web de Orbital Dev');
   expect(mail.searchParams.get('body')).toBe('Nombre: Equipo de prueba\nEmail: demo@example.com\n\nConsulta:\nCatálogo & agenda');
   await primary.click();
   const [[href, target, features]] = await page.evaluate(() => window.drafts);
   const wa = new URL(href);
   expect(wa.origin + wa.pathname).toBe('https://wa.me/5493426121468');
-  expect(wa.searchParams.get('text')).toBe('Hola, quisiera consultar por un proyecto y solicitar una cotización a Webmaster Studio. Nombre: Equipo de prueba. Email: demo@example.com. Proyecto: Catálogo & agenda. También me interesa evaluar una demo rápida.');
+  expect(wa.searchParams.get('text')).toBe('Hola, quisiera consultar por un proyecto y solicitar una cotización a Orbital Dev. Nombre: Equipo de prueba. Email: demo@example.com. Proyecto: Catálogo & agenda. También me interesa evaluar una demo rápida.');
   expect([target, features]).toEqual(['_blank', 'noopener,noreferrer']);
   await expect(form.getByRole('alert')).toHaveCount(0);
   expect(requests).toEqual([]);

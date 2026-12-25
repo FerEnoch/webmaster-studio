@@ -15,7 +15,7 @@ const href = target ? destination + "#" + target : destination;
 const canonical = target ? undefined : new URL(destination, Astro.site ?? Astro.url).href;
 ---
 
-<ContrapesoLayout title={`${title} · ${portfolio.brand}`} canonical={canonical} description={`Encontrá ${title.toLowerCase()} en la nueva página de Webmaster Studio.`}>
+<ContrapesoLayout title={`${title} · ${portfolio.brand}`} canonical={canonical} description={`Encontrá ${title.toLowerCase()} en la nueva página de ${portfolio.brand}.`}>
   <section class="wrap alias">
     <h1 class="display">{title}</h1>
     <p class="body">Esta sección se mudó a la página de soluciones.</p>

@@ -1,10 +1,11 @@
 ---
-import { portfolio } from "../../content/portfolio";
+import { orbitalDesignDomain, portfolio } from "../../content/portfolio";
 
-const hero = portfolio.hero;
+const { hero, brand } = portfolio;
+const [orbital, dev] = brand.split(" ");
 ---
 
-<section class="sec sec--hero" id="hero" data-wm-hero aria-label="Inicio">
+<section class="sec sec--hero" id="hero" data-wm-hero aria-labelledby="orbital-title" tabindex="-1">
   <div class="hero-glow" aria-hidden="true"></div>
   <div class="arc-stage" aria-hidden="true">
     <div class="arc-shadow"></div>
@@ -25,25 +26,75 @@ const hero = portfolio.hero;
       <div class="sat-orbit"><div class="sat"></div></div>
     </div>
   </div>
-  <div class="wrap">
-    <div data-reveal-group>
-      <div class="orbit" data-reveal aria-hidden="true">
-        <svg viewBox="0 0 104 104" fill="none" aria-hidden="true">
-          <path d="M35.5 23.42A33 33 0 1 0 68.5 23.42" stroke="currentColor" stroke-width="9"></path>
-          <path d="M14.5 52C14.5 77 30 94 52 94S89.5 77 89.5 52H80.5C78 68 67 75 52 75S26 68 23.5 52Z" fill="#D08A3E"></path>
-          <circle cx="52" cy="52" r="10" fill="currentColor"></circle>
-          <circle cx="52" cy="18" r="6.5" fill="currentColor"></circle>
+  <div class="wrap hero-copy" data-reveal-group>
+    <p class="kicker" data-reveal>{hero.kicker}</p>
+    <h1 id="orbital-title" class="wordmark" aria-label={brand} data-reveal>
+      <span class="wordmark-first"><button class="wordmark-mark" type="button" aria-label="Activar el destello orbital" disabled>
+        <svg viewBox="0 0 76 84" aria-hidden="true" focusable="false">
+          <path class="letter" d="M38 3C61 3 74 18 74 42S61 81 38 81 2 66 2 42 15 3 38 3Zm0 13c-14 0-21 10-21 26s7 26 21 26 21-10 21-26-7-26-21-26Z" />
+          <path class="trace-path" d="M60.3 17.5C64.5 23.1 66.5 31.4 66.5 42c0 20-10 32.5-28.5 32.5S9.5 62 9.5 42 19.5 9.5 38 9.5c10.1 0 17.2 2.6 22.3 8Z" />
+          <circle class="trace-light" cx="60.3" cy="17.5" r="1.9" />
         </svg>
-      </div>
-      <p class="kicker" data-reveal>{hero.kicker}</p>
-      <h1 class="display display--hero" data-reveal>
-        {hero.title[0]}<br />{" "}{hero.title[1]}<br />{" "}<span>{hero.title[2]}</span>
-      </h1>
-      <p class="body hero-sub" data-reveal>{hero.subtitle}</p>
-      <div class="actions" data-reveal>
-        <a class="btn" href="#contacto">{hero.cta.label}</a>
-        <a class="btn btn--ghost" href="#demos">{hero.secondaryCta?.label ?? "Soluciones a medida"}</a>
-      </div>
+      </button><span aria-hidden="true">{orbital.slice(1)}</span></span>
+      <span aria-hidden="true">{dev}</span>
+    </h1>
+    <p class="body hero-sub" data-reveal>{hero.subtitle}</p>
+    <div class="actions" data-reveal>
+      <a class="btn" href={hero.cta.href}>{hero.cta.label}</a>
+      {hero.secondaryCta && <a class="btn btn--ghost" href={hero.secondaryCta.href}>{hero.secondaryCta.label}</a>}
+    </div>
+  </div>
+  <div class="wrap hero-footer">
+    <div class="orbit-rail">
+      <p class="orbit-domain">{orbitalDesignDomain}</p>
+      <button class="motion-toggle" type="button" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 3.5v9m4-9v9" /></svg>
+        <span>Pausar escena</span>
+      </button>
     </div>
   </div>
 </section>
+
+<script>
+  const mark = document.querySelector<HTMLButtonElement>(".wordmark-mark");
+  const path = mark?.querySelector<SVGPathElement>(".trace-path");
+  const light = mark?.querySelector<SVGCircleElement>(".trace-light");
+  if (mark && path && light) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const length = path.getTotalLength();
+    const pose = ["cx", "cy", "r"].map((name) => [name, light.getAttribute(name) ?? "0"] as const);
+    const radius = light.r.baseVal.value;
+    let frame = 0;
+
+    const place = (x: number, y: number, size: number) => {
+      light.setAttribute("cx", String(x));
+      light.setAttribute("cy", String(y));
+      light.setAttribute("r", String(size));
+    };
+    const rest = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      for (const [name, value] of pose) light.setAttribute(name, value);
+      mark.classList.remove("is-tracing");
+    };
+    const trace = () => {
+      if (reduced.matches || frame || document.hidden) return;
+      const start = performance.now();
+      mark.classList.add("is-tracing");
+      const advance = (now: number) => {
+        const progress = Math.min(1, (now - start) / 900);
+        if (progress === 1) return rest();
+        const point = path.getPointAtLength(progress ** 2 * (3 - 2 * progress) * length);
+        place(point.x, point.y, radius + 0.85 * Math.sin(progress * Math.PI));
+        frame = requestAnimationFrame(advance);
+      };
+      frame = requestAnimationFrame(advance);
+    };
+    mark.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") trace(); });
+    mark.addEventListener("focus", () => { if (mark.matches(":focus-visible")) trace(); });
+    mark.addEventListener("click", trace);
+    reduced.addEventListener("change", () => { if (reduced.matches) rest(); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) rest(); });
+    mark.disabled = false;
+  }
+</script>

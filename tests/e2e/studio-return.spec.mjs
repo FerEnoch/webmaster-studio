@@ -5,7 +5,7 @@ const scope = inventory();
 const demos = scope.apps.filter((app) => app.base.startsWith('/demos/'));
 const studio = scope.apps.find((app) => app.base === '/');
 const namedLink = (within, name) => within.getByRole('link', { name, exact: true });
-const studioHeading = (page) => page.getByRole('heading', { level: 1, name: /Estudio de\s+Desarrollo\s+de Software/i });
+const studioHeading = (page) => page.getByRole('heading', { level: 1, name: 'Orbital Dev', exact: true });
 const skipUnchanged = (app) => test.skip(!scope.selected.includes(app), `Unchanged ${app.name}: ${scope.reason}`);
 // These demos have their own navigation and local contact experiences, not a WhatsApp channel.
 const headers = new Map([
@@ -39,7 +39,7 @@ function controls(page, custom) {
   const menu = custom ? header.locator(`button[aria-controls="${custom.panel}"]`)
     : page.getByRole('button', { name: 'Abrir menu', exact: true });
   const panel = custom ? header.locator(`#${custom.panel}`) : page.locator('[data-wm-menu-panel]');
-  return { header, brand, menu, panel, link: namedLink(header, 'Ir a Webmaster Studio') };
+  return { header, brand, menu, panel, link: namedLink(header, 'Ir a Orbital Dev') };
 }
 
 async function closedMenu(page, custom) {
@@ -51,7 +51,7 @@ async function visibleReturn(page, custom) {
   const { header, brand, link } = controls(page, custom);
   await expect(link).toBeVisible();
   await expect(link).toBeInViewport({ ratio: 1 });
-  await expect(link).toHaveText(/^Ir a Webmaster Studio\s*↗$/);
+  await expect(link).toHaveText(/^Ir a Orbital Dev\s*↗$/);
   await expect(link.locator('[aria-hidden="true"]')).toHaveText('↗');
   expect(await link.evaluate((node) => node.closest('nav'))).toBeNull();
   const display = !custom ? header.locator('a.wm-display').first()
@@ -83,7 +83,7 @@ async function returnHome(page, custom, keyboard = false) {
   else await link.click();
   await expect(page).toHaveURL('/');
   await expect(studioHeading(page)).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ir a Webmaster Studio', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Ir a Orbital Dev', exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => window.__studioReturnDocument)).toBeUndefined();
 }
 
@@ -228,7 +228,7 @@ test('studio home and its existing navigation have no self-return action', async
   skipUnchanged(studio);
   await page.goto('/');
   await expect(studioHeading(page)).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ir a Webmaster Studio', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Ir a Orbital Dev', exact: true })).toHaveCount(0);
   const header = page.locator('[data-wm-header]');
   const brand = header.locator('.brand a');
   await expect(brand).toHaveAttribute('href', '/#hero');
@@ -238,7 +238,7 @@ test('studio home and its existing navigation have no self-return action', async
   await services.click();
   await expect(page).toHaveURL('/soluciones/#servicios');
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
-  const secondaryBrand = header.getByRole('link', { name: 'Webmaster Studio.', exact: true });
+  const secondaryBrand = header.getByRole('link', { name: 'Orbital Dev', exact: true });
   await expect(secondaryBrand).toHaveAttribute('href', '/#hero');
   await secondaryBrand.click();
   await expect(page).toHaveURL('/#hero');

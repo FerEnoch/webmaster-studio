@@ -1,12 +1,13 @@
 ---
 import { siteNav } from "@lib/site-nav";
+import { portfolio } from "../../content/portfolio";
 
 const links = siteNav(Astro.url.pathname);
 ---
 
 <footer class="foot">
   <div class="foot-inner">
-    <p class="brand"><a href={links[0].href}>Webmaster Studio<span>.</span></a></p>
+    <p class="brand"><a href={links[0].href}>{portfolio.brand}<span aria-hidden="true">.</span></a></p>
     <nav class="nav" aria-label="Footer">
       {links.map((item) => <a href={item.href}>{item.label}</a>)}
     </nav>
