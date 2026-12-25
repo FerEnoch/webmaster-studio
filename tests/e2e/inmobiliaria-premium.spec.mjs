@@ -36,7 +36,7 @@ for (const [id, name] of [
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
     if (id === 'inmobiliaria-premium') await expect(page).toHaveTitle(/Estudio Real State/);
 
-    const back = page.getByRole('banner').getByRole('link', { name: 'Ir a Webmaster Studio', exact: true });
+    const back = page.getByRole('banner').getByRole('link', { name: 'Ir a Orbital Dev', exact: true });
     await expect(back).toBeInViewport({ ratio: 1 });
     await expect(back).toHaveAttribute('href', '/');
     await expect(back).toHaveAttribute('data-astro-reload', '');

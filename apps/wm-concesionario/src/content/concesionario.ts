@@ -6,7 +6,7 @@ export * from "./inventory";
 export const brand = "AUTOPISTA";
 export const zones = ["Dock Sud", "San Isidro", "La Plata"];
 export const notice =
-  "Demostración de Webmaster Studio. Los modelos son reales. Las unidades, los precios y la disponibilidad son ficticios.";
+  "Demostración de Orbital Dev. Los modelos son reales. Las unidades, los precios y la disponibilidad son ficticios.";
 export const plans = [
   {
     id: "credito",

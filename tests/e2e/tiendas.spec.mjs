@@ -9,7 +9,7 @@ const trama = '/demos/tiendas-ecommerce/';
 const selected = (name) => scope.selected.some((app) => app.name === name);
 
 function studioLink(page) {
-  return page.getByRole('link', { name: 'Ir a Webmaster Studio', exact: true });
+  return page.getByRole('link', { name: 'Ir a Orbital Dev', exact: true });
 }
 
 async function checkDemo(page, base, path = '') {

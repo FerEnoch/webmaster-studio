@@ -25,7 +25,7 @@ const links = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{name}</title>
-    <meta name="description" content={`${description} Demostración ficticia de Webmaster Studio.`} />
+    <meta name="description" content={`${description} Demostración ficticia de Orbital Dev.`} />
     <meta name="theme-color" content={path === "/" ? studio.palette.bg : "#f8f5ee"} />
     <meta name="referrer" content="no-referrer" />
     <link rel="canonical" href={canonical} />
@@ -54,7 +54,7 @@ const links = [
         <nav id="navigation" aria-label="Principal">
           {links.map(([label, href]) => <a href={appUrl(href)} aria-current={path === href ? "page" : undefined}>{label}</a>)}
         </nav>
-        {integrated && <a class="studio-return" href="/" data-astro-reload>Ir a Webmaster Studio <span aria-hidden="true">↗</span></a>}
+        {integrated && <a class="studio-return" href="/" data-astro-reload>Ir a Orbital Dev <span aria-hidden="true">↗</span></a>}
         <a class="reserve-link" data-book href={appUrl("/reservar")} aria-current={path === "/reservar" ? "page" : undefined}>Reservar turno <Arrow /></a>
       </div>
     </header>
@@ -73,7 +73,7 @@ const links = [
           <a href={appUrl("/legal/#baja")}>Cancelaciones</a>
         </nav>
         <div class="footer-end">
-          <span>Demostración de Webmaster Studio · Estudio ficticio y reservas simuladas.</span>
+          <span>Demostración de Orbital Dev · Estudio ficticio y reservas simuladas.</span>
           {integrated && <a href="/" data-astro-reload>Volver al portfolio <Arrow /></a>}
         </div>
       </div>

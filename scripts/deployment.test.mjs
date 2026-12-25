@@ -232,7 +232,7 @@ const kitWhatsapp = ["lavadero-premium", "universidad", "portfolio"];
 // hero / 7ceb759 mark + dot). Update these pins only for approved changes.
 const portfolioPins = {
   "BaseLayout.astro": "a47337a3794714c4fa75c029dd26e8d9f5538753caca6c9f1465299595533da2",
-  "Nav.astro": "0cc27256b967068346dd7abdffce73a789bc0bcc234d9c106ce1966eab9bcd7c",
+  "Nav.astro": "b69616ab4ba4fa9ed796fcdc5666eeb73db0feb2425639941800df0bde21b194",
   "Footer.astro": "6437b8f2fc38b6dbdffde47de9213ceb63b586e1e60158675d1c2684e8351efa",
   "PageHero.astro": "179e337e21c09f7303db106d8fef20c81150e3b6a3d8d540512a00062a06116e",
 };

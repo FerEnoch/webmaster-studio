@@ -45,7 +45,7 @@ const navigation = [
         <nav class="main-links" aria-label="Principal">
           {navigation.map(([label, url]) => <a href={url} aria-current={url === appUrl(path) ? "page" : undefined}>{label}</a>)}
         </nav>
-        {integrated && <a class="studio-return" href="/" data-astro-reload>Ir a Webmaster Studio <span aria-hidden="true">↗</span></a>}
+        {integrated && <a class="studio-return" href="/" data-astro-reload>Ir a Orbital Dev <span aria-hidden="true">↗</span></a>}
         <div class="mast-actions">
           <FavoritesLink client:load />
           <a class="book-link" href={`${listing}#visita`}>Simular visita <span aria-hidden="true">↗</span></a>
@@ -64,14 +64,14 @@ const navigation = [
       <div class="wrap">
         <div class="end-grid">
           <div><p class="signature">Estudio Real State</p>
-          {integrated && <a href="/" data-astro-reload>Ir a Webmaster Studio ↗</a>}</div>
+          {integrated && <a href="/" data-astro-reload>Ir a Orbital Dev ↗</a>}</div>
           <nav aria-label="Operaciones">
             {["Venta","Alquiler"].map((op) => <a href={appUrl(`/propiedades?op=${op}`)}>{op}</a>)}
             <a href={appUrl("/propiedades?type=Terreno")}>Terrenos</a>
             <a href={appUrl("/propiedades?favs=1")}>Favoritos</a>
           </nav>
           <div>
-            <p class="eyebrow">Demostración de Webmaster Studio</p>
+            <p class="eyebrow">Demostración de Orbital Dev</p>
             <p>Propiedades ficticias y fotografías ilustrativas. Los simuladores funcionan en esta página y no envían datos. Solo se guardan los favoritos en este navegador.</p>
             <a class="text-link" href={appUrl("/creditos")}>Créditos fotográficos y licencias</a>
           </div>

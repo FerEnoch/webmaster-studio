@@ -256,7 +256,7 @@ export const arquitectura: RubroContent = {
       "Los enlaces desde una obra incluyen únicamente su identificador. La consulta y los mensajes se simulan en el navegador, sin envíos, seguimiento comercial ni almacenamiento persistente.",
     ],
     terms: [
-      "Esta demostración de Webmaster Studio presenta un estudio ficticio. Las imágenes de Unsplash y los videos de Mixkit son ilustrativos. Las fichas y los dibujos no constituyen documentación de obra.",
+      "Esta demostración de Orbital Dev presenta un estudio ficticio. Las imágenes de Unsplash y los videos de Mixkit son ilustrativos. Las fichas y los dibujos no constituyen documentación de obra.",
       "El comprobante carece de valor contractual. No genera pagos, reservas ni una solicitud real de servicios.",
       "El modelo de trabajo prevé honorarios por etapa documentada. Los plazos municipales dependen de cada jurisdicción y los cambios de alcance requieren aprobación por escrito.",
     ],
