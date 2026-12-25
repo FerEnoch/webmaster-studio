@@ -17,6 +17,7 @@ export function initDemoGallery(onReflow: () => void) {
   const images = all<HTMLImageElement>(".card-demo img");
   const chips = all<HTMLAnchorElement>("[data-demo-pill]");
   const features = all<HTMLButtonElement>(".features button");
+  const stage = get(".demo-stage");
   const deck = get(".gallery-deck");
   const toolbar = get(".gallery-toolbar");
   const nav = get(".shot-nav");
@@ -181,6 +182,7 @@ export function initDemoGallery(onReflow: () => void) {
     dock = headerHeight + 4 - (stacked.matches ? controls.offsetTop - 4 : 0);
     section.style.setProperty("--gallery-top", `${dock}px`);
     section.style.removeProperty("--media-size");
+    section.style.removeProperty("--gallery-stage-max");
     let fits = true;
     if (!phone && !reduce.matches) {
       const excess = gallery.offsetHeight + dock - innerHeight;
@@ -193,6 +195,12 @@ export function initDemoGallery(onReflow: () => void) {
     const wasPinned = pinned;
     pinned = !phone && !reduce.matches && fits;
     section.toggleAttribute("data-pinned", pinned);
+    if (pinned && !stacked.matches) {
+      // The intro can stretch the desktop grid row after the media shrinks.
+      // Keep the stage and its link within the visible part of the sticky row.
+      const stageTop = stage.getBoundingClientRect().top - gallery.getBoundingClientRect().top;
+      section.style.setProperty("--gallery-stage-max", `${Math.floor(innerHeight - dock - stageTop)}px`);
+    }
     if (!pinned) goTo(active, false);
     if (keepPosition && inside && pinned) scrollInstant(start() + offset);
     if (wasPinned !== pinned || oldStart !== start()) onReflow();
@@ -264,7 +272,7 @@ export function initDemoGallery(onReflow: () => void) {
   });
 
   get(".gallery-fallback").hidden = true;
-  get(".demo-stage").hidden = get(".features").hidden = toolbar.hidden = nav.hidden = false;
+  stage.hidden = get(".features").hidden = toolbar.hidden = nav.hidden = false;
   section.style.setProperty("--gallery-travel", `${travel}px`);
   reveal([0], 0);
   render(0);

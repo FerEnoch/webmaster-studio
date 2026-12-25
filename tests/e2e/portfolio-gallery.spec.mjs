@@ -76,6 +76,32 @@ test('gallery shows six labeled snapshots per rubro and links to the demo in vie
   await expect(page).toHaveURL('/demos/lavadero-premium/');
 });
 
+test.describe('gallery on a short desktop viewport', () => {
+  test.use({ viewport: { width: 1280, height: 690 }, isMobile: false, hasTouch: false });
+
+  test('the selected demo link stays in view in the pinned gallery', async ({ page }) => {
+    await page.goto('/#captura-7');
+    const section = sectionOf(page);
+    const progress = section.getByRole('progressbar', { name: 'Avance del rubro' });
+    const feature = section.getByRole('button', { name: 'Cotización del lavado según el servicio' });
+    const demo = currentDemo(section);
+    await expect(progress).toHaveAttribute('aria-valuetext', 'Multiservicios — 0 %');
+    const start = await page.evaluate(() => scrollY);
+    await feature.press('Enter');
+    await expect(feature).toBeFocused();
+    await expect(feature).toHaveAttribute('aria-current', 'true');
+    const image = currentShot(section);
+    await expect(image).toHaveAttribute('src', /lavadero-premium\/cotizacion\.webp$/);
+    await expect(image).toBeInViewport({ ratio: .95 });
+    await expect(progress).toHaveAttribute('aria-valuetext', 'Multiservicios — 20 %');
+    expect(await page.evaluate(() => scrollY)).toBe(start + 300);
+    await expect(demo).toHaveAttribute('href', '/demos/lavadero-premium/');
+    await expect(demo).toBeInViewport({ ratio: 1 });
+    await demo.click();
+    await expect(page).toHaveURL('/demos/lavadero-premium/');
+  });
+});
+
 test('Universidad Alta shows the guided tour and five other features with its canonical demo link', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/#demos');
