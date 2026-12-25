@@ -58,6 +58,12 @@ export function startStudio(canvas: HTMLCanvasElement, initial: StudioOptions, c
   const canvasContext = canvas.getContext('webgl2', attributes);
   if (!canvasContext) throw new Error('WebGL2 is unavailable');
   const context = canvasContext;
+  // The continuously animated hero shares the CPU with page interaction when
+  // WebGL is software-backed. Leave hardware and the on-demand configurator alone.
+  const rendererInfo = initial.kind === 'home' ? context.getExtension('WEBGL_debug_renderer_info') : null;
+  const softwareHome = rendererInfo !== null && /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
+    String(context.getParameter(rendererInfo.UNMASKED_RENDERER_WEBGL)),
+  );
   const renderer = new T.WebGLRenderer({ canvas, context, ...attributes });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -91,6 +97,7 @@ export function startStudio(canvas: HTMLCanvasElement, initial: StudioOptions, c
   let active = true, disposed = false, lost = false, firstFrame = true, startedIntro = false;
   let frame = 0, orbitOffset = 0, zoom = 1, bottomInset = 0, raster = '';
   let phase = 0, heroDistance = 0, turnClock: number | undefined;
+  let nextSoftwareTurnFrame = 0;
   let sceneClock: number | undefined, storyProgress = initial.progress, turnBlend = initial.handoff ?? 1;
   let glintSince = initial.inspection && initial.split !== undefined ? performance.now() : -Infinity;
   let cameraTween: gsap.core.Tween | undefined;
@@ -129,12 +136,17 @@ export function startStudio(canvas: HTMLCanvasElement, initial: StudioOptions, c
     if (!active || lost || disposed) return;
     // Do not submit another frame behind unfinished GPU work. Sample on the
     // next RAF without waiting; the camera below still uses the actual time.
+    const softwareTurn = softwareHome && state.handoff === 0 && !state.paused && !state.inspection && !motionReduced;
     if (frameFence) {
       const completion = context.clientWaitSync(frameFence, 0, 0);
       if (completion === context.TIMEOUT_EXPIRED) { invalidate(); return; }
       clearFrameFence();
       if (completion === context.WAIT_FAILED && context.isContextLost()) return;
+      // Give UI and compositing time *after* software rendering finishes. A
+      // limit measured at submission can be exhausted by the draw itself.
+      if (softwareTurn) nextSoftwareTurnFrame = now + 1000 / 30;
     }
+    if (softwareTurn && now < nextSoftwareTurnFrame) { invalidate(); return; }
     const paintBlend = state.kind === 'home' && !motionReduced ? state.paintBlend : undefined;
     const homeStory = state.kind === 'home' && (!state.inspection || paintBlend !== undefined);
     const handoff = homeStory && !motionReduced ? state.handoff ?? 1 : 1;
@@ -233,7 +245,7 @@ export function startStudio(canvas: HTMLCanvasElement, initial: StudioOptions, c
 
   function size(w: number, h: number) {
     if (w < 1 || h < 1 || disposed) return;
-    const pixelBudget = low ? 725_000 : 1_850_000;
+    const pixelBudget = softwareHome ? 180_000 : low ? 725_000 : 1_850_000;
     // The home slots have different CSS sizes. Keep a stable backing buffer
     // across those moves; the camera still fits the actual displayed aspect.
     const home = state.kind === 'home';
@@ -297,6 +309,7 @@ export function startStudio(canvas: HTMLCanvasElement, initial: StudioOptions, c
 
   function suspend() {
     turnClock = sceneClock = undefined;
+    nextSoftwareTurnFrame = 0;
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     cameraTween?.pause();
