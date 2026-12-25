@@ -200,10 +200,14 @@ test('Enfoque renders the same video brightness while scrolling and after stoppi
   const top = await section.evaluate((node) => node.getBoundingClientRect().top + scrollY - document.querySelector('.top').getBoundingClientRect().height);
   await scrollTo(page, top - 103);
   await expect(section.getByRole('heading')).toHaveCSS('opacity', '1');
-  // HAVE_CURRENT_DATA can be true for a single frame while playback is still
-  // buffering. Require continuous-playback readiness before measuring it.
-  await expect.poll(() => video.evaluate((node) =>
-    !node.paused && node.currentTime > 0 && node.readyState === HTMLMediaElement.HAVE_ENOUGH_DATA)).toBe(true);
+  // Start the brightness capture after playback is established, not while the
+  // decoder is starting up or desktop is still showing the native video.
+  if (info.project.name === 'desktop') await expect(section.locator('canvas.enfoque-frame')).toBeVisible();
+  await expect.poll(() => video.evaluate((node) => {
+    const { totalVideoFrames, droppedVideoFrames } = node.getVideoPlaybackQuality();
+    return !node.paused && node.currentTime > 0 && node.readyState === HTMLMediaElement.HAVE_ENOUGH_DATA &&
+      totalVideoFrames - droppedVideoFrames >= 4;
+  })).toBe(true);
 
   // Read the actual compositor output, not a screenshot that stops/moves the scroll.
   // Independently sample the same playing decode at two fixed points in the clip's
@@ -541,14 +545,18 @@ test('Alcance remains fully in view on a short narrow viewport', async ({ page }
   await checkTimeline(page, 'mobile-short');
 });
 
-test('Alcance fits on a short narrow viewport with wider system font metrics', async ({ page, baseURL }, info) => {
-  test.skip(!portfolioSelected || info.project.name !== 'mobile', 'Short mobile variant');
-  await page.setViewportSize({ width: 320, height: 420 });
+async function useWiderSystemFont(page, baseURL) {
   // Apply the Linux fallback before the homepage measures whether to pin.
   await page.route((url) => url.origin === new URL(baseURL).origin && url.pathname.endsWith('.css'), async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, body: `${await response.text()}\nhtml body { font-family: "DejaVu Sans", system-ui, sans-serif; }` });
   });
+}
+
+test('Alcance fits on a short narrow viewport with wider system font metrics', async ({ page, baseURL }, info) => {
+  test.skip(!portfolioSelected || info.project.name !== 'mobile', 'Short mobile variant');
+  await page.setViewportSize({ width: 320, height: 420 });
+  await useWiderSystemFont(page, baseURL);
   await checkTimeline(page, 'mobile-short-wide-font');
 });
 
@@ -556,4 +564,11 @@ test('Alcance remains fully in view on a short wide viewport', async ({ page }, 
   test.skip(!portfolioSelected || info.project.name !== 'desktop', 'Short desktop variant');
   await page.setViewportSize({ width: 1280, height: 520 });
   await checkTimeline(page, 'desktop-short');
+});
+
+test('Alcance remains fully in view on a short wide viewport with wider system font metrics', async ({ page, baseURL }, info) => {
+  test.skip(!portfolioSelected || info.project.name !== 'desktop', 'Short desktop variant');
+  await page.setViewportSize({ width: 1280, height: 520 });
+  await useWiderSystemFont(page, baseURL);
+  await checkTimeline(page, 'desktop-short-wide-font');
 });

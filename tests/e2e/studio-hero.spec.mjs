@@ -262,16 +262,23 @@ for (const width of [320, 390, 1440, 1920, 2560]) {
   });
 }
 
-for (const size of [
+for (const { width, height, widerFont } of [
   { width: 1440, height: 900 },
   { width: 1920, height: 1080 },
   { width: 320, height: 720 },
+  { width: 320, height: 720, widerFont: true },
   { width: 390, height: 844 },
 ]) {
-  test(`studio hero: composition fits the first viewport at ${size.width}x${size.height}`, async ({ page }, info) => {
+  test(`studio hero: composition fits the first viewport at ${width}x${height}${widerFont ? ' with wider system font metrics' : ''}`, async ({ page, baseURL }, info) => {
     test.skip(info.project.name !== 'desktop', 'Viewport is set explicitly');
     test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
-    await page.setViewportSize(size);
+    await page.setViewportSize({ width, height });
+    if (widerFont) {
+      await page.route((url) => url.origin === new URL(baseURL).origin && url.pathname.endsWith('.css'), async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, body: `${await response.text()}\nhtml body { font-family: "DejaVu Sans", system-ui, sans-serif; }` });
+      });
+    }
     await page.goto('/');
     // Fonts and the hero intro reveal both shift geometry: settle both first.
     await page.evaluate(async () => {
