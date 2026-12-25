@@ -1,6 +1,5 @@
-// The page and the shared Stardust component listen to the same scene control;
-// neither owns or restarts the other's clock.
-export const SCENE_PAUSE_EVENT = "orbital:scene-pause";
+// The scene's event is local; shared Stardust follows the hero's pause attribute.
+const SCENE_PAUSE_EVENT = "orbital:scene-pause";
 
 export function initHeroScene(hero: HTMLElement, gsap: any) {
   const arc = hero.querySelector(".arc");

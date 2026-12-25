@@ -3,6 +3,33 @@ import { inventory } from './inventory.mjs';
 
 const scope = inventory();
 
+test('hero scene code is only loaded on the studio home', async ({ page, baseURL }) => {
+  test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
+  const bundleBase = new URL('/_astro/', baseURL).href;
+  const heroScripts = async (path) => {
+    const responses = [];
+    const capture = (response) => {
+      if (response.request().resourceType() === 'script' && response.url().startsWith(bundleBase)) {
+        responses.push(response);
+      }
+    };
+    page.on('response', capture);
+    try {
+      expect((await page.goto(path)).status()).toBe(200);
+      const scripts = await Promise.all(responses.map(async (response) => [response.url(), await response.text()]));
+      const inline = await page.locator('script:not([src])').allTextContents();
+      scripts.push(...inline.map((code) => ['inline script', code]));
+      // Identify the scene by its resume action rather than a generated chunk name.
+      return scripts.filter(([, code]) => code.includes('Reanudar escena')).map(([url]) => url);
+    } finally {
+      page.off('response', capture);
+    }
+  };
+
+  expect(await heroScripts('/')).not.toEqual([]);
+  expect(await heroScripts('/soluciones/')).toEqual([]);
+});
+
 async function leaveHero(hero) {
   // Clear fractional edge pixels as well as the visible section.
   await hero.evaluate((node) => window.scrollTo({ top: node.getBoundingClientRect().bottom + scrollY + 2, behavior: 'instant' }));

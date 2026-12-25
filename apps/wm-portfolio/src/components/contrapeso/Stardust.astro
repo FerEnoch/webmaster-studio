@@ -37,8 +37,6 @@ const near = [
 </style>
 
 <script>
-  import { SCENE_PAUSE_EVENT } from "./hero-scene";
-
   const { gsap, ScrollTrigger } = window as any;
   if (gsap && ScrollTrigger) {
     gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
@@ -106,15 +104,17 @@ const near = [
         },
       });
       const sync = () => drift.paused(document.hidden || hero?.dataset.scenePaused === "true");
+      // Follow the home scene's pause state without importing its controller on every route.
+      const pauseObserver = hero ? new MutationObserver(sync) : null;
+      if (hero) pauseObserver?.observe(hero, { attributeFilter: ["data-scene-paused"] });
       document.addEventListener("visibilitychange", sync);
-      hero?.addEventListener(SCENE_PAUSE_EVENT, sync);
       sync();
       window.addEventListener("pointermove", move, { passive: true });
       document.documentElement.addEventListener("pointerleave", reset);
       return () => {
         observer?.disconnect();
+        pauseObserver?.disconnect();
         document.removeEventListener("visibilitychange", sync);
-        hero?.removeEventListener(SCENE_PAUSE_EVENT, sync);
         window.removeEventListener("pointermove", move);
         document.documentElement.removeEventListener("pointerleave", reset);
         for (const { dot } of particles) dot.style.removeProperty("translate");
