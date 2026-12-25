@@ -11,6 +11,8 @@ packages:
 overrides:
   postcss: ^8.5.18
   'vite@>=8.3.0 <8.3.7': 8.3.7 # GHSA-p4f5-76q4-ffq7
+  # css-select 7 soporta domutils 4 (v6 usa APIs eliminadas en v4).
+  'svgo@4.1.0>css-select': 7.0.0 # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr
 
 # astro2tsx fija @emnapi/core en 1.11.3. Emparejar el runtime evita que
 # el peer de wasm-runtime tome la beta de Rolldown y falle en deleteEnv.
