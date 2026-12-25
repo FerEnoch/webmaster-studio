@@ -118,12 +118,31 @@ test('04 shares the header and footer links and only the home has the interactiv
       await expect(brand).toHaveAttribute('href', '/#hero');
       await expect(brand.locator('span')).toHaveCSS('color', 'rgb(208, 138, 62)');
     }
+    await expect(page.locator('svg.hero-symbol')).toHaveCount(0);
     await expect(page.locator('svg:has(.trace-light)')).toHaveCount(0);
     await expect(footer(page).locator('#legal')).toHaveCount(1);
   }
   await page.goto('/');
   await expect(header(page).locator('svg[data-wm-mark]')).toHaveCount(0);
   await expect(footer(page).locator('svg[data-wm-mark]')).toHaveCount(0);
+  await expect(page.locator('svg.hero-symbol')).toHaveCount(1);
+  const symbol = page.locator('#hero svg.hero-symbol');
+  await expect(symbol).toBeVisible();
+  await expect(symbol).toHaveAttribute('aria-hidden', 'true');
+  await expect(symbol).toHaveAttribute('focusable', 'false');
+  await expect(symbol).toHaveAttribute('viewBox', '0 0 104 104');
+  await expect(symbol.locator('path')).toHaveCount(2);
+  const [arc, gold] = await symbol.locator('path').all();
+  await expect(arc).toHaveAttribute('d', 'M35.5 23.42A33 33 0 1 0 68.5 23.42');
+  await expect(arc).toHaveAttribute('stroke', 'currentColor');
+  await expect(arc).toHaveAttribute('stroke-width', '9');
+  await expect(gold).toHaveAttribute('d', 'M14.5 52C14.5 77 30 94 52 94S89.5 77 89.5 52H80.5C78 68 67 75 52 75S26 68 23.5 52Z');
+  await expect(gold).toHaveCSS('fill', 'rgb(208, 138, 62)');
+  expect(await symbol.locator('circle').evaluateAll((circles) => circles.map((circle) =>
+    ['cx', 'cy', 'r', 'fill'].map((name) => circle.getAttribute(name))))).toEqual([
+    ['52', '52', '10', 'currentColor'],
+    ['52', '18', '6.5', 'currentColor'],
+  ]);
   const mark = page.getByRole('button', { name: 'Activar el destello orbital' });
   await expect(mark).toBeVisible();
   await expect(mark.locator('svg')).toHaveAttribute('viewBox', '0 0 76 84');

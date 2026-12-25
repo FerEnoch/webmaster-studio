@@ -47,6 +47,7 @@ for (const short of [false, true]) {
     const hero = page.locator('#hero');
     const title = hero.getByRole('heading', { level: 1 });
     await expect(title).toHaveCSS('opacity', '1');
+    await expect(hero.locator('svg.hero-symbol')).toHaveCSS('opacity', '1');
     const geometry = () => hero.evaluate((node) => {
       const rect = (selector) => node.querySelector(selector).getBoundingClientRect();
       const projected = rect('.arc');
@@ -57,9 +58,16 @@ for (const short of [false, true]) {
       return { clearance: edge - Math.max(projected.bottom, dot.bottom),
         angle: Math.atan2(arc.b, arc.a) * 180 / Math.PI, depth: arc.m33,
         brandRotation: matrix('.wordmark-mark').b, height: node.offsetHeight,
-        title: rect('h1').toJSON(), kicker: rect('.kicker'), mark: rect('.wordmark-mark').toJSON() };
+        title: rect('h1').toJSON(), kicker: rect('.kicker'), mark: rect('.wordmark-mark').toJSON(),
+        symbol: rect('.hero-symbol').toJSON(), headerBottom: document.querySelector('[data-wm-header]').getBoundingClientRect().bottom,
+        scrollWidth: document.documentElement.scrollWidth };
     });
     const before = await geometry();
+    expect(before.symbol.top).toBeGreaterThanOrEqual(before.headerBottom);
+    expect(before.symbol.bottom).toBeLessThan(before.kicker.top);
+    expect(before.symbol.left).toBeGreaterThanOrEqual(0);
+    expect(before.symbol.right).toBeLessThanOrEqual(page.viewportSize().width);
+    expect(before.scrollWidth).toBeLessThanOrEqual(page.viewportSize().width);
     expect(before.kicker.bottom).toBeLessThan(before.title.top);
     expect(before.mark.left).toBeGreaterThanOrEqual(before.title.left);
     if (short) expect(before.title.bottom, 'short hero shows the entire title on load').toBeLessThanOrEqual(page.viewportSize().height);
@@ -71,6 +79,7 @@ for (const short of [false, true]) {
     // compositor pose used as visual evidence before comparing geometry.
     await page.screenshot({ path: info.outputPath('hero-scroll.png') });
     const moving = await geometry();
+    expect(moving.symbol.bottom).toBeLessThan(moving.kicker.top);
     expect(moving.kicker.bottom).toBeLessThan(moving.title.top);
     expect(moving.mark.left).toBeGreaterThanOrEqual(moving.title.left);
     await expect(title).toHaveCSS('opacity', '1');
@@ -285,6 +294,7 @@ for (const { width, height, widerFont } of [
       await document.fonts.ready;
       await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})));
     });
+    await expect(page.locator('#hero svg.hero-symbol')).toHaveCSS('opacity', '1');
     const geo = await page.evaluate(() => {
       const hero = document.querySelector('#hero');
       const header = document.querySelector('[data-wm-header]');
@@ -292,13 +302,21 @@ for (const { width, height, widerFont } of [
       return {
         hero: rect(hero),
         header: rect(header),
+        symbol: rect(hero.querySelector('.hero-symbol')),
         title: rect(hero.querySelector('h1')),
         kicker: rect(hero.querySelector('.kicker')),
         rail: rect(hero.querySelector('.orbit-rail')),
         cta: rect(hero.querySelector('a.btn')),
         vh: innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
       };
     });
+    expect(geo.symbol.top, JSON.stringify(geo)).toBeGreaterThanOrEqual(geo.header.bottom);
+    expect(geo.symbol.bottom).toBeLessThan(geo.kicker.top);
+    expect(geo.symbol.left).toBeGreaterThanOrEqual(0);
+    expect(geo.symbol.right).toBeLessThanOrEqual(width);
+    expect(Math.abs(geo.symbol.left + geo.symbol.width / 2 - width / 2)).toBeLessThan(3);
+    expect(geo.scrollWidth).toBeLessThanOrEqual(width);
     expect(geo.kicker.top, JSON.stringify(geo)).toBeGreaterThanOrEqual(geo.header.bottom);
     expect(geo.kicker.bottom).toBeLessThan(geo.title.top);
     expect(geo.title.bottom).toBeLessThanOrEqual(geo.cta.top);
@@ -324,6 +342,7 @@ test('studio hero: reduced motion keeps the complete content', async ({ page }, 
   test.skip(!scope.selected.some((app) => app.name === 'wm-portfolio'), 'Portfolio unchanged');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  await expect(page.locator('#hero svg.hero-symbol')).toBeVisible();
   await expect(page.locator('#hero .wordmark-mark')).toBeVisible();
   await expect(page.locator('#hero h1')).toBeVisible();
   await expect(page.locator('#hero a.btn').first()).toBeVisible();
